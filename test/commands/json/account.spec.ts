@@ -37,7 +37,7 @@ UTest.create({
         let result = await CliUtils.forkJson(`account view signer --encrypted-key ${flags} --json`);
         eq_(result.name, 'signer');
         eq_(result.address, address);
-        eq_(/^p1:0x[\da-f]+$/i.test(result.encryptedKey), true);
+        eq_(/^p2:0x[\da-f]+$/i.test(result.encryptedKey), true);
         notEq_(result.encryptedKey, key);
         deepEq_(Object.keys(result).sort(), ['address', 'encryptedKey', 'name']);
     },

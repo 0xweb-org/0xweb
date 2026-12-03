@@ -40,11 +40,11 @@ UTest({
 
         l`> Check encrypted key`
         let str = await cli(`account view foo --encrypted-key`);
-        has_(str, `p1:0x`);
+        has_(str, `p2:0x`);
         hasNot_(str, account.key);
 
         l`> Decrypt key`
-        let key = /p1:0x[a-f\d]+/.exec(str)[0];
+        let key = /p2:0x[a-f\d]+/.exec(str)[0];
 
         config.pin = await $secret.getPin({ pin: '12345' });
 

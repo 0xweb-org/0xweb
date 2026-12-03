@@ -399,7 +399,7 @@ UTest.create({
         let getSession = AccountsService.getSession;
         let fetchConfig = Config.fetch;
         const address = '0x0000000000000000000000000000000000000001';
-        let accounts = [{ name: 'Operator', address, key: 'p1:encrypted-key-fixture' }];
+        let accounts = [{ name: 'Operator', address, key: 'p2:encrypted-key-fixture' }];
         let source = {
             data: { name: 'accounts' },
             config: { accounts },

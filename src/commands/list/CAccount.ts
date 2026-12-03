@@ -123,7 +123,7 @@ export function CAccount ()  {
                     if (params.encryptedKey) {
                         let key = (account as any).key;
                         if (key) {
-                            if (/p1:/.test(key) === false) {
+                            if (/p\d:/.test(key) === false) {
                                 const encrypted = await $sig.$key.encrypt(key, params.pin);
                                 key = encrypted;
                             }
