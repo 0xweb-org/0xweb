@@ -14,15 +14,20 @@ UTest.create({
     $config: { timeout: 120_000 },
 
     async 'returns a numbered Ethereum block as JSON'() {
-        let block = await CliUtils.forkJson<BlockJson>('block get 1 --chain eth --json');
-        eq_(block.number, 1);
+        let finalized = await CliUtils.forkJson<BlockJson>('rpc eth_getBlockByNumber finalized false --chain eth --json');
+        let blockNumber = finalized.number;
+        let block = await CliUtils.forkJson<BlockJson>(`block get ${blockNumber} --chain eth --json`);
+        eq_(block.number, blockNumber);
+        eq_(block.hash, finalized.hash);
         eq_(Number.isInteger(block.timestamp), true);
         gt_(block.timestamp, 0);
         eq_(/^0x[\da-f]{64}$/i.test(block.hash), true);
         eq_(/^0x[\da-f]{64}$/i.test(block.parentHash), true);
-        deepEq_(block.transactions, []);
+        eq_(Array.isArray(block.transactions), true);
+        eq_(block.transactions.every(hash => /^0x[\da-f]{64}$/i.test(hash)), true);
 
-        let rpc = await CliUtils.forkJson<BlockJson>('rpc eth_getBlockByNumber 0x1 false --chain eth --json');
+        let blockHex = `0x${blockNumber.toString(16)}`;
+        let rpc = await CliUtils.forkJson<BlockJson>(`rpc eth_getBlockByNumber ${blockHex} false --chain eth --json`);
         eq_(block.hash, rpc.hash);
         eq_(block.timestamp, rpc.timestamp);
     },

@@ -19,9 +19,10 @@ export const CliUtils = {
             fork: true,
         });
         if (lastCode !== 0) {
-            console.error(stdout.join('\n'), stderr.join('\n'));
+            console.error(stdout.join(''), stderr.join(''));
             throw new Error(`Process exit code ${lastCode}`)
         }
-        return stdout.join('\n').trim();
+        // Shellbee collects stream chunks, which may split a JSON string.
+        return stdout.join('').trim();
     },
 }

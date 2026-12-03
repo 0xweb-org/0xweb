@@ -55,13 +55,17 @@ UTest.create({
     },
 
     async 'returns block information for a specific Ethereum block number'() {
-        let blockNumber = 1;
+        let finalized = await CliUtils.forkJson<RpcBlockJson>(
+            'rpc eth_getBlockByNumber finalized false --chain eth --json'
+        );
+        let blockNumber = finalized.number;
         let blockHex = `0x${blockNumber.toString(16)}`;
         let block = await CliUtils.forkJson<RpcBlockJson>(
             `rpc eth_getBlockByNumber ${blockHex} false --chain eth --json`
         );
         notEq_(block, null);
         eq_(block.number, blockNumber);
+        eq_(block.hash, finalized.hash);
         eq_(Number.isInteger(block.timestamp), true);
         gt_(block.timestamp, 0);
 
@@ -69,7 +73,8 @@ UTest.create({
         eq_(hashesAreValid, true);
 
         let transactions = block.transactions;
-        deepEq_(transactions, []);
+        eq_(Array.isArray(transactions), true);
+        eq_(transactions.every(hash => /^0x[\da-f]{64}$/i.test(hash)), true);
 
         let argumentsToTest = [
             `${blockNumber} false`,
