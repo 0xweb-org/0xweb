@@ -50,7 +50,7 @@ export function CAccounts() {
                     },
                     '-t, --type': {
                         description: 'Type of the account',
-                        oneOf: ['eoa', 'safe', 'timelock', 'erc4337', 'zodiac'],
+                        oneOf: ['eoa', 'safe', 'timelock', 'erc4337', 'zodiac', 'intent'],
                         default: 'eoa'
                     },
                     '--login': {
@@ -59,7 +59,7 @@ export function CAccounts() {
                         default: false,
                     },
                     '--operator': {
-                        description: 'NameOrAddress of the operator account. Required for non-EOA accounts'
+                        description: 'NameOrAddress of the operator account. Required for accounts other than EOA and intent'
                     },
                     '--role-key': {
                         description: 'For Zodiac account roleKey. Required for Zodiac account'
@@ -98,7 +98,7 @@ export function CAccounts() {
                         // will store only encrypted key
                         account.key = encryptedKey;
                     }
-                    if (account.type !== 'eoa') {
+                    if (account.type !== 'eoa' && account.type !== 'intent') {
                         const operator = $require.notEmpty(params.operator, `Operator is required`);
                         const operatorAcc = (await service.list()).find(x => x.name === operator || $address.eq(x.address, operator));
                         $require.notNull(operatorAcc, `Operator not found, please add the account before`);
@@ -307,7 +307,7 @@ function formatAccounts(accounts: TAccount[]): string {
     let entries = accounts.map(account => {
         let type = account.type && account.type !== 'eoa' ? ` (${account.type})` : '';
         let entry = `  ${account.name ?? 'Unnamed account'}${type}\n    ${account.address ?? 'No address'}`;
-        if (type) {
+        if (type && account.type !== 'intent') {
             let operator = typeof account.operator === 'string'
                 ? account.operator
                 : account.operator?.name ?? account.operator?.address;

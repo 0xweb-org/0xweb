@@ -92,11 +92,16 @@ export class CommandsHandler  {
         let paramsDefinition = command.params ?? {};
         let isHelp = 'help' in cliParams;
         let breadcrumbs = [];
+        const parentArgs: string[] = [];
+        const parentDefinitions: NonNullable<ICommand['arguments']> = [];
         while (command.subcommands != null) {
-            let name = args[0];
+            const argumentCount = command.arguments?.length ?? 0;
+            let name = args[argumentCount];
             let subCommand = command.subcommands.find(x => x.command === name);
             if (subCommand) {
-                args = args.slice(1);
+                parentArgs.push(...args.slice(0, argumentCount));
+                parentDefinitions.push(...(command.arguments ?? []));
+                args = args.slice(argumentCount + 1);
                 command = subCommand;
                 paramsDefinition = {
                     ...(paramsDefinition ?? {}),
@@ -117,8 +122,8 @@ export class CommandsHandler  {
             break;
         }
         return {
-            command,
-            args,
+            command: parentDefinitions.length ? { ...command, arguments: [...parentDefinitions, ...(command.arguments ?? [])] } : command,
+            args: [...parentArgs, ...args],
             paramsDefinition,
             breadcrumbs,
             isHelp,

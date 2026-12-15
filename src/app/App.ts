@@ -7,6 +7,8 @@ import { CInstall } from '../commands/list/CInstall';
 import { CConfig } from '../commands/list/CConfig';
 import { CHelp } from '../commands/list/CHelp';
 import { CAccounts } from '../commands/list/CAccounts';
+import { CIntents } from '../commands/list/CIntents';
+import { CIntent } from '../commands/list/CIntent';
 import { $cli } from '@core/utils/$cli';
 import { CBlock } from '../commands/list/CBlock';
 import { IPlatformTools, PlatformFactory } from '@dequanto/chains/PlatformFactory';
@@ -47,6 +49,7 @@ import { TAppProcessResult } from './types';
 import { CAbi } from '@core/commands/list/CAbi';
 import { CDeployment } from '@core/commands/list/CDeployment';
 import { CAuth } from '@core/commands/list/CAuth';
+import { WebIntentHandler } from '@core/tx/WebIntentHandler';
 
 
 declare const global;
@@ -107,6 +110,8 @@ export class App {
             .register(CInit())
             .register(CContract())
             .register(CAccounts())
+            .register(CIntents())
+            .register(CIntent())
             .register(CAccount())
             .register(CAuth())
             .register(CSafe())
@@ -129,8 +134,10 @@ export class App {
             .register(CReset())
             .register(CInfo())
             .register(CHelp())
-
             ;
+
+        // Register the browser callback without starting a server until an intent is created.
+        new WebIntentHandler(this).listen();
 
         let { command, params, args, paramsDefinition } = await this.commands.findCommand(cliArgs, cliParams);
 

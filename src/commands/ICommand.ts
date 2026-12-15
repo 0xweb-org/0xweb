@@ -21,7 +21,7 @@ export interface ICommand {
             key?: string
             description: string
             required?: boolean
-            type?: 'number' | 'string' | 'boolean' | 'address' | 'bigint' | 'hex',
+            type?: 'number' | 'string' | 'boolean' | 'address' | 'bigint' | 'hex' | 'object',
             map?: <T>(input: string) => T
 
             oneOf?: (string | number)[]

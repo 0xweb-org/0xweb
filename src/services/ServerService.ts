@@ -2,7 +2,7 @@ import alot from 'alot';
 import memd from 'memd';
 import { env } from 'atma-io';
 import { Application, HttpResponse, HttpService, middleware } from 'atma-server';
-import { App } from '../app/App';
+import type { App } from '../app/App';
 import { ICommand } from '@core/commands/ICommand';
 import { $command } from '@core/commands/utils/$command';
 
@@ -22,10 +22,17 @@ import { CBlock } from '@core/commands/list/CBlock';
 import { CAuth } from '@core/commands/list/CAuth';
 import { CAccount } from '@core/commands/list/CAccount';
 import { CAccounts } from '@core/commands/list/CAccounts';
+import { CIntents } from '@core/commands/list/CIntents';
+import { CIntent } from '@core/commands/list/CIntent';
 import { ServerCommandExecutor } from './ServerCommandExecutor';
 import { McpFactory } from './McpFactory';
 import { OpenApiFactory } from './OpenApiFactory';
 import type { THttpServiceDefinition } from 'atma-server/HttpService/types';
+import { createServer } from 'net';
+import { $console } from '@core/utils/$console';
+
+
+const PORT_DEFAULT = 3000;
 
 export class ServerService {
 
@@ -109,6 +116,56 @@ export class ServerService {
             })
             .listen(params.port);
     }
+
+    async ensure (params: {
+        port?: number,
+        dev?: boolean
+    }) {
+        const port = params.port ?? await this.app.config.$get('port') ?? PORT_DEFAULT;
+
+        const available = await new Promise<boolean>((resolve, reject) => {
+            const probe = createServer();
+            probe.once('error', (error: NodeJS.ErrnoException) => {
+                if (error.code === 'EADDRINUSE') {
+                    resolve(false);
+                    return;
+                }
+                reject(error);
+            });
+            probe.listen(port, '127.0.0.1', () => {
+                probe.close(error => error ? reject(error) : resolve(true));
+            });
+        });
+        if (available) {
+            await this.start({ port, dev: params.dev ?? false });
+            return {
+                launched: true,
+                port
+            };
+        }
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5_000);
+        try {
+            const response = await fetch(`http://127.0.0.1:${port}/api/version`, {
+                signal: controller.signal,
+                redirect: 'error'
+            });
+            const version = response.ok ? await response.json() : null;
+            if (version?.name !== '0xweb' || typeof version.version !== 'string' || version.version.length === 0) {
+                throw new Error('Invalid 0xweb version response');
+            }
+        } catch {
+            throw new Error(`Port ${port} is busy: the service did not respond as a 0xweb server`);
+        } finally {
+            clearTimeout(timeout);
+        }
+        $console.log(`0xweb server is already running at port ${port}`);
+        return {
+            launched: false,
+            port
+        };
+    }
 }
 
 
@@ -177,7 +234,7 @@ namespace ServerCommands {
         }
     }
 
-    function getRoutes(path: string, command: ICommand): { path: string, command: ICommand }[] {
+    function getRoutes(path: string, command: ICommand, parentArguments: ICommand['arguments'] = []): { path: string, command: ICommand }[] {
         let aliases = $command.getAliases(command.command);
         let routes = alot(aliases).mapMany(({ name, isFlag }) => {
 
@@ -196,13 +253,13 @@ namespace ServerCommands {
             if (command.subcommands) {
                 let subroutes = [];
                 for (let sub of command.subcommands) {
-                    subroutes.push(...getRoutes(route, sub));
+                    subroutes.push(...getRoutes(route, sub, [...parentArguments, ...(command.arguments ?? [])]));
                 }
                 return subroutes;
             }
             return [{
                 path: route,
-                command
+                command: parentArguments.length ? { ...command, arguments: [...parentArguments, ...(command.arguments ?? [])] } : command
             }];
         }).toArray() as { path: string, command: ICommand }[];
 
@@ -221,6 +278,8 @@ function createServerCommands() {
         CBlock(),
         CContract(),
         CAccounts(),
+        CIntents(),
+        CIntent(),
         CAccount(),
         CRpc(),
         CAbi(),

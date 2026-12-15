@@ -178,7 +178,8 @@ export class McpFactory {
                 }
                 $require.notNull(property, `Unknown argument: ${key}`);
                 $require.True(
-                    typeof value === property.type && (typeof value !== 'number' || Number.isFinite(value)),
+                    typeof value === property.type && (property.type !== 'object' || isObject(value))
+                        && (typeof value !== 'number' || Number.isFinite(value)),
                     `Argument ${key} must be ${property.type}`
                 );
                 if (property.enum) {
