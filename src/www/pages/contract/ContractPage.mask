@@ -1,0 +1,24 @@
+
+import BackgroundWorker from '@controls/BackgroundWorker/BackgroundWorker';
+import ContractsPageCtr from './ContractsPageCtr.ts'
+
+
+define ContractsPage extends ContractsPageCtr {
+
+    .card > .card-body {
+        table .table {
+            thead > tr {
+                th > 'Platform'
+                th > 'Name'
+                th > 'Address'
+            }
+            tbody > for (item of this.model) {
+                tr x-tap='showContract(item)' {
+                    td > '~item.platform'
+                    td > '~item.name'
+                    td > '~item.address'
+                }
+            }
+        }
+    }
+}

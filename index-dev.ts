@@ -7,4 +7,6 @@ let i = args.findIndex(x => x?.includes('index-dev'));
 
 app
     .execute(args.slice(i + 1))
-    .then(() => process.exit(0));
+    .then(result => {
+        if (result?.status !== 'wait') process.exit(0);
+    });

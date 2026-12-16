@@ -1,0 +1,22 @@
+.intent-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.intent-layout > *, .intent-layout aside { min-width: 0; }
+.intent-page .ui-badge { overflow-wrap: anywhere; min-width: 0; }
+.intent-technical { border-top: 1px solid var(--border-rule); padding-top: 16px; }
+.intent-technical summary { cursor: pointer; font-weight: 500; }
+.intent-technical h3 { margin-top: 18px; }
+.intent-technical pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: var(--bg-stage); border-radius: var(--r-input); }
+@media (max-width: 900px) { .intent-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.intent-checks { display: grid; gap: 20px; }
+.intent-check { display: flex; align-items: flex-start; gap: 12px; }
+.intent-check-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; }
+.intent-check-symbol { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.intent-check-icon > span { display: inline-flex; }
+.intent-check-icon.is-success { color: var(--state-valid-ink); background: var(--state-valid-bg); }
+.intent-check-icon.is-warning { color: var(--state-warn-ink); background: var(--state-warn-bg); }
+.intent-check-content { min-width: 0; line-height: 24px; }
+.intent-check-value { margin-top: 3px; color: var(--ink-muted); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+
+.intent-action > .ui-button, .intent-action > .connect-button > .ui-button { width: 100%; }
+
+.intent-transaction-hash { display: block; overflow-wrap: anywhere; }

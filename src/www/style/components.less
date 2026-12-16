@@ -1,0 +1,55 @@
+.ui-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 36px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--r-btn);
+    font-size: 13px; font-weight: 500; line-height: 18px;
+    transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+.ui-button:active:not(:disabled) { transform: scale(.98); }
+.ui-button-primary { background: var(--action-dark); color: white; }
+.ui-button-primary:hover { background: var(--action-dark-hover); }
+.ui-button-read { background: var(--action-blue); color: white; }
+.ui-button-read:hover { background: var(--action-blue-hover); }
+.ui-button-secondary { background: var(--bg-page); border-color: var(--border-card); color: var(--ink-label); }
+.ui-button-secondary:hover { background: var(--bg-stage); }
+.ui-button-danger { background: var(--state-error-bg); color: var(--state-error-ink); border-color: var(--state-error-ink); }
+.ui-button:disabled { background: var(--bg-active); border-color: var(--border-card); color: var(--ink-muted); cursor: not-allowed; transform: none; }
+.ui-icon { width: 16px; height: 16px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+.ui-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-secondary); }
+.ui-icon-button:hover { background: var(--bg-active); color: var(--ink-primary); }
+.ui-panel { min-width: 0; border: 1px solid var(--border-card); border-radius: var(--r-panel); background: var(--bg-page); overflow: hidden; }
+.ui-panel-header { padding: 20px 24px; border-bottom: 1px solid var(--border-rule); }
+.ui-panel-title { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.ui-panel-description { margin-top: 4px; font-size: 12px; color: var(--ink-secondary); }
+.ui-panel-body { padding: 24px; }
+.ui-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 500; line-height: 18px; }
+.ui-badge-neutral { background: var(--bg-chip); color: var(--ink-body); }
+.ui-badge-info { background: var(--state-mainnet-bg); color: var(--state-mainnet-ink); }
+.ui-badge-success { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+.ui-badge-warning { background: var(--state-warn-bg); color: var(--state-warn-ink); }
+.ui-badge-error { background: var(--state-error-bg); color: var(--state-error-ink); }
+.ui-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ui-field-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ui-field-label { color: var(--ink-label); font-size: 12px; font-weight: 500; }
+.ui-field-type { font: 11px var(--font-mono); color: var(--ink-muted); }
+.ui-input {
+    width: 100%; min-width: 0; min-height: 38px; padding: 9px 12px;
+    border: 1px solid var(--border-rule); border-radius: var(--r-input); background: var(--bg-page);
+    font: 12px/18px var(--font-mono); color: var(--ink-primary);
+}
+.ui-input::placeholder { color: var(--ink-muted); }
+.ui-input:focus { border-color: var(--action-blue); }
+.ui-input:disabled { background: var(--bg-stage); color: var(--ink-muted); cursor: not-allowed; }
+.ui-input[aria-invalid='true'] { border-color: var(--state-error-ink); }
+textarea.ui-input { resize: vertical; min-height: 90px; }
+.ui-field-hint, .ui-field-error { font-size: 11px; color: var(--ink-secondary); }
+.ui-field-error { color: var(--state-error-ink); }
+.ui-notice { padding: 12px 14px; border-radius: var(--r-input); font-size: 12px; background: var(--state-mainnet-bg); color: var(--state-mainnet-ink); }
+.ui-notice-error { background: var(--state-error-bg); color: var(--state-error-ink); }
+.ui-key-value { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border-rule); font-size: 12px; }
+.ui-key-value:last-child { border-bottom: 0; }
+.ui-key-value > :last-child { color: var(--ink-primary); text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.ui-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--border-card); border-radius: 16px; background: var(--bg-page); color: var(--ink-body); box-shadow: 0 20px 80px #0002; }
+.ui-dialog::backdrop { background: #1116; }
+.ui-dialog-header { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border-rule); }
+.ui-dialog-body { padding: 24px; }
+@media (max-width: 640px) { .ui-panel-header, .ui-panel-body { padding: 18px; } }

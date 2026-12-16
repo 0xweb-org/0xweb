@@ -1,0 +1,15 @@
+import TxPageCtr from './TxPageCtr.ts';
+import UiPanel from '@controls/ui/UiPanel';
+
+define TxPage extends TxPageCtr {
+    .page {
+        header .page-heading > div {
+            .page-eyebrow > 'Transaction'
+            h1 > 'Transaction details'
+        }
+        UiPanel title='Addresses' {
+            .ui-key-value { span > 'From'; code > '~[info.tx.from]'; }
+            .ui-key-value { span > 'To'; code > '~[info.tx.to]'; }
+        }
+    }
+}

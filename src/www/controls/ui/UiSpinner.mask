@@ -1,0 +1,10 @@
+import "./UiSpinner.less";
+
+define UiSpinner {
+    span .ui-loading role='status' aria-label='@[attr.label || "Loading"]' {
+        span .ui-spinner aria-hidden='true';
+        if (this.attr.label) {
+            span > '~[this.attr.label]'
+        }
+    }
+}

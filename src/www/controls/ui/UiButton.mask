@@ -1,0 +1,19 @@
+import "./UiSpinner.less";
+
+define UiButton {
+
+    var attr = {
+        busy: false
+    };
+
+    button .ui-button .ui-button-@[attr.variant || 'primary']
+        type='button'
+        disabled='~[bind: this.attr.disabled || this.attr.busy ? true : null]'
+        aria-busy='~[bind: this.attr.busy ? "true" : "false"]'
+        @[...attr] {
+        +if (this.attr.busy) {
+            span .ui-spinner aria-hidden='true';
+        }
+        @placeholder;
+    }
+}

@@ -1,0 +1,20 @@
+import Sidebar from '@compos/Sidebar/Sidebar'
+import Header from '@compos/Header/Header'
+
+define IndexPage {
+
+    Sidebar;
+    Header;
+
+    ViewManager {
+
+        View route='/wallets' {
+            import WalletsPage from '@www/plug/wallets/WalletsPage'
+            WalletsPage;
+        }
+        View route='/farms' data-bundler-page='viewFarms' {
+            import FarmsPage from '@www/plug/farms/FarmsPage';
+            FarmsPage;
+        }
+     }
+}

@@ -1,0 +1,13 @@
+.devbook-layout { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 32px; }
+.devbook-nav { position: sticky; top: 96px; align-self: start; display: grid; gap: 4px; }
+.devbook-nav a { padding: 8px 12px; border-radius: var(--r-row); font-size: 12px; color: var(--ink-body); }
+.devbook-nav a:hover { background: var(--bg-active); color: var(--ink-primary); text-decoration: none; }
+.devbook-section { scroll-margin-top: 90px; }
+.devbook-section h2 { font-size: 16px; margin-bottom: 14px; font-weight: 600; }
+.devbook-code { margin: 0; padding: 14px 16px; border-radius: var(--r-input); background: var(--bg-stage); color: var(--ink-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.devbook-swatch { display: flex; gap: 10px; align-items: center; font-size: 12px; }
+.devbook-swatch i { width: 32px; height: 32px; border: 1px solid var(--border-card); border-radius: 8px; }
+@media (max-width: 760px) {
+    .devbook-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .devbook-nav { position: static; display: flex; flex-wrap: wrap; }
+}

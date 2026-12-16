@@ -1,0 +1,17 @@
+define UiField {
+    label .ui-field {
+        .ui-field-heading {
+            span .ui-field-label > '~[this.attr.label]'
+            if (this.attr.type) {
+                span .ui-field-type > '~[this.attr.type]'
+            }
+        }
+        @placeholder;
+        if (this.attr.hint) {
+            span .ui-field-hint > '~[this.attr.hint]'
+        }
+        if (this.attr.error) {
+            span .ui-field-error role='alert' > '~[this.attr.error]'
+        }
+    }
+}

@@ -1,0 +1,10 @@
+import "./UiSwitch.less";
+
+define UiSwitch {
+    label .ui-switch {
+        input .ui-switch-input type='checkbox' role='switch' disabled='~[bind: this.attr.disabled ? true : null]' {
+            dualbind value='@[attr.value]';
+        }
+        span > '~[this.attr.label]'
+    }
+}

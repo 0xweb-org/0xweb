@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" /><title>0xweb</title>
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, height=device-height, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+
+    <!-- Load absolute resources from base -->
+    <base href="/" />
+
+    <!--#if (!CORDOVA) -->
+    <!--#endif-->
+
+    <link rel="icon" type="image/png" href="/src/www/assets/icons/favicon.png">
+
+
+    <meta name="theme-color" content="#ffffff">
+    <meta name="referrer" content="no-referrer">
+
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet" data-bundler="ignore">
+    <link href="/src/www/style/main.less" rel="stylesheet">
+
+    <script type="importmap" data-bundler="ignore">
+        {
+    "imports":  {
+                    "a-di":  "/node_modules/a-di/lib/esm/di.mjs",
+                    "memd":  "/node_modules/memd/lib/esm/memd.mjs",
+                    "atma-utils":  "/node_modules/atma-utils/lib/esm/utils.mjs",
+                    "alot":  "/node_modules/alot/lib/esm/alot.mjs",
+                    "atma-io":  "/node_modules/atma-io/lib/esm/browser/io.mjs",
+                    "appcfg":  "/node_modules/appcfg/lib/esm/browser/appcfg.mjs",
+                    "@noble/hashes/pbkdf2":  "/node_modules/@noble/hashes/esm/pbkdf2.js",
+                    "@noble/hashes/sha3":  "/node_modules/@noble/hashes/esm/sha3.js",
+                    "@noble/hashes/crypto":  "/node_modules/@noble/hashes/esm/crypto.js",
+                    "@noble/hashes/sha2":  "/node_modules/@noble/hashes/esm/sha2.js",
+                    "@noble/hashes/scrypt":  "/node_modules/@noble/hashes/esm/scrypt.js",
+                    "@noble/hashes/sha256":  "/node_modules/@noble/hashes/esm/sha256.js",
+                    "@noble/hashes/utils":  "/node_modules/@noble/hashes/esm/utils.js",
+                    "@noble/hashes/hmac":  "/node_modules/@noble/hashes/esm/hmac.js",
+                    "@noble/hashes/ripemd160":  "/node_modules/@noble/hashes/esm/ripemd160.js",
+                    "@noble/hashes/sha512":  "/node_modules/@noble/hashes/esm/sha512.js",
+                    "@noble/hashes/_assert":  "/node_modules/@noble/hashes/esm/_assert.js",
+                    "@noble/curves/abstract/modular":  "/node_modules/@noble/curves/esm/abstract/modular.js",
+                    "@noble/curves/secp256k1":  "/node_modules/@noble/curves/esm/secp256k1.js",
+                    "@scure/bip32":  "/node_modules/@scure/bip32/lib/esm/index.js",
+                    "@scure/bip39":  "/node_modules/@scure/bip39/esm/index.js",
+                    "@scure/base":  "/node_modules/@scure/base/lib/esm/index.js",
+                    "class-json":  "/node_modules/class-json/lib/esm/json.mjs",
+                    "@everlog/core":  "/node_modules/@everlog/core/lib/esm/browser/everlog.mjs",
+                    "clsx":  "/node_modules/clsx/dist/clsx.m.js",
+                    "preact":  "/node_modules/preact/dist/preact.module.js",
+                    "preact/hooks":  "/node_modules/preact/hooks/dist/hooks.module.js",
+                    "eventemitter3":  "/node_modules/eventemitter3/dist/eventemitter3.esm.js",
+                    "monaco-editor/min/vs/editor/editor.main":  "/node_modules/monaco-editor/min/vs/editor/editor.main.js"
+                },
+    "scopes":  {
+                   "/node_modules/@scure/bip39/":  {
+                                                       "@noble/hashes/utils":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/utils.js",
+                                                       "@noble/hashes/sha256":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/sha256.js",
+                                                       "@noble/hashes/_assert":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/_assert.js",
+                                                       "@noble/hashes/sha512":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/sha512.js",
+                                                       "@noble/hashes/pbkdf2":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/pbkdf2.js"
+                                                   },
+                   "/node_modules/@scure/bip32/":  {
+                                                       "@noble/hashes/_assert":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/_assert.js"
+                                                   }
+               }
+}
+    </script>
+</head>
+
+<body>
+    <div id='app-loader' role='status'>Loading 0xweb...</div>
+
+    <script src='/node_modules/includejs/lib/include.js'
+        data-bundler-bundle='vendor'
+        data-bundler-dependencies='ignore'
+    ></script>
+    <script src='/node_modules/maskjs/lib/mask.js'
+        data-bundler-bundle='vendor'
+        data-bundler-dependencies='ignore'
+    ></script>
+
+    <script src='/node_modules/ruta/lib/ruta.js'
+        data-bundler-bundle='vendor'
+        data-bundler-dependencies='ignore'
+    ></script>
+    <script src='/node_modules/compo-views/lib/views.js'
+        data-bundler-bundle='vendor'
+        data-bundler-dependencies='ignore'
+    ></script>
+    <script src='/node_modules/mask-animation/lib/mask.animation.js'
+        data-bundler-bundle='vendor'
+        data-bundler-dependencies='ignore'
+    ></script>
+
+
+    <script type='text/mask' data-run='true'>
+
+        import:cfg('es6Modules', true);
+        import:cfg('ext.script', 'ts');
+
+        import:cfg('prefixes.core', '/src/www/{0}');
+        import:cfg('prefixes.plug', '/src/www/plug/{0}');
+        import:cfg('prefixes.www', '/src/www/{0}');
+        import:cfg('prefixes.utils', '/src/www/utils/{0}');
+        import:cfg('prefixes.services','/src/www/services/{0}');
+        import:cfg('prefixes.controls', '/src/www/controls/{0}');
+        import:cfg('prefixes.mdc', '/src/www/controls/mdc/{0}');
+        import:cfg('prefixes.compos', '/src/www/compos/{0}');
+
+
+        import:cfg('es6Modules', true);
+        import:cfg('ext.script', 'ts');
+
+
+
+        import App from '/src/www/layouts/App';
+
+
+        App;
+    </script>
+    <script>
+        (function () {
+            let routes = {
+                "@core/*": [ "src/www/src/*" ],
+                "@plug/*": [ "src/www/plug/*" ],
+                "@www/*": [ "src/www/*" ],
+                "@utils/*": [ "src/www/src/utils/*" ],
+                "@services/*": [ "src/www/services/*" ],
+                '@controls/*': [ "src/www/controls/*" ],
+                "@mdc/*": [ "src/www/controls/mdc/*" ],
+                "@compos/*": [ "src/www/compos/*" ],
+                "@vendors/*": [ "src/www/vendors/*" ],
+                "@dequanto/*": [ "dequanto/src/*" ],
+            };
+
+            let includeRoutes = Object.keys(routes).reduce((a, key) => {
+                let prfx = key.replace(/[\/*]/g, '');
+                a[prfx] = '/' + routes[key][0].replace('*', '{0}');
+                return a;
+            }, {});
+            let maskRoutes = Object.keys(includeRoutes).reduce((a, key) => {
+                let prfx = key.replace(/[@]/g, '');
+                a[prfx] = includeRoutes[key];
+                return a;
+            }, {});
+
+            include
+                .cfg('esModuleInterop', true)
+                .cfg('commonjs', true)
+                .cfg('amd', true)
+                .cfg('extentionDefault', {
+                    js: 'ts'
+                })
+                .cfg('vs/css', {
+                    disabled: true
+                })
+                .cfg('base', '/')
+                .cfg('map', {
+                    'atma-formatter': '/node_modules/atma-formatter/lib/format.min.js',
+                    'atma-utils': '/node_modules/atma-utils/lib/umd/utils.js',
+                    'class-json': '/node_modules/class-json/lib/umd/json.js',
+                    'alot': '/node_modules/alot/lib/umd/alot.js',
+                    'memd': '/node_modules/memd/lib/umd/memd.js',
+                    'a-di': '/node_modules/a-di/lib/umd/di.js',
+                    'axios': '/node_modules/axios/dist/axios.min.js',
+                    'copy-text-to-clipboard': '/node_modules/copy-text-to-clipboard/index.js',
+                    'socket.io-client': '/node_modules/socket.io-client/dist/socket.io.js',
+                    'sweetalert': '/node_modules/sweetalert/dist/sweetalert.min.js',
+                    'perfect-scrollbar': '/node_modules/perfect-scrollbar/dist/perfect-scrollbar.js',
+                    "@everlog/core": "/node_modules/@everlog/core/lib/umd/browser/everlog.js",
+
+                    "@noble/hashes/pbkdf2": "/node_modules/@noble/hashes/esm/pbkdf2.js",
+                    "@noble/hashes/sha3": "/node_modules/@noble/hashes/esm/sha3.js",
+                    "@noble/hashes/crypto": "/node_modules/@noble/hashes/esm/crypto.js",
+                    "@noble/hashes/sha2": "/node_modules/@noble/hashes/esm/sha2.js",
+                "@noble/hashes/scrypt": "/node_modules/@noble/hashes/esm/scrypt.js",
+                "@noble/hashes/sha256": "/node_modules/@noble/hashes/esm/sha256.js",
+                    "@noble/hashes/utils": "/node_modules/@noble/hashes/esm/utils.js",
+                    "@noble/hashes/hmac": "/node_modules/@noble/hashes/esm/hmac.js",
+                    "@noble/hashes/ripemd160": "/node_modules/@noble/hashes/esm/ripemd160.js",
+                    "@noble/hashes/sha512": "/node_modules/@noble/hashes/esm/sha512.js",
+                    "@noble/hashes/_assert": "/node_modules/@noble/hashes/esm/_assert.js",
+                    "@noble/curves/abstract/modular": "/node_modules/@noble/curves/esm/abstract/modular.js",
+
+                    "@noble/curves/secp256k1": "/node_modules/@noble/curves/esm/secp256k1.js",
+                    "@scure/bip32": "/node_modules/@scure/bip32/lib/esm/index.js",
+                    "@scure/bip39": "/node_modules/@scure/bip39/esm/index.js",
+                    "@scure/base": "/node_modules/@scure/base/lib/esm/index.js",
+                })
+                .routes({
+                    "@core": "/src/{0}",
+                    "@plug" : "/src/www/plug/{0}",
+                    "@www" : "/src/www/{0}",
+                    "@utils" : "/src/www/utils/{0}",
+                    "@services" : "/src/services/{0}",
+                    '@controls': "/src/www/controls/{0}",
+                    "@mdc" : "/src/www/controls/mdc/{0}",
+                    "@compos" : "/src/www/compos/{0}",
+                    "@dequanto": "/dequanto/src/{0}",
+                    "dequanto": "/dequanto/src/{0}",
+                    "@dequanto-contracts": "/dequanto/src/prebuilt/{0}",
+                    "@vendors": [ "/src/www/vendors/{0}" ],
+                    "vs": "/node_modules/monaco-editor/min/vs/{0}"
+                });
+
+            mask.Module.cfg({
+                prefixes: maskRoutes
+            });
+        }());
+    </script>
+
+    <!--#if (!CORDOVA) -->
+    <!-- <script>
+        // Check that service workers are registered
+        if ('serviceWorker' in navigator) {
+            // Use the window load event to keep the page load performant
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/www/service-worker.js?v2');
+            });
+        }
+    </script> -->
+    <!--#endif-->
+
+    <script src='/src/www/src/main.ts'></script>
+
+
+    <script type='text/javascript' src='/node_modules/includejs/lib/include.autoreload.js' data-bundler-if='DEBUG'></script>
+    <script type='text/javascript' src='/node_modules/maskjs/lib/plugin.reload.js' data-bundler-if='DEBUG'></script>
+
+
+    <script>
+        if (typeof __require === 'function') {
+            if (typeof include.resolvePath !== 'function') {
+                const resolver = include.instance('/');
+                include.resolvePath = function (path) {
+                    return new URL(resolver.resolvePath(path), document.baseURI).href;
+                };
+            }
+
+            // Resolve embedded controllers through the bundle's CommonJS registry.
+            mask.cfg('getScript', function (path) {
+                return mask.class.Deferred.run(function (resolve, reject) {
+                    try {
+                        resolve(__require(path));
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.app = mask.run();
+        });
+    </script>
+</body>
+
+</html>

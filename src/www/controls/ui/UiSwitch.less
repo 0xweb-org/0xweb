@@ -1,0 +1,20 @@
+.ui-switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-size: 13px; }
+.ui-switch-input {
+    appearance: none; position: relative; flex-shrink: 0; width: 36px; height: 20px; margin: 0;
+    border: 1px solid var(--ink-muted); border-radius: 20px; background: var(--ink-muted);
+    cursor: pointer; transition: background 150ms ease, border-color 150ms ease;
+}
+.ui-switch-input::before {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: white; transition: transform 150ms ease;
+}
+.ui-switch-input:checked { background: var(--action-blue); border-color: var(--action-blue); }
+.ui-switch-input:checked::before { transform: translateX(16px); }
+.ui-switch:has(input:disabled) { color: var(--ink-muted); cursor: not-allowed; }
+.ui-switch-input:disabled { opacity: .5; cursor: not-allowed; }
+@media (forced-colors: active) {
+    .ui-switch-input { background: Canvas; border-color: ButtonText; }
+    .ui-switch-input::before { background: ButtonText; }
+    .ui-switch-input:checked { background: Highlight; }
+    .ui-switch-input:checked::before { background: HighlightText; }
+}

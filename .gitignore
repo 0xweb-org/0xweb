@@ -9,14 +9,12 @@ artifacts/
 0xweb.json
 cache/
 bin/
-assets/
 contracts/oz/
 test/bin/
 de_**.bat
 
 # in progress
-src/www/
-index.dev.html
+src/www/v0
 index.html
 
 # local dev assets

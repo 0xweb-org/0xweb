@@ -1,0 +1,3 @@
+define UiBadge {
+    span @[...attr] .ui-badge.ui-badge-@[attr.tone || 'neutral'] > @placeholder;
+}

@@ -1,0 +1,13 @@
+define UiPanel {
+    section @[...attr] .ui-panel {
+        if (this.attr.title) {
+            header .ui-panel-header {
+                h2 .ui-panel-title > '~[this.attr.title]'
+                if (this.attr.description) {
+                    p .ui-panel-description > '~[this.attr.description]'
+                }
+            }
+        }
+        .ui-panel-body > @placeholder;
+    }
+}

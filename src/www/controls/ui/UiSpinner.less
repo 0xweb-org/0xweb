@@ -1,0 +1,19 @@
+.ui-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    vertical-align: middle;
+}
+.ui-spinner {
+    display: inline-block;
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: ui-spin .8s linear infinite;
+}
+@keyframes ui-spin {
+    to { transform: rotate(360deg); }
+}

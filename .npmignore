@@ -1,10 +1,14 @@
-assets/
+/assets/
 images/
 artifacts/
 test/
 bin/
 tools/
-/src/
+/src/*
+!/src/www/
+/src/www/*
+!/src/www/assets/
+!/src/www/assets/**
 /0xc/
 typings/
 ts-temp/

@@ -59,8 +59,8 @@ export class ServerService {
                 rewriteRules: [
                     {
                         rule: debug
-                            ? '^/(contracts|contract|tx|devbook)(/[\\w\\-_\\/]+)? /index.dev.html'
-                            : '^/(contracts|contract|tx|devbook)(/[\\w\\-_\\/]+)? /',
+                            ? '^/(contracts|contract|tx|devbook|intents|intent)(/[\\w\\-_\\/]+)? /index.dev.html'
+                            : '^/(contracts|contract|tx|devbook|intents|intent)(/[\\w\\-_\\/]+)? /',
                         conditions: [],
                     },
                     // {

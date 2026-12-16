@@ -1,0 +1,14 @@
+import UiDialogCtr from './UiDialogCtr.ts';
+import UiIcon from './UiIcon';
+
+define UiDialog extends UiDialogCtr {
+    dialog .ui-dialog aria-label='@[attr.title]' {
+        header .ui-dialog-header {
+            h2 .ui-panel-title > '~[this.attr.title]'
+            button .ui-icon-button type='button' aria-label='Close dialog' x-tap='closeDialog' {
+                UiIcon name='close';
+            }
+        }
+        .ui-dialog-body > @placeholder;
+    }
+}

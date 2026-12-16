@@ -1,0 +1,76 @@
+@width: 124px;
+@height: 124px;
+
+html, body {
+    padding: 0;
+    margin: 0;
+    height: 100%;
+}
+
+#app-loader {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    margin-left: @width/-2;
+    margin-top: @height/-2;
+    animation: pageLoaderOn 1000ms linear both;
+    will-change: transform;
+    transform-origin: center center;
+    z-index: 999999;
+}
+#app-loader-box {
+    display: inline-block;
+    position: relative;
+    width: @width;
+    height: @height;
+    line-height: 20px;
+    background: white;
+    border-radius: 20%;
+    //box-shadow: 0px 0px 4px #777;
+    border:2px solid #60AFEA;
+    text-align: center;
+}
+#app-loader-image {
+  max-width: 90px;
+  vertical-align: middle;
+  border-radius: 40px;
+  overflow: hidden;
+}
+#app-loader-percents {
+    line-height: 1em;
+    position: absolute;
+    bottom: 14px;
+    left: 0%;
+    width: 100%;
+    text-align: center;
+    color: #60AFEA;
+    opacity: .7;
+    font-family: monospace;
+    font-size: .7em;
+    opacity: .9;
+}
+#page-spinner {
+    position: absolute;
+    @spinner: 30px;
+
+    width:@spinner;
+    height: @spinner;
+
+    top: @height/2 - @spinner/2.5;
+    left: @width/2-@spinner/2;
+
+    transition: none;
+}
+
+@keyframes pageLoaderOn {
+  0% { transform: matrix3d(0.2, 0, 0, 0, 0, 0.2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  4.3% { transform: matrix3d(0.611, 0, 0, 0, 0, 0.611, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  8.61% { transform: matrix3d(0.903, 0, 0, 0, 0, 0.903, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  12.91% { transform: matrix3d(1.042, 0, 0, 0, 0, 1.042, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  17.22% { transform: matrix3d(1.075, 0, 0, 0, 0, 1.075, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  28.33% { transform: matrix3d(1.017, 0, 0, 0, 0, 1.017, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  39.44% { transform: matrix3d(0.995, 0, 0, 0, 0, 0.995, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  61.66% { transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  83.98% { transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+  100% { transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+}

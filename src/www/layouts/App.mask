@@ -1,0 +1,58 @@
+import AppCtr from './AppCtr.ts';
+import ConnectButton from '@controls/ConnectButton/ConnectButton';
+
+
+define App extends AppCtr {
+    .app-shell {
+        a .skip-link href='#main-content' x-tap='skipToContent' > 'Skip to content'
+        header .topbar {
+            .topbar-left {
+                a .brand href='/contracts' aria-label='0xweb home' x-tap="go('/contracts')" {
+                    img src='/src/www/assets/logo.svg' alt='0xweb' height='20';
+                }
+                nav .app-nav aria-label='Primary' {
+                    a .nav-link class="~[bind: this.scope.section === 'contracts' ? 'active' : '']"
+                        aria-current="~[bind: this.scope.section === 'contracts' ? 'page' : null]"
+                        href='/contracts' x-tap="go('/contracts')" > 'Contracts'
+                    a .nav-link class="~[bind: this.scope.section === 'intents' || this.scope.section === 'intent' ? 'active' : '']"
+                        aria-current="~[bind: this.scope.section === 'intents' ? 'page' : null]"
+                        href='/intents' x-tap="go('/intents')" > 'Intents'
+                    a .nav-link class="~[bind: this.scope.section === 'devbook' ? 'active' : '']"
+                        aria-current="~[bind: this.scope.section === 'devbook' ? 'page' : null]"
+                        href='/devbook' x-tap="go('/devbook')" > 'DevBook'
+                }
+            }
+            .topbar-right {
+                ConnectButton;
+            }
+        }
+        main #main-content .app-main tabindex='-1' {
+            ViewManager {
+                View route='contracts' default='/contracts' navigateDefault {
+                    import ContractsPage from '@www/pages/contracts/ContractsPage';
+                    ContractsPage;
+                }
+                View route='intents' {
+                    import IntentsPage from '@www/pages/intents/IntentsPage';
+                    IntentsPage;
+                }
+                View route='intent/:key' {
+                    import IntentPage from '@www/pages/intent/IntentPage';
+                    IntentPage;
+                }
+                View route='tx/:chain/:hash' {
+                    import TxPage from '@www/pages/tx/TxPage';
+                    TxPage;
+                }
+                View route='devbook' {
+                    import DevBook from '@www/pages/devbook/DevBook';
+                    DevBook;
+                }
+            }
+        }
+        footer .app-footer {
+            span > '0xweb';
+            span > 'Smart contract tools';
+        }
+    }
+}

@@ -32,6 +32,7 @@
         "watch": "app-bundler -watch",
         "release": "atma bump && npm run build && git add -A && git commit -am 'bump' && git push && git push origin master:release",
         "test": "atma --openssl-legacy-provider test",
+        "test:ui": "node test/ui/run.cjs",
         "dev-server": "atma run index-dev.ts server start --dev"
     },
     "dependencies": {
@@ -73,7 +74,7 @@
         "dts-bundle": "^0.7.3",
         "hardhat": "^2.28.6",
         "mask-animation": "^1.0.20",
-        "maskjs": "^0.72.47",
+        "maskjs": "^0.74.0",
         "ruta": "^0.2.71",
         "typescript": "^5.8.3"
     },
@@ -102,8 +103,11 @@
                     "BROWSER": true
                 },
                 "package": {
-                    "module": "includejs",
-                    "platform": "browser"
+                    "module": "commonjs",
+                    "platform": "browser",
+                    "commonjs": {
+                        "output": ""
+                    }
                 },
                 "defaultExtensions": {
                     "js": "js",
@@ -130,6 +134,23 @@
                     "html": [
                         "atma-io-middleware-condcomments:read"
                     ]
+                },
+                "dynamicDependencies": [
+                    "^crypto$"
+                ],
+                "settings": {
+                    "atma-loader-ts": {
+                        "typescript": {
+                            "compilerOptions": {
+                                "module": "commonjs",
+                                "sourceMap": false,
+                                "experimentalDecorators": true,
+                                "esModuleInterop": true,
+                                "allowSyntheticDefaultImports": true,
+                                "target": "ES2020"
+                            }
+                        }
+                    }
                 }
             }
         },

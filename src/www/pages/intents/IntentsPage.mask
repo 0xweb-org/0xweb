@@ -1,0 +1,46 @@
+import "./IntentsPage.less";
+import IntentsPageCtr from './IntentsPageCtr.ts';
+import UiPanel from '@controls/ui/UiPanel';
+import UiButton from '@controls/ui/UiButton';
+import UiSpinner from '@controls/ui/UiSpinner';
+
+define IntentsPage extends IntentsPageCtr {
+    .page.intents-page {
+        header .page-heading {
+            div {
+                .page-eyebrow > 'Workspace'
+                h1 > 'Transaction intents'
+                p > 'Choose a pending intent to review its transaction details.'
+            }
+            UiButton variant='secondary' busy='~[bind: busy]' x-tap='refresh' > 'Refresh'
+        }
+        UiPanel title='Pending intents' {
+            +if (busy) {
+                .ui-empty > UiSpinner label='Loading intents...'
+            } else if (error) {
+                .ui-notice.ui-notice-error role='alert' > '~[bind: error]'
+            } else if (intents.length) {
+                .ui-table-wrap > table .ui-table {
+                    thead > tr {
+                        th scope='col' > 'Intent';
+                        th scope='col' > 'Chain ID';
+                        th scope='col' > 'Sender';
+                        th scope='col' > 'Target';
+                        th scope='col' > 'Action';
+                    }
+                    tbody > for (intent of intents) {
+                        tr {
+                            td > a .mono href='~intent.href' x-tap='openIntent(intent.href)' > '~intent.key'
+                            td > code > '~intent.chain'
+                            td > code > '~intent.from'
+                            td > code > '~intent.to'
+                            td > a href='~intent.href' x-tap='openIntent(intent.href)' aria-label='Review intent ~intent.key' > 'Review'
+                        }
+                    }
+                }
+            } else {
+                .ui-empty > 'No pending transaction intents.'
+            }
+        }
+    }
+}

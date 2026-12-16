@@ -1,0 +1,44 @@
+import "./ConnectButton.less";
+import ConnectButtonCtr from './ConnectButtonCtr.ts';
+import UiButton from '../ui/UiButton';
+import UiIcon from '../ui/UiIcon';
+import UiDialog from '../ui/UiDialog';
+import UiSpinner from '../ui/UiSpinner';
+
+define ConnectButton extends ConnectButtonCtr {
+    .connect-button {
+        UiButton variant='@[attr.variant || "secondary"]' x-tap='showWallets' {
+            UiIcon name='wallet';
+            '~[bind: label]'
+        }
+        UiDialog title='Connect wallet' {
+            .ui-stack {
+                +if (error) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: error]'
+                }
+                +if (busy) {
+                    UiSpinner label='Loading wallets...';
+                }
+                +if (!busy && providers.length === 0) {
+                    p .text-muted > 'No browser wallet detected. Install or unlock a wallet extension, then refresh.'
+                }
+                +if (providers.length > 0) {
+                    +for (p of providers) {
+                        section .connect-wallet {
+                            .connect-wallet-heading {
+                                strong > '~p.info.name'
+                                UiButton variant='secondary' busy='~[bind: busy]' x-tap='connectWallet(p)' > 'Connect'
+                            }
+                            for (account of p.accounts) {
+                                .connect-wallet-account {
+                                    code > '~account'
+                                    UiButton variant='secondary' busy='~[bind: busy]' x-tap='toggleAccount(account)' > '~[bind: selected === account ? "Disconnect" : "Select"]'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

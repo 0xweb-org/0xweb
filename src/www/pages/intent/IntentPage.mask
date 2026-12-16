@@ -1,0 +1,134 @@
+import "./IntentPage.less";
+import IntentPageCtr from './IntentPageCtr.ts';
+import UiIcon from '@controls/ui/UiIcon';
+import UiPanel from '@controls/ui/UiPanel';
+import UiBadge from '@controls/ui/UiBadge';
+import UiButton from '@controls/ui/UiButton';
+import UiSpinner from '@controls/ui/UiSpinner';
+import UiDialog from '@controls/ui/UiDialog';
+import ConnectButton from '@controls/ConnectButton/ConnectButton';
+
+define IntentPage extends IntentPageCtr {
+    .page.intent-page {
+        header .page-heading {
+            div {
+                .page-eyebrow > 'Transaction intent'
+                h1 > 'Review transaction'
+                p > 'Review the request and verify your wallet before signing.'
+            }
+        }
+        +if (busy) {
+            UiPanel { UiSpinner label='Loading intent...'; }
+        } else if (error) {
+            UiPanel {
+                .ui-stack {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: error]'
+                    div > UiButton variant='secondary' x-tap='retry' > 'Try again'
+                }
+            }
+        } else if (intent) {
+            .intent-layout {
+                UiPanel title='Transaction details' {
+                    .ui-stack {
+                        .ui-row {
+                            UiBadge > '~[bind: key]'
+                            +if (signature) { UiBadge tone='success' > 'Decoded ABI'; }
+                        }
+                        div {
+                            .ui-key-value { span > 'Network (chain ID)'; code > '~[bind: chain]'; }
+                            .ui-key-value { span > 'Expected sender'; code > '~[bind: intent.tx.from || "Not specified"]'; }
+                            .ui-key-value { span > 'Target contract'; code > '~[bind: intent.tx.to || "Contract creation"]'; }
+                            .ui-key-value { span > 'Function'; code > '~[bind: signature || "Not decoded"]'; }
+                        }
+                        +if (signature) {
+                            div {
+                                h3 .ui-panel-title > 'Decoded arguments'
+                                for (arg of args) {
+                                    .ui-key-value {
+                                        span { '~arg.name'; ' '; code .text-muted > '~arg.type'; }
+                                        code > '~arg.value'
+                                    }
+                                }
+                                if (args.length === 0) { p .text-muted > 'No arguments'; }
+                            }
+                        }
+                        +if (decodeError) { .ui-notice > '~[bind: decodeError]'; }
+                        div {
+                            h3 .ui-panel-title > 'Value & fee'
+                            .ui-key-value { span > 'Native value (wei)'; code > '~[bind: value]'; }
+                            .ui-key-value { span > 'Estimated network fee'; span > 'Not estimated'; }
+                        }
+                        details .intent-technical {
+                            summary > 'Technical details & raw calldata'
+                            h3 .ui-panel-title > 'Calldata'
+                            pre > '~[bind: calldata]'
+                            h3 .ui-panel-title > 'Intent JSON'
+                            pre > '~[bind: raw]'
+                        }
+                    }
+                }
+                aside > UiPanel title='Submission checks' {
+                    .ui-stack {
+                        .intent-checks aria-live='polite' {
+                            .intent-check {
+                                .intent-check-icon class='~[bind: wallet ? "is-success" : "is-warning"]' {
+                                    +if (wallet) { UiIcon name='check'; } else { UiIcon name='warning'; }
+                                }
+                                .intent-check-content {
+                                    div > '~[bind: wallet ? "Wallet connected" : "Wallet not connected"]'
+                                    .intent-check-value.mono > '~[bind: wallet || "Connect a wallet to continue"]'
+                                }
+                            }
+                            .intent-check {
+                                .intent-check-icon class='~[bind: senderMatches ? "is-success" : "is-warning"]' {
+                                    +if (senderMatches) { UiIcon name='check'; } else { UiIcon name='warning'; }
+                                }
+                                .intent-check-content {
+                                    div > '~[bind: senderCheck]'
+                                    .intent-check-value > '~[bind: senderMatches ? "Account verified" : "Expected: " + (intent.tx.from || "Not specified")]'
+                                }
+                            }
+                            .intent-check {
+                                .intent-check-icon class='~[bind: chainMatches ? "is-success" : "is-warning"]' {
+                                    +if (chainMatches) { UiIcon name='check'; } else { UiIcon name='warning'; }
+                                }
+                                .intent-check-content {
+                                    div > '~[bind: chainMatches ? "Network verified" : "Network requires verification"]'
+                                    .intent-check-value > '~[bind: chainCheck]'
+                                }
+                            }
+                        }
+                        .intent-action {
+                            +if (!wallet) {
+                                ConnectButton variant='primary';
+                            } else {
+                                UiButton busy='~[bind: submitting]' disabled='~[bind: !senderMatches || !chainMatches || transactionHash]' x-tap='submit' > 'Submit transaction'
+                            }
+                        }
+                        +if (submissionStatus) {
+                            p role='status' > '~[bind: submissionStatus]'
+                            UiButton variant='secondary' x-tap='showProgress' > 'View progress'
+                        }
+                    }
+                }
+            }
+        }
+    }
+    UiDialog title='Transaction progress' {
+        .ui-stack {
+            +if (submitting) { UiSpinner label='~[bind: submissionStatus]'; }
+            else { p role='status' > '~[bind: submissionStatus]'; }
+            +if (transactionHash) {
+                div {
+                    .text-muted > 'Transaction hash'
+                    code .intent-transaction-hash > '~[bind: transactionHash]'
+                }
+            }
+            +if (submissionError) { .ui-notice.ui-notice-error role='alert' > '~[bind: submissionError]'; }
+            +if (syncError) {
+                .ui-notice.ui-notice-error role='alert' > '~[bind: syncError]'
+                UiButton busy='~[bind: syncing]' disabled='~[bind: submitting]' x-tap='retrySave' > 'Retry saving result'
+            }
+        }
+    }
+}

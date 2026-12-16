@@ -1,0 +1,35 @@
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar {
+    min-height: 64px; padding: 0 28px;
+    border-bottom: 1px solid var(--border-rule); background: var(--bg-page);
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    position: sticky; top: 0; z-index: 20;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 32px; }
+.topbar-right { gap: 12px; }
+.brand { display: inline-flex; align-items: baseline; color: var(--ink-strong); font-size: 22px; font-weight: 700; letter-spacing: -.04em; }
+.brand:hover { text-decoration: none; }
+.brand span { color: var(--ink-muted); font-size: 15px; font-weight: 500; letter-spacing: -.01em; }
+.app-nav { display: flex; align-items: stretch; gap: 24px; }
+.nav-link { display: flex; align-items: center; min-height: 64px; border-bottom: 2px solid transparent; color: var(--ink-body); font-weight: 500; }
+.nav-link:hover { color: var(--ink-strong); text-decoration: none; }
+.nav-link.active { color: var(--ink-primary); border-bottom-color: var(--ink-strong); }
+.app-main { flex: 1; min-width: 0; background: var(--bg-stage); }
+.page { max-width: 1200px; margin: auto; padding: 36px 28px 56px; }
+.page-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 28px; }
+.page-heading p { max-width: 620px; margin-top: 6px; color: var(--ink-secondary); }
+.page-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 6px; }
+.app-footer { padding: 18px 28px; display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border-rule); color: var(--ink-muted); font-size: 11px; }
+.skip-link { position: fixed; top: -80px; left: 16px; padding: 10px 16px; background: var(--bg-page); z-index: 100; }
+.skip-link:focus { top: 10px; }
+#app-loader { position: fixed; inset: 0; display: grid; place-content: center; background: var(--bg-page); color: var(--ink-secondary); z-index: 100; }
+@media (max-width: 640px) {
+    .topbar { padding: 0 16px 10px; flex-wrap: wrap; gap: 0 16px; }
+    .topbar-left { gap: 24px; }
+    .topbar-right { margin-left: auto; }
+    .app-nav { gap: 20px; }
+    .nav-link { min-height: 56px; }
+    .page { padding: 24px 16px 36px; }
+    .page-heading { flex-direction: column; }
+    .app-footer { padding: 16px; }
+}
