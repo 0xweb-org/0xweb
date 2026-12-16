@@ -26,6 +26,7 @@
         "experimentalDecorators": true,
         "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
-        "useDefineForClassFields": false
+        "useDefineForClassFields": false,
+        "strictPropertyInitialization": false
     }
 }

@@ -1,0 +1,31 @@
+.ui-bigint-label {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0px 8px 0px 16px;
+    border-radius: 12px;
+    background: var(--bg-address);
+    color: var(--ink-primary);
+    vertical-align: middle;
+}
+.ui-bigint-value { min-width: 0; overflow-wrap: anywhere; }
+.ui-bigint-units {
+    display: inline-flex;
+    gap: 2px;
+    margin-left: auto;
+    button {
+        border: 0;
+        border-radius: 6px;
+        padding: 5px 8px;
+        background: transparent;
+        color: var(--ink-secondary);
+        font: 12px/1.4 var(--font-sans);
+        cursor: pointer;
+        &:hover { color: var(--ink-primary); }
+        &.is-active { background: var(--action-dark); color: var(--bg-page); }
+        &:focus-visible { outline: 2px solid var(--action-blue); outline-offset: 2px; }
+    }
+}

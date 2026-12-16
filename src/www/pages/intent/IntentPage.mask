@@ -1,3 +1,5 @@
+import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import UiAddressLink from '@controls/ui/UiAddressLink';
 import "./IntentPage.less";
 import IntentPageCtr from './IntentPageCtr.ts';
 import UiIcon from '@controls/ui/UiIcon';
@@ -36,8 +38,8 @@ define IntentPage extends IntentPageCtr {
                         }
                         div {
                             .ui-key-value { span > 'Network (chain ID)'; code > '~[bind: chain]'; }
-                            .ui-key-value { span > 'Expected sender'; code > '~[bind: intent.tx.from || "Not specified"]'; }
-                            .ui-key-value { span > 'Target contract'; code > '~[bind: intent.tx.to || "Contract creation"]'; }
+                            .ui-key-value { span > 'Expected sender'; +if (intent.tx.from) { UiAddressLink address='~[bind: intent.tx.from]' chain='~[bind: intent.tx.chainId]'; } else { code > 'Not specified'; } }
+                            .ui-key-value { span > 'Target contract'; +if (intent.tx.to) { UiAddressLink address='~[bind: intent.tx.to]' chain='~[bind: intent.tx.chainId]'; } else { code > 'Contract creation'; } }
                             .ui-key-value { span > 'Function'; code > '~[bind: signature || "Not decoded"]'; }
                         }
                         +if (signature) {
@@ -46,7 +48,13 @@ define IntentPage extends IntentPageCtr {
                                 for (arg of args) {
                                     .ui-key-value {
                                         span { '~arg.name'; ' '; code .text-muted > '~arg.type'; }
-                                        code > '~arg.value'
+                                        if (arg.type === 'address') {
+                                            UiAddressLink address='~arg.value' chain='~[intent.tx.chainId]';
+                                        } else if (arg.type.match('^u?int[0-9]*$')) {
+                                            UiBigIntLabel value='~arg.value';
+                                        } else {
+                                            code > '~arg.value';
+                                        }
                                     }
                                 }
                                 if (args.length === 0) { p .text-muted > 'No arguments'; }

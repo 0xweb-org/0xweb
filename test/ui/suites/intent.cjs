@@ -11,6 +11,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("document.body.innerText.includes('Loading intent...')"),'nonblocking load');
     await evaluate('window.finishIntent()'); await delay(500);
     check(await evaluate("document.body.innerText.includes('approve(address,uint256)') && document.body.innerText.includes('2500000000')"),'decoded ABI');
+    check(await evaluate("(() => { const links = [...document.querySelectorAll('.intent-page .ui-address-link a')]; return links.length === 3 && links.every(x => x.href === 'https://etherscan.io/address/' + x.previousElementSibling.previousElementSibling.textContent && x.target === '_blank'); })()"), 'sender, target and decoded address explorer links');
     check(await evaluate("document.querySelectorAll('.intent-check-icon.is-warning').length===3"),'disconnected warnings');
     check(await evaluate("!!document.querySelector('.intent-action .connect-button > .ui-button-primary') && !document.querySelector('.intent-action .connect-button > button').disabled"),'primary connect action');
     await evaluate("document.querySelector('.intent-action .connect-button > button').click()");

@@ -1,0 +1,22 @@
+import './UiBigIntLabel.less';
+import UiBigIntLabelCtr from './UiBigIntLabelCtr.ts';
+
+define UiBigIntLabel extends UiBigIntLabelCtr {
+    span .ui-bigint-label {
+        span .ui-bigint-value .mono aria-live='polite' > '~[bind: this.format(this.value, this.decimals)]'
+        span .ui-bigint-units role='group' aria-label='Display units' {
+            button type='button' class='~[bind: this.decimals === 0 ? "is-active" : ""]'
+                aria-pressed='~[bind: this.decimals === 0 ? "true" : "false"]'
+                x-tap='selectUnit(0)' { 'wei' }
+            button type='button' class='~[bind: this.decimals === 18 ? "is-active" : ""]'
+                aria-pressed='~[bind: this.decimals === 18 ? "true" : "false"]'
+                x-tap='selectUnit(18)' { '10'; sup > '18'; }
+            button type='button' class='~[bind: this.decimals === 8 ? "is-active" : ""]'
+                aria-pressed='~[bind: this.decimals === 8 ? "true" : "false"]'
+                x-tap='selectUnit(8)' { '10'; sup > '8'; }
+            button type='button' class='~[bind: this.decimals === 6 ? "is-active" : ""]'
+                aria-pressed='~[bind: this.decimals === 6 ? "true" : "false"]'
+                x-tap='selectUnit(6)' { '10'; sup > '6'; }
+        }
+    }
+}

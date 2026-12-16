@@ -1,3 +1,5 @@
+import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import UiAddressLink from '@controls/ui/UiAddressLink';
 import UiCheckbox from '@controls/ui/UiCheckbox';
 import UiSwitch from '@controls/ui/UiSwitch';
 import UiSpinner from '@controls/ui/UiSpinner';
@@ -26,9 +28,29 @@ define DevBook extends DevBookCtr {
                 a href='/devbook#spinners' > 'Spinners'
                 a href='/devbook#fields' > 'Form fields'
                 a href='/devbook#panels' > 'Panels & badges'
+                a href='/devbook#bigint' > 'Big integer labels'
+                a href='/devbook#explorer' > 'Explorer links'
                 a href='/devbook#dialogs' > 'Dialogs'
             }
             .ui-stack {
+                section #bigint .devbook-section {
+                    UiPanel title='Big integer labels' {
+                        .ui-stack {
+                            UiBigIntLabel value='1234560000000000000';
+                            UiBigIntLabel value='2500000000';
+                            UiBigIntLabel value='0';
+                        }
+                    }
+                }
+                section #explorer .devbook-section {
+                    UiPanel title='Explorer links' {
+                        .ui-stack {
+                            UiAddressLink address='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+                            UiAddressLink address='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' short;
+                            UiAddressLink address='0x1111111111111111111111111111111111111111' chain='56' short;
+                        }
+                    }
+                }
                 section #foundations .devbook-section {
                     UiPanel title='Foundations' description='Neutral surfaces, precise typography, and purposeful color.' {
                         .ui-stack {

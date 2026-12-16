@@ -6,6 +6,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     check(await evaluate("document.querySelector('h1')?.textContent === 'DevBook'"), 'DevBook renders');
     check(await evaluate("!document.querySelector('#app-loader')"), 'loader removed');
+    check(await evaluate("(() => { const links = [...document.querySelectorAll('#explorer .ui-address-link a')]; return links.length === 3 && links[0].href === 'https://etherscan.io/address/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' && links[0].previousElementSibling.previousElementSibling.textContent === '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' && links[1].previousElementSibling.previousElementSibling.textContent === '0xA0b8....eB48' && links[2].href === 'https://bscscan.com/address/0x1111111111111111111111111111111111111111' && links.every(x => x.target === '_blank' && x.rel.includes('noopener')); })()"), 'explorer defaults, short addresses, chain and new-tab links');
+
     check(await evaluate("document.querySelector('.nav-link.active')?.textContent === 'DevBook'"), 'active navigation');
     check(await evaluate("[...document.querySelectorAll('svg path')].every(x => x.namespaceURI === 'http://www.w3.org/2000/svg')"), 'SVG namespaces');
     check(await evaluate("new Set([...document.querySelectorAll('#foundations svg path')].map(x => x.getAttribute('d'))).size === 6"), 'six distinct icons');
