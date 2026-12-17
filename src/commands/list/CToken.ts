@@ -19,6 +19,7 @@ export function CToken() {
         subcommands: [
             {
                 command: 'price',
+                api: { method: 'get' },
                 example: '0xweb token price ETH -b <blockNumber>',
                 description: [
                     'Get the price of a token'
@@ -31,6 +32,7 @@ export function CToken() {
                     }
                 ],
                 params: {
+                    '-c, --chain': { description: 'Chain to query', default: 'eth' },
                     '-b, --block': {
                         description: 'Block number to query. Default: latest',
                         type: 'number',
@@ -64,9 +66,12 @@ export function CToken() {
                         chain: chainTools.client.platform,
                         token,
                         ...priceData,
-                        error: priceData.error ? { name: priceData.error.name, message: priceData.error.message } : undefined,
+                        error: priceData.error ? {
+                            name: priceData.error.name,
+                            message: priceData.error.message
+                        } : undefined,
                     };
-                    if ($console.isJsonOnly() || app.config?.env === 'api') {
+                    if (app.isJsonOnly()) {
                         return result;
                     }
                     $console.table([

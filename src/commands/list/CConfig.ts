@@ -13,7 +13,9 @@ export function CConfig() {
     return <ICommand>{
 
         command: 'config',
+        api: {
 
+        },
         description: [
             'View and edit web3 configuration. Choose exactly one operation. Credential fields are redacted from output.'
         ],
@@ -44,10 +46,27 @@ export function CConfig() {
             },
         },
 
-        async process(args: string[], params: { edit?: boolean, set?: string, get?: string, view?: boolean, local?: boolean, global?: boolean }, app: App) {
+        async process(args: string[], params: {
+            edit?: boolean,
+            set?: string,
+            get?: string,
+            view?: boolean,
+            local?: boolean,
+            global?: boolean
+        }, app: App) {
 
-            let operations = [params.edit === true, params.view === true, params.get != null, params.set != null];
-            $require.True(operations.filter(Boolean).length === 1, 'Choose exactly one of --edit, --view, --get, or --set');
+            let operations = [
+                params.edit != null,
+                params.view != null,
+                params.get != null,
+                params.set != null
+            ].filter(Boolean);
+            if (operations.length === 0) {
+                params.view = true;
+            } else {
+                $require.True(operations.length === 1, 'Choose exactly one of --edit, --view, --get, or --set');
+            }
+
             $require.True(!(params.local && params.global), 'Choose either --local or --global');
 
             if (params.edit) {
@@ -84,6 +103,8 @@ export function CConfig() {
             }
 
             if (params.set != null) {
+                $require.True(app.config?.env !== 'api', 'Setting configuration is only supported in the CLI');
+
                 let json = {};
                 let source = app.config.$sources.array.find(x => x.data?.name === 'main');
                 source = $require.notNull(source, `Main config source not found`);

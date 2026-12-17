@@ -7,6 +7,8 @@ import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
 import { TxDataBuilder } from '@dequanto/txs/TxDataBuilder';
 import { TxWriter } from '@dequanto/txs/TxWriter';
 import type { TEth } from '@dequanto/models/TEth';
+import { GasClient } from '../../clients/GasClient';
+import { $bigint } from '@dequanto/utils/$bigint';
 
 export class IntentPageCtr {
     model = {
@@ -32,13 +34,24 @@ export class IntentPageCtr {
         transactionHash: '' as TEth.Hex | '',
         receipt: null as TEth.TxReceipt,
         syncError: '',
-        syncing: false
+        syncing: false,
+        gasBusy: false,
+        gasError: '',
+        gasPriceError: '',
+        ethPriceError: '',
+        gasFrom: '',
+        gasEstimate: null as number | null,
+        gasPrice: null as bigint | null,
+        ethPrice: null as number | null,
+        gasUsd: null as number | null
     };
     private client = new IntentsClient();
     private service = di.resolve(WalletService);
     private abort = new AbortController();
     private checkId = 0;
     private submissionKey = '';
+    private gasClient = new GasClient();
+    private gasCheckId = 0;
 
     @mask.deco.refCompo('UiDialog')
     dialog: { open(): void };
@@ -201,6 +214,8 @@ export class IntentPageCtr {
 
     private checkWallet = async () => {
         const id = ++this.checkId;
+        this.gasCheckId++;
+        this.model.gasBusy = true;
         const connected = this.service.connected;
         this.model.wallet = '';
         this.model.senderMatches = false;
@@ -208,6 +223,7 @@ export class IntentPageCtr {
         this.model.senderCheck = 'Connect a wallet';
         this.model.chainCheck = 'Connect a wallet';
         if (!connected.provider || !this.model.intent) {
+            void this.checkGas();
             return;
         }
         this.model.senderCheck = 'Checking account...';
@@ -234,7 +250,68 @@ export class IntentPageCtr {
             this.model.senderCheck = 'Unable to verify wallet';
             this.model.chainCheck = 'Unable to verify network';
         }
+        void this.checkGas();
     };
+
+    @mask.deco.slotPrivate()
+    async checkGas() {
+        const id = ++this.gasCheckId;
+        const intent = this.model.intent;
+        if (!intent || this.abort.signal.aborted) {
+            return;
+        }
+        Object.assign(this.model, {
+            gasBusy: true, gasError: '', gasPriceError: '', ethPriceError: '',
+            gasEstimate: null, gasPrice: null, ethPrice: null, gasUsd: null,
+            gasFrom: this.model.wallet || intent.tx.from || ''
+        });
+        const current = () => id === this.gasCheckId && !this.abort.signal.aborted;
+        try {
+            const {
+                estimate,
+                gasPrice,
+                ethPrice,
+                estimateError,
+                gasPriceError,
+                ethPriceError
+            } = await this.gasClient.getQuote({
+                chainId: intent.tx.chainId,
+                from: this.model.gasFrom,
+                to: intent.tx.to,
+                data: this.model.calldata
+            }, { signal: this.abort.signal });
+
+            if (!current()) {
+                return;
+            }
+
+            this.model.gasEstimate = estimate ? Number(estimate.gas) : null;
+            this.model.gasError = estimateError?.message ?? '';
+
+
+            this.model.gasPrice = gasPrice ? BigInt(gasPrice.price) : null;
+            this.model.gasPriceError = gasPriceError?.message ?? '';
+
+            if (ethPrice) {
+                this.model.ethPrice = ethPrice.price;
+                if (estimate && gasPrice) {
+                    const fee = $bigint.toEther(BigInt(estimate.gas) * BigInt(gasPrice.price), 18) * ethPrice.price;
+                    this.model.gasUsd = fee;
+                }
+            }
+
+            this.model.ethPriceError = ethPriceError?.message ?? '';
+
+        } catch (error) {
+            if (current()) {
+                this.model.gasError = error.message || String(error);
+            }
+        } finally {
+            if (current()) {
+                this.model.gasBusy = false;
+            }
+        }
+    }
     dispose() {
         this.abort.abort();
         this.checkId++;

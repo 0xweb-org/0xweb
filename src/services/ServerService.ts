@@ -259,7 +259,12 @@ namespace ServerCommands {
             }
             return [{
                 path: route,
-                command: parentArguments.length ? { ...command, arguments: [...parentArguments, ...(command.arguments ?? [])] } : command
+                command: parentArguments.length
+                    ? {
+                        ...command,
+                        arguments: [...parentArguments, ...(command.arguments ?? [])]
+                    }
+                    : command
             }];
         }).toArray() as { path: string, command: ICommand }[];
 

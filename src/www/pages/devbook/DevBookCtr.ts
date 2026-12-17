@@ -1,4 +1,5 @@
 export class DevBookCtr {
+    numberExamples = { number: 1234567.89, price: 1354.39, gwei: 66960000n, eth: 1234560000000000000n, token: 123456789n, zero: 0 };
     model = { busy: false, clicks: 0, recipient: '', accepted: false, notifications: true, disabledUnchecked: false, disabledChecked: true };
     private timer: ReturnType<typeof setTimeout>;
 

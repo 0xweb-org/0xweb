@@ -28,12 +28,14 @@
     "scripts": {
         "build": "npm run build-bundle",
         "build-bundle": "app-bundler",
+        "build-web": "app-bundler --app web",
         "build-dts": "tsc -p tsconfig-build.json && atma run tools/build-dts",
         "watch": "app-bundler -watch",
         "release": "atma bump && npm run build && git add -A && git commit -am 'bump' && git push && git push origin master:release",
         "test": "atma --openssl-legacy-provider test",
         "test:ui": "node test/ui/run.cjs",
-        "dev-server": "atma run index-dev.ts server start --dev"
+        "server-dev": "atma run index-dev.ts server start --dev",
+        "server": "node index server start"
     },
     "dependencies": {
         "@everlog/core": "1.0.16",

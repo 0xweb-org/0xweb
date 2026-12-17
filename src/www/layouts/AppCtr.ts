@@ -1,5 +1,11 @@
+import { WebConfigService } from '../services/WebConfigService';
+
 export class AppCtr {
     scope = { section: window.location.pathname.split('/')[1] || 'contracts' };
+
+    async onRenderStart() {
+        await new WebConfigService().load();
+    }
 
     private updateSection = () => {
         this.scope.section = window.location.pathname.split('/')[1] || 'contracts';

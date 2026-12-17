@@ -210,4 +210,8 @@ export class App {
         };
         return this;
     }
+
+    isJsonOnly () {
+        return $console.isJsonOnly() || this.config?.env === 'api';
+    }
 }

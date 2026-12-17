@@ -75,7 +75,7 @@ UTest.create({
             'account_balance', 'account_view', 'account_current', 'account_rename', 'rpc',
             'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',
             'tx_sign', 'tx_send', 'tx_view',
-            'auth_2fa_status', 'auth_2fa_disable', 'auth_2fa_setup', 'auth_status', 'auth_login', 'gas', 'config', 'ns_view', 'deployment_fetch', 'info_network', 'token_price', 'tokens_add', 'tokens_find', 'tokens_for'
+            'auth_2fa_status', 'auth_2fa_disable', 'auth_2fa_setup', 'auth_status', 'auth_login', 'gas_price', 'gas_estimate', 'config', 'ns_view', 'deployment_fetch', 'info_network', 'token_price', 'tokens_add', 'tokens_find', 'tokens_for'
         ]);
         let decode = tools.find(x => x.name === 'contract_calldata-parse').inputSchema;
         deepEq_(decode.required, ['NameOrAddress', 'calldata']);
@@ -174,11 +174,11 @@ UTest.create({
 
     async 'gas returns fee data in wei through MCP'() {
         let { tools } = await client.listTools();
-        let schema = tools.find(x => x.name === 'gas').inputSchema;
+        let schema = tools.find(x => x.name === 'gas_price').inputSchema;
         deepEq_(Object.keys(schema.properties), ['chain']);
         eq_(schema.properties.chain.default, 'eth');
         deepEq_(schema.required, []);
-        let result = await client.callTool({ name: 'gas', arguments: { chain: 'hardhat' } });
+        let result = await client.callTool({ name: 'gas_price', arguments: { chain: 'hardhat' } });
         eq_(result.isError, undefined);
         eq_(result.structuredContent.chain, 'hardhat');
         let gas = await chain.getGasPrice();
@@ -187,6 +187,16 @@ UTest.create({
         eq_(result.structuredContent.base, block.baseFeePerGas.toString());
         eq_(result.structuredContent.priority, (await chain.getGasPriorityFee()).toString());
         deepEq_(JSON.parse(result.content[0].text), result.structuredContent);
+    },
+
+    async 'gas estimate accepts transaction inputs through MCP'() {
+        const { tools } = await client.listTools();
+        const schema = tools.find(x => x.name === 'gas_estimate').inputSchema;
+        deepEq_(schema.required, ['from', 'to', 'data']);
+        const [from, to] = await chain.getAccounts();
+        const result = await client.callTool({ name: 'gas_estimate', arguments: { chain: 'hardhat', from, to, data: '0x' } });
+        eq_(result.isError, undefined);
+        deepEq_(result.structuredContent, { chain: 'hardhat', gas: (await chain.getGasEstimation(from, { to, data: '0x' })).toString() });
     },
 
     async 'auth tools manage an isolated session without interactive prompts'() {

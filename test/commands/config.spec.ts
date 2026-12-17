@@ -5,6 +5,8 @@ import { CConfig } from '@core/commands/list/CConfig';
 import { Config } from '@dequanto/config/Config';
 import { $console } from '@core/utils/$console';
 import { $promise } from '@dequanto/utils/$promise';
+import { TestUtils } from '../TestUtils';
+import { $require } from '@dequanto/utils/$require';
 
 UTest.create({
     async 'configuration parsing and redaction use isolated file storage'() {
@@ -61,4 +63,8 @@ UTest.create({
             if (await File.existsAsync(path)) await File.removeAsync(path);
         }
     },
+    async '!should load config via api' () {
+        const c = await TestUtils.api('/api/config');
+        $require.eq(c.env, 'api');
+    }
 });

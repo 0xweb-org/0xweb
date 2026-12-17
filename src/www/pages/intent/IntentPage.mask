@@ -1,4 +1,5 @@
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import UiNumberLabel from '@controls/ui/UiNumberLabel';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 import "./IntentPage.less";
 import IntentPageCtr from './IntentPageCtr.ts';
@@ -64,7 +65,7 @@ define IntentPage extends IntentPageCtr {
                         div {
                             h3 .ui-panel-title > 'Value & fee'
                             .ui-key-value { span > 'Native value (wei)'; code > '~[bind: value]'; }
-                            .ui-key-value { span > 'Estimated network fee'; span > 'Not estimated'; }
+                            .ui-key-value { span > 'Estimated gas units'; span > '~[bind: gasBusy ? "Estimating..." : gasEstimate || "Unavailable"]'; }
                         }
                         details .intent-technical {
                             summary > 'Technical details & raw calldata'
@@ -103,6 +104,27 @@ define IntentPage extends IntentPageCtr {
                                 .intent-check-content {
                                     div > '~[bind: chainMatches ? "Network verified" : "Network requires verification"]'
                                     .intent-check-value > '~[bind: chainCheck]'
+                                }
+                            }
+                        }
+                        .intent-check {
+                            .intent-check-icon class='~[bind: gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError ? "is-success" : "is-warning"]' {
+                                +if (gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError) { UiIcon name='check'; } else { UiIcon name='warning'; }
+                            }
+                            .intent-check-content {
+                                .intent-gas-heading {
+                                    span > 'Gas'
+                                    UiButton .intent-gas-refresh variant='secondary' disabled='~[bind: gasBusy]' x-tap='checkGas' title='Refresh estimate' aria-label='Refresh estimate' > UiIcon name='refresh';
+                                }
+                                +if (gasBusy) { UiSpinner label='Estimating gas...'; }
+                                else {
+                                    +if (gasError) { .ui-notice.ui-notice-error role='alert' > '~[bind: gasError]'; }
+                                    table .intent-gas-table.intent-check-value > tbody {
+                                        tr { th scope='row' > 'Estimated'; td { +if (gasEstimate != null) { UiNumberLabel value='~[bind: gasEstimate]'; } else { 'Unavailable'; } } }
+                                        tr { th scope='row' > 'Gas price'; td { +if (gasPrice != null) { UiNumberLabel value='~[bind: gasPrice]' type='gwei'; } else { '~[bind: gasPriceError || "Unavailable"]'; } } }
+                                        tr { th scope='row' > 'Estimated ($)'; td { +if (gasUsd != null) { UiNumberLabel value='~[bind: gasUsd]' type='$'; } else { 'Unavailable'; } } }
+                                        tr { th scope='row' > 'ETH'; td { +if (ethPrice != null) { UiNumberLabel value='~[bind: ethPrice]' type='$'; } else { '~[bind: ethPriceError || "Unavailable"]'; } } }
+                                    }
                                 }
                             }
                         }

@@ -1,4 +1,5 @@
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import UiNumberLabel from '@controls/ui/UiNumberLabel';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 import UiCheckbox from '@controls/ui/UiCheckbox';
 import UiSwitch from '@controls/ui/UiSwitch';
@@ -29,10 +30,24 @@ define DevBook extends DevBookCtr {
                 a href='/devbook#fields' > 'Form fields'
                 a href='/devbook#panels' > 'Panels & badges'
                 a href='/devbook#bigint' > 'Big integer labels'
+                a href='/devbook#numbers' > 'Number labels'
                 a href='/devbook#explorer' > 'Explorer links'
                 a href='/devbook#dialogs' > 'Dialogs'
             }
             .ui-stack {
+                section #numbers .devbook-section {
+                    UiPanel title='Number labels' description='Hover to see the value before humanising.' {
+                        .ui-stack {
+                            UiNumberLabel value='~[this.numberExamples.number]';
+                            UiNumberLabel value='~[this.numberExamples.price]' type='$';
+                            UiNumberLabel value='~[this.numberExamples.gwei]' type='gwei';
+                            UiNumberLabel value='~[this.numberExamples.eth]' type='eth';
+                            UiNumberLabel value='~[this.numberExamples.eth]';
+                            UiNumberLabel value='~[this.numberExamples.token]' decimals=6;
+                            UiNumberLabel value='~[this.numberExamples.zero]' type='$';
+                        }
+                    }
+                }
                 section #bigint .devbook-section {
                     UiPanel title='Big integer labels' {
                         .ui-stack {

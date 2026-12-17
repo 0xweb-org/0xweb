@@ -1,3 +1,5 @@
+import memd from 'memd';
+import type appcfg from 'appcfg';
 import { $cli } from '@core/utils/$cli';
 import { $console } from '@core/utils/$console';
 import { EoAccount, Erc4337Account, SafeAccount } from '@dequanto/models/TAccount';
@@ -8,7 +10,6 @@ import { $is } from '@dequanto/utils/$is';
 import { $machine } from '@dequanto/utils/$machine';
 import { $require } from '@dequanto/utils/$require';
 import { $sig } from '@dequanto/utils/$sig';
-import type appcfg from 'appcfg';
 import { env, File } from 'atma-io';
 import { TotpService } from './TotpService';
 import { $address } from '@dequanto/utils/$address';
@@ -218,6 +219,7 @@ class SessionStorage {
      * A stored PIN is removed unless the session's TOTP check succeeds.
      * After validation, the accepted TOTP window index is persisted.
      */
+    @memd.deco.memoize({ key: () => '' })
     async load (params: { pin?: string | null, totp?: string | null }, isSafe: boolean) {
         let hasPin = params.pin != null;
         let session = await this.read();

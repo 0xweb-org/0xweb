@@ -25,6 +25,12 @@ define UiIcon as span {
                 path d='M8 8h12v12H8z M16 8V4H4v12h4';
             }
         }
+        case ('refresh') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='M20 4v5h-5 M4 20v-5h5 M4.5 9a8 8 0 0 1 13.2-3L20 9 M4 15l2.3 3A8 8 0 0 0 19.5 15';
+            }
+        }
         case ('check') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
                 stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {

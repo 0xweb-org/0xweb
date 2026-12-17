@@ -1,0 +1,6 @@
+import UiNumberLabelCtr from './UiNumberLabelCtr.ts';
+
+define UiNumberLabel extends UiNumberLabelCtr {
+    span .ui-number-label title='~[bind: this.getTitle(this.value, this.type, this.decimals)]'
+        > '~[bind: this.format(this.value, this.type, this.decimals)]';
+}

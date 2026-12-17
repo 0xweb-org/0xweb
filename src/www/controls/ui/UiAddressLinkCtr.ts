@@ -1,3 +1,4 @@
+import { $fmt } from '@core/utils/$fmt';
 import { $config } from '@dequanto/utils/$config';
 
 
@@ -82,7 +83,7 @@ export class UiAddressLinkCtr {
             return '';
         }
         if (short != null && short !== false && short !== 'false' && address.length > 14) {
-            return address.slice(0, 6) + '...' + address.slice(-4);
+            return $fmt.addressAbbr(address);
         }
         return address;
     }
