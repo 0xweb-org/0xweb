@@ -1,5 +1,3 @@
-import { performance } from 'perf_hooks';
-
 export interface CommandTimingResult {
     command: string;
     success: boolean;

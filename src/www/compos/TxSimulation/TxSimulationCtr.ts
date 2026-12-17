@@ -1,0 +1,50 @@
+import { SimulationClient } from '../../clients/SimulationClient';
+
+export class TxSimulationCtr {
+    @mask.deco.attr()
+    tx: { chainId: string | number; from: string; to: string; data?: string; input?: string; value?: string | number | bigint };
+
+    @mask.deco.attr({ type: 'number', default: null })
+    block?: number;
+
+    model = { busy: false, status: 'Not simulated', error: '', logs: '', success: false, completed: false };
+    private client = new SimulationClient();
+    private abort = new AbortController();
+
+    @mask.deco.slotPrivate()
+    async simulate() {
+        if (this.model.busy || this.abort.signal.aborted) {
+            return;
+        }
+        Object.assign(this.model, { busy: true, completed: false, success: false, error: '', logs: '', status: 'Simulating...' });
+        try {
+            const result = await this.client.simulate({
+                chainId: this.tx.chainId, from: this.tx.from, to: this.tx.to,
+                data: this.tx.data ?? this.tx.input ?? '0x', value: this.tx.value ?? '0', block: this.block
+            }, { signal: this.abort.signal });
+            if (this.abort.signal.aborted) {
+                return;
+            }
+            this.model.success = result.success;
+            this.model.status = result.success ? 'Simulation succeeded' : 'Simulation failed';
+            this.model.error = result.error || (result.success ? '' : 'Transaction reverted');
+            const logs = result.logs ?? result.receipt?.logs ?? [];
+            this.model.logs = logs.length ? JSON.stringify(logs, null, 2) : '';
+            this.model.completed = true;
+        } catch (error) {
+            if (!this.abort.signal.aborted) {
+                this.model.status = 'Simulation failed';
+                this.model.error = error.message || String(error);
+                this.model.completed = true;
+            }
+        } finally {
+            if (!this.abort.signal.aborted) {
+                this.model.busy = false;
+            }
+        }
+    }
+
+    dispose() {
+        this.abort.abort();
+    }
+}

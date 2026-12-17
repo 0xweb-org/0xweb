@@ -14,6 +14,7 @@ import { CDeployment } from '@core/commands/list/CDeployment';
 import { CNs } from '@core/commands/list/CNs';
 import { CConfig } from '@core/commands/list/CConfig';
 import { CGas } from '@core/commands/list/CGas';
+import { CHardhat } from '@core/commands/list/CHardhat';
 import { CAbi } from '@core/commands/list/CAbi';
 import { CRpc } from '@core/commands/list/CRpc';
 import { CContract } from '@core/commands/list/CContract';
@@ -275,6 +276,8 @@ namespace ServerCommands {
 
 function createServerCommands() {
     const config = CConfig();
+    const hardhat = CHardhat().find(command => command.command === 'hardhat');
+    hardhat.subcommands = hardhat.subcommands.filter(command => command.command === 'simulate');
 
     // Opening a desktop editor is only available through the CLI.
     delete config.params!['-e, --edit'];
@@ -291,6 +294,7 @@ function createServerCommands() {
         CTx(),
         CAuth(),
         CGas(),
+        hardhat,
         config,
         CNs(),
         CDeployment(),

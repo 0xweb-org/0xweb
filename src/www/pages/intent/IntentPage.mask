@@ -1,4 +1,5 @@
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import TxSimulation from '../../compos/TxSimulation/TxSimulation';
 import UiNumberLabel from '@controls/ui/UiNumberLabel';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 import "./IntentPage.less";
@@ -31,6 +32,7 @@ define IntentPage extends IntentPageCtr {
             }
         } else if (intent) {
             .intent-layout {
+                .ui-stack {
                 UiPanel title='Transaction details' {
                     .ui-stack {
                         .ui-row {
@@ -75,6 +77,8 @@ define IntentPage extends IntentPageCtr {
                             pre > '~[bind: raw]'
                         }
                     }
+                }
+                TxSimulation tx='~[bind: intent.tx]';
                 }
                 aside > UiPanel title='Submission checks' {
                     .ui-stack {

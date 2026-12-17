@@ -10,8 +10,95 @@ import { TEth } from '@dequanto/models/TEth';
 import { $abiInput } from '@core/utils/$abiInput';
 import { $path } from '@dequanto/utils/$path';
 import { App } from '@core/app/App';
+import { TxDataBuilder } from '@dequanto/txs/TxDataBuilder';
+import { TxWriter } from '@dequanto/txs/TxWriter';
+import { TxLogParser } from '@dequanto/txs/receipt/TxLogParser';
+import { $promise } from '@dequanto/utils/$promise';
+import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
 
 export class HardhatService {
+    // HardhatProvider uses shared in-process state. Keep resets, snapshots and execution together.
+    private static simulationQueue: Promise<unknown> = Promise.resolve();
+
+    async simulate(params: {
+        from: string
+        to: string
+        data: string
+        value?: string | number | bigint
+        block?: number
+        chain?: string | number
+    }) {
+        const from = $require.Address(params.from, 'Invalid sender');
+        const to = $require.Address(params.to, 'Invalid target');
+        const data = $require.Hex(params.data, 'Data must be a hex-encoded byte string');
+        const value = BigInt(params.value ?? 0);
+        const chain = params.chain ?? 'eth';
+
+        $require.True(value >= 0n, 'Value must be non-negative');
+        if (params.block != null) {
+            $require.True(Number.isSafeInteger(params.block) && params.block >= 0, 'Block must be a non-negative safe integer');
+        }
+
+        const client = await Web3ClientFactory.getAsync(`hh:memory:${chain}`, {
+            block: params.block
+        });
+        const platform = client.network;
+
+        const run = async () => {
+
+            let snapshot: number;
+            try {
+
+                snapshot = await client.debug.snapshot();
+
+                const account = {
+                    address: from,
+                    type: 'impersonated'
+                } as TEth.IAccount;
+                const builder = new TxDataBuilder(client, account, {
+                    to,
+                    data,
+                    value
+                });
+                await builder.setNonce({ overriding: true });
+
+                const writer = TxWriter.create(client, builder, account);
+                // The default helper is memoized across writers; a reset fork needs fresh funding.
+                writer.debugEnsureBalance = async address => {
+                    await client.debug.setBalance(address, value + 10n ** 18n);
+                };
+                writer.send({ retries: 0 });
+                const receipt = await writer.onCompleted;
+                const parsed = await $promise.caught(TxLogParser.parseWithAbiLookup(receipt, { platform }));
+                const success = receipt.status != null && BigInt(receipt.status) === 1n;
+                return {
+                    success,
+                    tx: builder.getTxData(),
+                    receipt,
+                    logs: parsed.result ?? receipt.logs ?? [],
+                    error: success ? undefined : 'Transaction reverted',
+                };
+            } catch (error) {
+                return {
+                    success: false,
+                    error: error.message || String(error),
+                    traces: error.traces,
+                    logs: []
+                };
+            } finally {
+                if (client && snapshot != null) {
+                    try {
+                        await client.debug.stopImpersonatingAccount(from);
+                    } finally {
+                        await client.debug.revert(snapshot);
+                    }
+                }
+            }
+        };
+        const pending = HardhatService.simulationQueue.then(run);
+        HardhatService.simulationQueue = pending.catch(() => {});
+        return pending;
+    }
     public chain: IPlatformTools | undefined = this.app.chain;
 
     constructor (public app: App) {

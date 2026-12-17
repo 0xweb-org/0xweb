@@ -138,6 +138,53 @@ export function CHardhat() {
             ],
             subcommands: [
                 {
+                    command: 'simulate',
+                    description: ['Simulate on the current Hardhat state (configured defaults on startup), or reset a fork with --block; return status, receipt and logs'],
+                    api: { method: 'post' },
+                    params: {
+                        '-c, --chain': {
+                            description: 'Chain to fork',
+                            default: 'eth'
+                        },
+                        '--from': {
+                            description: 'Sender address',
+                            type: 'address',
+                            required: true
+                        },
+                        '--to': {
+                            description: 'Target address',
+                            type: 'address',
+                            required: true
+                        },
+                        '--data': {
+                            description: 'Hex calldata (0x for empty)',
+                            type: 'hex',
+                            required: true
+                        },
+                        '--value': {
+                            description: 'Native value in wei',
+                            type: 'bigint',
+                            default: '0'
+                        },
+                        '-b, --block': {
+                            description: 'Reset the fork to this block; omitted means reuse Hardhat state',
+                            type: 'number',
+                            default: null,
+                            required: false,
+                        },
+                        '--json': {
+                            description: 'Print simulation result as JSON'
+                        }
+                    },
+                    async process(args, params, app) {
+                        const result = await new HardhatService(app).simulate(params);
+                        if (!app.isJsonOnly()) {
+                            $console.log(result);
+                        }
+                        return result;
+                    }
+                },
+                {
                     command: 'setBalance',
                     description: ['Set an account balance'],
                     arguments: [

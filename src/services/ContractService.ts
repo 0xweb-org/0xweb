@@ -36,12 +36,12 @@ import { ContractFactory } from '@core/factories/ContractFactory';
 import { $abiInput } from '@core/utils/$abiInput';
 import { BaseService } from './BaseService';
 import { $cli } from '@core/utils/$cli';
-import { HardhatProvider } from '@dequanto/hardhat/HardhatProvider';
-import { TxLogParser } from '@dequanto/txs/receipt/TxLogParser';
+import { HardhatService } from './HardhatService';
 import { $promise } from '@dequanto/utils/$promise';
 
 
 interface ICallParams {
+    value?: string | number | bigint
     block?: string | number
     account?: TAddress
     chain?: TPlatform
@@ -163,10 +163,9 @@ export class ContractService extends BaseService {
         let methodSignature = this.stringifyAbi(abiItem);
 
         let platform = params.chain ?? pkg.platform ?? this.app.chain?.client.platform;
-        let hh = new HardhatProvider();
-        let client = await hh.forked({
-            platform
-        });
+        if (platform !== this.app.chain?.client.network) {
+            this.app.chain = await di.resolve(PlatformFactory).get(platform);
+        }
 
         this.printLog('')
         this.printLogTable([
@@ -178,39 +177,21 @@ export class ContractService extends BaseService {
         this.printLog('')
 
         let args = await this.getArguments(abiItem, params);
-        let writer = await this.getContractWriter(pkg, abiItem, params, client);
 
         let accounts = di.resolve(AccountsService, this.app.config, params);
         let fromAddress = $is.Address(params.account!)
             ? params.account
             : (await accounts.get(params.account!)).address;
 
-        let account = {
-            address: fromAddress,
-            type: 'impersonated'
-        } as TEth.IAccount;
-
-        try {
-            let tx = await writer.writeAsync(account, abiItem, args, {
-                builderConfig: {},
-                writerConfig: {},
-            });
-            // In CLI wait for the Transaction to be mined
-            let receipt = await tx.onCompleted;
-            let { result: logs } = await $promise.caught(TxLogParser.parseWithAbiLookup(receipt, { platform }));
-            this.printLog(!receipt.status ? `red<bold<Failed>>` : `green<bold<OK>> ${receipt.transactionHash}`);
-            return {
-                success: true,
-                receipt,
-                logs,
-            };
-        } catch (error: any) {
-            return {
-                success: false,
-                error: error.message,
-                traces: error.traces,
-            }
-        }
+        const result = await new HardhatService(this.app).simulate({
+            from: fromAddress,
+            to: params.address ?? pkg.address,
+            data: $abiUtils.serializeMethodCallData(abiItem, args),
+            value: params.value,
+            block: params.block == null ? undefined : Number(params.block)
+        });
+        this.printLog(result.success ? 'green<bold<OK>>' : 'red<bold<Failed>>');
+        return result;
     }
     async calldata(nameOrAddress: string, method: string, params: ICallParams) {
         let { pkg, abi, abiItem, contract, args } = await this.getContractInstance(nameOrAddress, method, params);

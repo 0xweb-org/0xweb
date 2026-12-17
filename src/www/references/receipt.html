@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0xweb — Transaction Receipt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Grounds */
+      --bg-page: #ffffff;
+      --bg-stage: #fafafa;
+      --bg-sidebar: #fcfdfd;
+      --bg-active: #f5f5f5;
+      --bg-chip: #f6f6f6;
+      --bg-address: #f0f0f0;
+
+      /* Hairlines */
+      --border-card: #e5e5e5;
+      --border-rule: #eeeeee;
+      --border-table: #dddddd;
+      --border-track: #e0e0e0;
+
+      /* Ink */
+      --ink-strong: #080808;
+      --ink-primary: #111111;
+      --ink-label: #222222;
+      --ink-body: #626262;
+      --ink-secondary: #777777;
+      --ink-muted: #888888;
+      --ink-faint: #999999;
+
+      /* Actions */
+      --action-dark: #161616;
+      --action-dark-hover: #2a2a2a;
+      --action-blue: #0070f3;
+      --action-blue-hover: #005cc5;
+
+      /* States */
+      --state-mainnet-bg: #e8f2ff;
+      --state-mainnet-ink: #1878c5;
+      --state-valid-bg: #e8f6ee;
+      --state-valid-ink: #1f8555;
+      --state-error-bg: #fff2f2;
+      --state-error-ink: #c34141;
+      --state-warn-bg: #fff8eb;
+      --state-warn-ink: #b26a00;
+      --accent-green: #16c77d;
+      --progress-green: #00a94c;
+
+      /* Subtle syntax & contract accents */
+      --syn-type: #6f42c1;
+      --syn-num: #005cc5;
+      --syn-str: #1f8555;
+      --syn-bool: #b26a00;
+      --syn-hex: #4a5568;
+
+      /* Radii */
+      --r-panel: 14px;
+      --r-btn: 10px;
+      --r-input: 8px;
+      --r-row: 7px;
+      --r-pill: 5px;
+      --r-chip: 4px;
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-page);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--action-blue);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .icon {
+      width: 15px;
+      height: 15px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .icon-sm {
+      width: 13px;
+      height: 13px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* App Shell */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-page);
+    }
+
+    .topbar {
+      height: 64px;
+      padding: 0 28px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      background: var(--bg-page);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      text-decoration: none;
+      color: var(--ink-strong);
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand span {
+      font-weight: 500;
+      font-size: 15px;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-body);
+      cursor: pointer;
+      position: relative;
+      transition: color 150ms ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--ink-strong);
+    }
+
+    .nav-btn.active {
+      color: var(--ink-primary);
+    }
+
+    .nav-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -21px;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .network-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: var(--r-pill);
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+    }
+
+    .dot-mainnet {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .wallet-btn:hover {
+      border-color: #cccccc;
+      background: var(--bg-stage);
+    }
+
+    .wallet-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Shared UI primitives */
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--ink-strong);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 15px;
+    }
+
+    .pill-valid {
+      background: var(--state-valid-bg);
+      color: var(--state-valid-ink);
+    }
+
+    .pill-error {
+      background: var(--state-error-bg);
+      color: var(--state-error-ink);
+    }
+
+    .pill-warn {
+      background: var(--state-warn-bg);
+      color: var(--state-warn-ink);
+    }
+
+    .pill-mainnet {
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+    }
+
+    .pill-neutral {
+      background: var(--bg-chip);
+      color: var(--ink-body);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: var(--r-chip);
+      background: var(--bg-chip);
+      color: var(--ink-body);
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-input);
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 150ms ease, transform 120ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--bg-page);
+      border-color: var(--border-card);
+      color: var(--ink-label);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-stage);
+      border-color: #d4d4d4;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 0 8px;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-active);
+      color: var(--ink-strong);
+    }
+
+    /* =====================================================================
+       TRANSACTION RECEIPT PAGE
+       ===================================================================== */
+
+    /* 1. Compact Transaction Overview Strip */
+    .tx-overview {
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      padding: 14px 28px;
+    }
+
+    .tx-overview-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tx-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tx-hash-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .tx-label-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.02em;
+    }
+
+    .address-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: var(--r-row);
+      background: var(--bg-address);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      max-width: 100%;
+    }
+
+    .address-bar .hash-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tx-top-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .meta-sep {
+      color: var(--border-table);
+    }
+
+    /* Compact key-value strip */
+    .tx-meta-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 24px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-rule);
+      font-size: 12px;
+    }
+
+    .tx-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tx-meta-k {
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .tx-meta-v {
+      color: var(--ink-primary);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tx-meta-sub {
+      color: var(--ink-muted);
+      font-weight: 400;
+      font-size: 11px;
+    }
+
+    .addr-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+    }
+
+    .addr-tag {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-label);
+      background: var(--bg-page);
+      border: 1px solid var(--border-rule);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* 2. Main Receipt Workspace */
+    .receipt-workspace {
+      flex: 1;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 28px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Primary Section Tabs (Decoded Event Logs vs Raw Receipt JSON) */
+    .workspace-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border-rule);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-tabs {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .section-tab {
+      background: none;
+      border: none;
+      padding: 4px 2px 10px;
+      margin-bottom: -11px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 150ms ease;
+    }
+
+    .section-tab:hover {
+      color: var(--ink-strong);
+    }
+
+    .section-tab.active {
+      color: var(--ink-strong);
+    }
+
+    .section-tab.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    .tab-count {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: var(--bg-active);
+      color: var(--ink-body);
+    }
+
+    .section-tab.active .tab-count {
+      background: var(--ink-strong);
+      color: #ffffff;
+    }
+
+    .workspace-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 3. Filter & Search Toolbar */
+    .filter-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: var(--r-input);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 200px;
+    }
+
+    .search-wrap .icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 32px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-row);
+      background: var(--bg-page);
+      font-size: 12px;
+      color: var(--ink-primary);
+      transition: border-color 150ms ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--action-blue);
+      outline: none;
+    }
+
+    .filter-select {
+      height: 32px;
+      padding: 0 26px 0 10px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-row);
+      background: var(--bg-page);
+      font-size: 12px;
+      color: var(--ink-label);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23777777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+
+    .filter-select:focus {
+      border-color: var(--action-blue);
+      outline: none;
+    }
+
+    .segmented {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      background: var(--bg-active);
+      border: 1px solid var(--border-rule);
+      border-radius: var(--r-row);
+    }
+
+    .segmented button {
+      height: 26px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .segmented button.active {
+      background: var(--bg-page);
+      color: var(--ink-strong);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .filter-status-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding: 0 2px;
+    }
+
+    .filter-status-bar.visible {
+      display: flex;
+    }
+
+    /* 4. Decoded Event Logs List */
+    .events-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .event-card {
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      background: var(--bg-page);
+      overflow: hidden;
+      border-left: 3px solid var(--contract-accent, var(--border-card));
+      transition: border-color 150ms ease;
+    }
+
+    .event-card:hover {
+      border-color: #d5d5d5;
+      border-left-color: var(--contract-accent, #999999);
+    }
+
+    .event-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-page);
+      cursor: pointer;
+      user-select: none;
+      transition: background 120ms ease;
+    }
+
+    .event-header:hover {
+      background: var(--bg-stage);
+    }
+
+    .event-card.expanded .event-header {
+      border-bottom: 1px solid var(--border-rule);
+      background: var(--bg-stage);
+    }
+
+    .event-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+
+    .chevron-btn {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .event-card.expanded .chevron-btn {
+      transform: rotate(90deg);
+      color: var(--ink-primary);
+    }
+
+    .log-index {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      background: var(--bg-active);
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .event-name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.01em;
+    }
+
+    .event-name-undecoded {
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .contract-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-rule);
+      font-size: 11.5px;
+      color: var(--ink-label);
+      max-width: 100%;
+    }
+
+    .contract-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--contract-accent, #888888);
+      flex-shrink: 0;
+    }
+
+    .contract-name {
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .contract-addr-short {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .event-summary-inline {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 420px;
+    }
+
+    .event-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .mini-toggle {
+      display: inline-flex;
+      background: var(--bg-active);
+      border-radius: 6px;
+      padding: 2px;
+      border: 1px solid var(--border-rule);
+    }
+
+    .mini-toggle button {
+      border: none;
+      background: transparent;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .mini-toggle button.active {
+      background: var(--bg-page);
+      color: var(--ink-strong);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Event Body */
+    .event-body {
+      display: none;
+      padding: 12px 14px 14px;
+      background: var(--bg-page);
+    }
+
+    .event-card.expanded .event-body {
+      display: block;
+    }
+
+    .event-sig-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      overflow-x: auto;
+    }
+
+    .event-sig-text {
+      white-space: nowrap;
+    }
+
+    .sig-kw {
+      color: var(--syn-type);
+    }
+
+    .sig-fn {
+      color: var(--ink-strong);
+      font-weight: 500;
+    }
+
+    /* Decoded Arguments Table */
+    .args-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .args-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .args-table th {
+      text-align: left;
+      padding: 6px 10px;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--border-rule);
+      background: var(--bg-page);
+      white-space: nowrap;
+    }
+
+    .args-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-rule);
+      vertical-align: top;
+    }
+
+    .args-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .arg-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .arg-type {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--syn-type);
+      background: #f7f4fc;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    .arg-val-cell {
+      width: 100%;
+      min-width: 240px;
+    }
+
+    .arg-val-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .arg-val-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      word-break: break-all;
+    }
+
+    .val-address {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .val-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--syn-num);
+    }
+
+    .val-num-neg {
+      color: var(--state-error-ink);
+    }
+
+    .val-formatted {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-body);
+    }
+
+    .val-bool {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--syn-bool);
+      font-weight: 500;
+    }
+
+    .val-string {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--syn-str);
+    }
+
+    .val-bytes {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--syn-hex);
+    }
+
+    .hash-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--state-warn-ink);
+      background: var(--state-warn-bg);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    .indexed-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+      font-size: 10.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .indexed-no {
+      color: var(--ink-faint);
+      font-size: 11px;
+    }
+
+    /* Complex Argument (Array / Tuple) */
+    .complex-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border: 1px solid var(--border-card);
+      border-radius: 5px;
+      background: var(--bg-stage);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-label);
+      cursor: pointer;
+    }
+
+    .complex-toggle:hover {
+      background: var(--bg-active);
+    }
+
+    .complex-tree {
+      display: none;
+      margin-top: 6px;
+      padding: 8px 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 18px;
+    }
+
+    .complex-tree.open {
+      display: block;
+    }
+
+    .complex-row {
+      display: flex;
+      gap: 8px;
+      padding: 2px 0;
+    }
+
+    .complex-key {
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    /* Raw Event View */
+    .raw-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .raw-row {
+      display: grid;
+      grid-template-columns: 110px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 6px 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+    }
+
+    .raw-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding-top: 1px;
+    }
+
+    .raw-hex {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      word-break: break-all;
+      line-height: 18px;
+    }
+
+    .raw-data-chunk {
+      display: block;
+      color: var(--syn-hex);
+    }
+
+    .raw-data-offset {
+      color: var(--ink-faint);
+      margin-right: 8px;
+      user-select: none;
+    }
+
+    /* Raw Transaction Receipt Tab */
+    .raw-receipt-panel {
+      display: none;
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+
+    .raw-receipt-panel.active {
+      display: block;
+    }
+
+    .raw-receipt-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      flex-wrap: wrap;
+    }
+
+    .raw-receipt-body {
+      padding: 14px 16px;
+      background: var(--bg-page);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 19px;
+      overflow-x: auto;
+      max-height: 70vh;
+    }
+
+    /* Interactive JSON Tree */
+    .json-line {
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .json-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      margin-right: 4px;
+      border: none;
+      background: var(--bg-active);
+      color: var(--ink-secondary);
+      border-radius: 3px;
+      font-size: 10px;
+      line-height: 1;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    .json-toggle:hover {
+      background: var(--border-card);
+      color: var(--ink-strong);
+    }
+
+    .json-key { color: var(--ink-primary); font-weight: 500; }
+    .json-str { color: var(--syn-str); }
+    .json-num { color: var(--syn-num); }
+    .json-bool { color: var(--syn-bool); }
+    .json-null { color: var(--ink-muted); }
+    .json-children {
+      padding-left: 18px;
+      border-left: 1px dashed var(--border-rule);
+      margin-left: 6px;
+    }
+    .json-children.collapsed {
+      display: none;
+    }
+    .json-ellipsis {
+      display: none;
+      color: var(--ink-muted);
+      background: var(--bg-active);
+      padding: 0 5px;
+      border-radius: 3px;
+      font-size: 11px;
+      margin: 0 3px;
+    }
+    .json-node.collapsed > .json-ellipsis {
+      display: inline;
+    }
+
+    /* Empty state */
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      border: 1px dashed var(--border-card);
+      border-radius: 10px;
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    /* Placeholder secondary views for existing nav items */
+    .stub-view {
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 28px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-panel);
+      background: var(--bg-page);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 9px 14px;
+      border-radius: var(--r-btn);
+      background: var(--action-dark);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 150ms ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      .topbar {
+        padding: 10px 16px;
+        height: auto;
+        min-height: 58px;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .topbar-left {
+        gap: 16px;
+      }
+      .nav {
+        gap: 14px;
+      }
+      .nav-btn.active::after {
+        bottom: -6px;
+      }
+      .tx-overview {
+        padding: 12px 16px;
+      }
+      .receipt-workspace {
+        padding: 14px 16px 40px;
+      }
+      .event-summary-inline {
+        display: none;
+      }
+      .raw-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Shared Application Shell -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#" class="brand" aria-label="0xweb home">0x<span>web</span></a>
+        <nav class="nav" aria-label="Primary">
+          <button class="nav-btn" data-view="explorer">Contracts</button>
+          <button class="nav-btn" data-view="intent">Transaction Intents</button>
+          <button class="nav-btn active" data-view="receipt">Transaction Receipt</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <button class="network-pill" title="Active network">
+          <span class="dot-mainnet"></span>
+          <span>Mainnet</span>
+        </button>
+        <button class="wallet-btn" title="Connected wallet">
+          <span class="wallet-status-dot"></span>
+          <span>0x7f3B…c8E9</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PAGE: TRANSACTION RECEIPT (ACTIVE) -->
+    <main class="view active" id="view-receipt">
+      <!-- 1. Compact Transaction Overview -->
+      <section class="tx-overview" aria-label="Transaction overview">
+        <div class="tx-overview-inner">
+          <div class="tx-top-row">
+            <div class="tx-hash-group">
+              <h1 class="tx-label-title">Transaction Receipt</h1>
+              <span class="pill pill-valid">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+                Success
+              </span>
+              <div class="address-bar" title="0x9b4f8c2a1e7d6305f4a81b2c9e3d7041a6f5e8c2d9b04a71e3c5f8a2b1d4e609">
+                <span class="hash-text">0x9b4f8c2a1e7d6305f4a81b2c…e3c5f8a2b1d4e609</span>
+                <button type="button" class="icon-btn" data-copy="0x9b4f8c2a1e7d6305f4a81b2c9e3d7041a6f5e8c2d9b04a71e3c5f8a2b1d4e609" aria-label="Copy transaction hash" title="Copy full hash">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+                <a class="icon-btn" href="https://etherscan.io/tx/0x9b4f8c2a1e7d6305f4a81b2c9e3d7041a6f5e8c2d9b04a71e3c5f8a2b1d4e609" target="_blank" rel="noopener noreferrer" aria-label="Open on Etherscan" title="View on Etherscan">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </a>
+              </div>
+            </div>
+            <div class="tx-top-meta">
+              <span class="pill pill-mainnet">Ethereum Mainnet</span>
+              <span class="mono">Block #21,948,302</span>
+              <span class="meta-sep">·</span>
+              <span>Mar 14, 2025 14:22:09 UTC</span>
+            </div>
+          </div>
+
+          <div class="tx-meta-grid">
+            <div class="tx-meta-item">
+              <span class="tx-meta-k">From</span>
+              <span class="tx-meta-v">
+                <span class="addr-inline" title="0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9">0x7f3B…c8E9</span>
+                <button type="button" class="icon-btn" data-copy="0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9" aria-label="Copy From address" title="Copy address">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </span>
+            </div>
+
+            <div class="tx-meta-item">
+              <span class="tx-meta-k">To</span>
+              <span class="tx-meta-v">
+                <span class="addr-tag">DeFi Router</span>
+                <span class="addr-inline" title="0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45">0x68b3…Fc45</span>
+                <button type="button" class="icon-btn" data-copy="0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45" aria-label="Copy To address" title="Copy address">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </span>
+            </div>
+
+            <div class="tx-meta-item">
+              <span class="tx-meta-k">Gas Used</span>
+              <span class="tx-meta-v mono">312,480 <span class="tx-meta-sub">(69.4%)</span></span>
+            </div>
+
+            <div class="tx-meta-item">
+              <span class="tx-meta-k">Gas Price</span>
+              <span class="tx-meta-v mono">14.20 Gwei</span>
+            </div>
+
+            <div class="tx-meta-item">
+              <span class="tx-meta-k">Tx Fee</span>
+              <span class="tx-meta-v mono">0.004437 ETH <span class="tx-meta-sub">($12.42)</span></span>
+            </div>
+
+            <div class="tx-meta-item">
+              <span class="tx-meta-k">Events</span>
+              <span class="tx-meta-v">9 emitted <span class="tx-meta-sub">(8 decoded · 1 raw)</span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Main Receipt Workspace -->
+      <section class="receipt-workspace">
+        <div class="workspace-header">
+          <div class="section-tabs" role="tablist">
+            <button type="button" class="section-tab active" data-tab="logs" role="tab" aria-selected="true">
+              Decoded Event Logs
+              <span class="tab-count" id="logsTabCount">9</span>
+            </button>
+            <button type="button" class="section-tab" data-tab="raw-receipt" role="tab" aria-selected="false">
+              Raw Receipt JSON
+            </button>
+          </div>
+
+          <div class="workspace-actions" id="logsActions">
+            <button type="button" class="btn btn-secondary" id="expandAllBtn">Expand all</button>
+            <button type="button" class="btn btn-secondary" id="collapseAllBtn">Collapse all</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: DECODED EVENT LOGS -->
+        <div id="tab-logs">
+          <!-- Search & Filter Toolbar -->
+          <div class="filter-toolbar" style="margin-bottom: 10px;">
+            <div class="search-wrap">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" class="search-input" id="logSearch" placeholder="Search event, contract, address, argument name or value..." aria-label="Search event logs">
+            </div>
+
+            <select class="filter-select" id="contractFilter" aria-label="Filter by contract">
+              <option value="all">All contracts (6)</option>
+            </select>
+
+            <select class="filter-select" id="eventFilter" aria-label="Filter by event type">
+              <option value="all">All event types</option>
+            </select>
+
+            <div class="segmented" role="group" aria-label="Filter by decoding status">
+              <button type="button" class="active" data-decode-filter="all">All</button>
+              <button type="button" data-decode-filter="decoded">Decoded</button>
+              <button type="button" data-decode-filter="undecoded">Undecoded</button>
+            </div>
+
+            <button type="button" class="btn btn-ghost" id="clearFiltersBtn" style="display:none">Clear filters</button>
+          </div>
+
+          <div class="filter-status-bar" id="filterStatusBar" style="margin-bottom: 10px;">
+            <span id="filterMatchCount">Showing 9 of 9 events</span>
+          </div>
+
+          <!-- Event Logs Container -->
+          <div class="events-list" id="eventsList"></div>
+        </div>
+
+        <!-- TAB 2: RAW TRANSACTION RECEIPT JSON -->
+        <div class="raw-receipt-panel" id="tab-raw-receipt">
+          <div class="raw-receipt-toolbar">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:12px;font-weight:600;color:var(--ink-strong)">eth_getTransactionReceipt</span>
+              <span class="chip mono">JSON</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" id="jsonExpandAllBtn">Expand all</button>
+              <button type="button" class="btn btn-secondary" id="jsonCollapseAllBtn">Collapse nested</button>
+              <button type="button" class="btn btn-secondary" id="copyJsonBtn">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copy JSON
+              </button>
+              <button type="button" class="btn btn-secondary" id="downloadJsonBtn">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download .json
+              </button>
+            </div>
+          </div>
+          <div class="raw-receipt-body" id="rawReceiptBody"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- EXISTING NAV VIEWS (Lightweight stubs preserving navigation) -->
+    <main class="view" id="view-explorer">
+      <div class="stub-view">
+        <h2 style="font-size:18px;font-weight:600;color:var(--ink-strong);margin-bottom:8px;">Contract Explorer</h2>
+        <p style="font-size:13px;color:var(--ink-secondary);margin-bottom:16px;">Inspect verified smart contract ABIs, execute read calls, and prepare write transactions.</p>
+        <button type="button" class="btn btn-secondary" onclick="switchView('receipt')">Return to Transaction Receipt</button>
+      </div>
+    </main>
+
+    <main class="view" id="view-intent">
+      <div class="stub-view">
+        <h2 style="font-size:18px;font-weight:600;color:var(--ink-strong);margin-bottom:8px;">Transaction Intents</h2>
+        <p style="font-size:13px;color:var(--ink-secondary);margin-bottom:16px;">Review decoded calldata, verify wallet readiness, and submit pending transaction intents.</p>
+        <button type="button" class="btn btn-secondary" onclick="switchView('receipt')">Return to Transaction Receipt</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard</div>
+
+  <script>
+    // =========================================================================
+    // SAMPLE DATA: Complex Multi-Contract DeFi Transaction
+    // =========================================================================
+    const CONTRACT_COLORS = {
+      '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48': '#1878c5', // USDC
+      '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2': '#6f42c1', // WETH
+      '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640': '#e03e7b', // Uniswap V3 Pool
+      '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB': '#1f8555', // Steakhouse WETH Vault (ERC-4626)
+      '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45': '#b26a00', // DeFi Router
+      '0x4a19dF82E0c713B4a6e59B10f2C3D81E4a90b771': '#888888'  // Unverified Hook Contract
+    };
+
+    const ADDRESS_LABELS = {
+      '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9': 'Sender (EOA)',
+      '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45': 'DeFi Router',
+      '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48': 'USDC',
+      '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2': 'WETH',
+      '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640': 'Uniswap V3 USDC/WETH',
+      '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB': 'Steakhouse WETH Vault',
+      '0x4a19dF82E0c713B4a6e59B10f2C3D81E4a90b771': 'Unverified Contract'
+    };
+
+    const EVENTS = [
+      {
+        logIndex: 142,
+        decoded: true,
+        name: 'Approval',
+        contractName: 'USDC · FiatTokenV2_2',
+        contractAddress: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        signature: 'event Approval(address indexed owner, address indexed spender, uint256 value)',
+        summary: '25,000.00 USDC approved for DeFi Router',
+        args: [
+          { name: 'owner', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9', indexed: true },
+          { name: 'spender', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', indexed: true },
+          { name: 'value', type: 'uint256', value: '25000000000', formatted: '25,000.00 USDC', indexed: false }
+        ],
+        raw: {
+          topics: [
+            '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925',
+            '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45'
+          ],
+          data: '0x00000000000000000000000000000000000000000000000000000005d21dba00'
+        }
+      },
+      {
+        logIndex: 143,
+        decoded: true,
+        name: 'Transfer',
+        contractName: 'USDC · FiatTokenV2_2',
+        contractAddress: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        signature: 'event Transfer(address indexed from, address indexed to, uint256 value)',
+        summary: '25,000.00 USDC → Uniswap V3 USDC/WETH',
+        args: [
+          { name: 'from', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9', indexed: true },
+          { name: 'to', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640', indexed: true },
+          { name: 'value', type: 'uint256', value: '25000000000', formatted: '25,000.00 USDC', indexed: false }
+        ],
+        raw: {
+          topics: [
+            '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+            '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+            '0x00000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640'
+          ],
+          data: '0x00000000000000000000000000000000000000000000000000000005d21dba00'
+        }
+      },
+      {
+        logIndex: 144,
+        decoded: true,
+        name: 'Transfer',
+        contractName: 'WETH9',
+        contractAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+        signature: 'event Transfer(address indexed from, address indexed to, uint256 wad)',
+        summary: '8.9125 WETH → DeFi Router',
+        args: [
+          { name: 'from', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640', indexed: true },
+          { name: 'to', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', indexed: true },
+          { name: 'wad', type: 'uint256', value: '8912500000000000000', formatted: '8.9125 WETH', indexed: false }
+        ],
+        raw: {
+          topics: [
+            '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+            '0x00000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45'
+          ],
+          data: '0x0000000000000000000000000000000000000000000000007bb0b29c81c28000'
+        }
+      },
+      {
+        logIndex: 145,
+        decoded: true,
+        name: 'Swap',
+        contractName: 'Uniswap V3 Pool (USDC/WETH 0.05%)',
+        contractAddress: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640',
+        signature: 'event Swap(address indexed sender, address indexed recipient, int256 amount0, int256 amount1, uint160 sqrtPriceX96, uint128 liquidity, int24 tick)',
+        summary: '+25,000.00 USDC / -8.9125 WETH · tick 196942',
+        args: [
+          { name: 'sender', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', indexed: true },
+          { name: 'recipient', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', indexed: true },
+          { name: 'amount0', type: 'int256', value: '25000000000', formatted: '+25,000.00 USDC', indexed: false },
+          { name: 'amount1', type: 'int256', value: '-8912500000000000000', formatted: '-8.9125 WETH', indexed: false },
+          { name: 'sqrtPriceX96', type: 'uint160', value: '1495412897321048291048291048291048', indexed: false },
+          { name: 'liquidity', type: 'uint128', value: '48192048192048192048', indexed: false },
+          { name: 'tick', type: 'int24', value: '196942', indexed: false }
+        ],
+        raw: {
+          topics: [
+            '0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45'
+          ],
+          data: '0x00000000000000000000000000000000000000000000000000000005d21dba00ffffffffffffffffffffffffffffffffffffffffffffffff844f4d637e3d800000000000000000000000000000000000000012c4b9e1a0f83c72e4109b82a10000000000000000000000000000000000000000000000029c4a8b10e42f90000000000000000000000000000000000000000000000000000000000003014e'
+        }
+      },
+      {
+        logIndex: 146,
+        decoded: true,
+        name: 'Deposit',
+        contractName: 'Steakhouse WETH Vault (ERC-4626)',
+        contractAddress: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB',
+        signature: 'event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)',
+        summary: '8.9125 WETH deposited → 8.4210 steakWETH minted',
+        args: [
+          { name: 'sender', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', indexed: true },
+          { name: 'owner', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9', indexed: true },
+          { name: 'assets', type: 'uint256', value: '8912500000000000000', formatted: '8.9125 WETH', indexed: false },
+          { name: 'shares', type: 'uint256', value: '8421045000000000000', formatted: '8.421045 steakWETH', indexed: false }
+        ],
+        raw: {
+          topics: [
+            '0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+            '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9'
+          ],
+          data: '0x0000000000000000000000000000000000000000000000007bb0b29c81c2800000000000000000000000000000000000000000000000000074dc1e9b4a1e2000'
+        }
+      },
+      {
+        logIndex: 147,
+        decoded: true,
+        name: 'Withdraw',
+        contractName: 'Steakhouse WETH Vault (ERC-4626)',
+        contractAddress: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB',
+        signature: 'event Withdraw(address indexed sender, address indexed receiver, address indexed owner, uint256 assets, uint256 shares)',
+        summary: '0.2500 WETH rebalanced to DeFi Router',
+        args: [
+          { name: 'sender', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', indexed: true },
+          { name: 'receiver', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', indexed: true },
+          { name: 'owner', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9', indexed: true },
+          { name: 'assets', type: 'uint256', value: '250000000000000000', formatted: '0.2500 WETH', indexed: false },
+          { name: 'shares', type: 'uint256', value: '236214000000000000', formatted: '0.236214 steakWETH', indexed: false }
+        ],
+        raw: {
+          topics: [
+            '0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+            '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9'
+          ],
+          data: '0x00000000000000000000000000000000000000000000000003782dace9d90000000000000000000000000000000000000000000000000000034730c849f28000'
+        }
+      },
+      {
+        logIndex: 148,
+        decoded: true,
+        name: 'RouteExecuted',
+        contractName: 'DeFi Router',
+        contractAddress: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+        signature: 'event RouteExecuted(bytes32 indexed routeId, string indexed strategyTag, address[] path, (uint256 minOut, uint256 actualOut, uint16 feeBps, bool slippageProtected) settlement)',
+        summary: '2-hop route settled · slippageProtected: true',
+        args: [
+          { name: 'routeId', type: 'bytes32', value: '0x7a9c4e1b8f203d65a1c8e4b90d3f72a61c5e8b40a2d9f1c3e7b5a804d2f6c19e', indexed: true },
+          { name: 'strategyTag', type: 'string', value: '0x3b8a1f9c2e4d70a5b6c1e8f0a3d5b7c9e2f4a6b8c0d1e3f5a7b9c2d4e6f8a0b1', indexed: true, isIndexedHash: true },
+          {
+            name: 'path',
+            type: 'address[]',
+            indexed: false,
+            complex: true,
+            summary: 'address[3]',
+            value: [
+              '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+              '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+              '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB'
+            ]
+          },
+          {
+            name: 'settlement',
+            type: 'tuple',
+            indexed: false,
+            complex: true,
+            summary: '{ minOut, actualOut, feeBps, slippageProtected }',
+            value: {
+              minOut: '8850000000000000000 (8.8500 WETH)',
+              actualOut: '8912500000000000000 (8.9125 WETH)',
+              feeBps: '5',
+              slippageProtected: true
+            }
+          }
+        ],
+        raw: {
+          topics: [
+            '0x91e4b8c3a2d7f051c8e6b4a9d2f1c3e5a7b8d0f2c4e6a8b0d2f4e6a8c0b2d4f6',
+            '0x7a9c4e1b8f203d65a1c8e4b90d3f72a61c5e8b40a2d9f1c3e7b5a804d2f6c19e',
+            '0x3b8a1f9c2e4d70a5b6c1e8f0a3d5b7c9e2f4a6b8c0d1e3f5a7b9c2d4e6f8a0b1'
+          ],
+          data: '0x00000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000007ad0b9a6c8e400000000000000000000000000000000000000000000000000007bb0b29c81c2800000000000000000000000000000000000000000000000000000000000000000050000000000000000000000000000000000000000000000000000000000000001'
+        }
+      },
+      {
+        logIndex: 149,
+        decoded: false,
+        name: '0x4c209b5f…a91e',
+        contractName: null,
+        contractAddress: '0x4a19dF82E0c713B4a6e59B10f2C3D81E4a90b771',
+        signature: null,
+        summary: '2 topics · 64 bytes data',
+        args: [],
+        raw: {
+          topics: [
+            '0x4c209b5fc8ad50758f13e2e1088ba56a560dff690a1c6fef26394f4c03821c4f',
+            '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45'
+          ],
+          data: '0x00000000000000000000000000000000000000000000000000000000000186a0000000000000000000000000000000000000000000000000002386f26fc10000'
+        }
+      },
+      {
+        logIndex: 150,
+        decoded: true,
+        name: 'ProtocolFeeAccrued',
+        contractName: 'DeFi Router',
+        contractAddress: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+        signature: 'event ProtocolFeeAccrued(address indexed token, uint256 amount, string memo, bool swept)',
+        summary: '0.00445 WETH accrued · swept: false',
+        args: [
+          { name: 'token', type: 'address', value: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', indexed: true },
+          { name: 'amount', type: 'uint256', value: '4456250000000000', formatted: '0.004456 WETH', indexed: false },
+          { name: 'memo', type: 'string', value: '"v3-vault-zap-fee"', indexed: false },
+          { name: 'swept', type: 'bool', value: 'false', indexed: false }
+        ],
+        raw: {
+          topics: [
+            '0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d',
+            '0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
+          ],
+          data: '0x000000000000000000000000000000000000000000000000000fd48b78b1000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000000'
+        }
+      }
+    ];
+
+    const RAW_RECEIPT = {
+      transactionHash: '0x9b4f8c2a1e7d6305f4a81b2c9e3d7041a6f5e8c2d9b04a71e3c5f8a2b1d4e609',
+      transactionIndex: '0x2a',
+      blockHash: '0x6e4a1f8c3d9b2075e1a4c8f2b6d9e3a1c5f7b9d2e4a6c8f0b1d3e5a7c9f2b4d6',
+      blockNumber: '0x14eeaee',
+      from: '0x7f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+      to: '0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+      cumulativeGasUsed: '0x4c4b40',
+      effectiveGasPrice: '0x34e62ce00',
+      gasUsed: '0x4c4a0',
+      contractAddress: null,
+      status: '0x1',
+      type: '0x2',
+      logsBloom: '0x0000000000000000000000000000000000000000000000000000000000000000...0000',
+      logs: EVENTS.map(ev => ({
+        address: ev.contractAddress.toLowerCase(),
+        topics: ev.raw.topics,
+        data: ev.raw.data,
+        blockNumber: '0x14eeaee',
+        transactionHash: '0x9b4f8c2a1e7d6305f4a81b2c9e3d7041a6f5e8c2d9b04a71e3c5f8a2b1d4e609',
+        transactionIndex: '0x2a',
+        blockHash: '0x6e4a1f8c3d9b2075e1a4c8f2b6d9e3a1c5f7b9d2e4a6c8f0b1d3e5a7c9f2b4d6',
+        logIndex: '0x' + ev.logIndex.toString(16),
+        removed: false
+      }))
+    };
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      search: '',
+      contract: 'all',
+      eventType: 'all',
+      decodeFilter: 'all',
+      expandedMap: Object.fromEntries(EVENTS.map(ev => [ev.logIndex, true])),
+      viewModeMap: Object.fromEntries(EVENTS.map(ev => [ev.logIndex, ev.decoded ? 'decoded' : 'raw']))
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    const toastEl = document.getElementById('toast');
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function copyText(text, label = 'Copied to clipboard') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(label);
+    }
+
+    function shortAddr(addr) {
+      if (!addr || addr.length < 14) return addr;
+      return addr.slice(0, 6) + '…' + addr.slice(-4);
+    }
+
+    function shortHex(hex, head = 14, tail = 8) {
+      if (!hex || hex.length <= head + tail + 2) return hex;
+      return hex.slice(0, head) + '…' + hex.slice(-tail);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatSignature(sig) {
+      if (!sig) return '';
+      return escapeHtml(sig)
+        .replace(/^event\s+/, '<span class="sig-kw">event</span> ')
+        .replace(/^(<span class="sig-kw">event<\/span>\s+)([A-Za-z0-9_]+)/, '$1<span class="sig-fn">$2</span>')
+        .replace(/\b(indexed)\b/g, '<span class="sig-kw">$1</span>');
+    }
+
+    function chunkHexData(hex) {
+      const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
+      if (!clean.length) return '<span class="raw-data-chunk">0x (empty)</span>';
+      const chunks = [];
+      for (let i = 0; i < clean.length; i += 64) {
+        const offset = (i / 2).toString(16).padStart(4, '0');
+        chunks.push(`<span class="raw-data-chunk"><span class="raw-data-offset">${offset}:</span>${clean.slice(i, i + 64)}</span>`);
+      }
+      return chunks.join('');
+    }
+
+    const COPY_SVG = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const CHEVRON_SVG = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+
+    // =========================================================================
+    // POPULATE FILTER DROPDOWNS
+    // =========================================================================
+    function initFilters() {
+      const contractSelect = document.getElementById('contractFilter');
+      const uniqueContracts = new Map();
+      EVENTS.forEach(ev => {
+        if (!uniqueContracts.has(ev.contractAddress)) {
+          uniqueContracts.set(ev.contractAddress, ev.contractName || shortAddr(ev.contractAddress));
+        }
+      });
+      uniqueContracts.forEach((label, addr) => {
+        const opt = document.createElement('option');
+        opt.value = addr;
+        opt.textContent = `${label} (${shortAddr(addr)})`;
+        contractSelect.appendChild(opt);
+      });
+
+      const eventSelect = document.getElementById('eventFilter');
+      const uniqueEvents = [...new Set(EVENTS.filter(e => e.decoded).map(e => e.name))];
+      uniqueEvents.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        eventSelect.appendChild(opt);
+      });
+    }
+
+    // =========================================================================
+    // RENDER DECODED ARGUMENT VALUE
+    // =========================================================================
+    function renderArgValue(arg, evIdx, argIdx) {
+      if (arg.complex) {
+        const treeId = `complex-${evIdx}-${argIdx}`;
+        const rawJson = JSON.stringify(arg.value, null, 2);
+        let rowsHtml = '';
+        if (Array.isArray(arg.value)) {
+          rowsHtml = arg.value.map((item, i) => {
+            const lbl = ADDRESS_LABELS[item] ? ` <span class="addr-tag">${escapeHtml(ADDRESS_LABELS[item])}</span>` : '';
+            return `<div class="complex-row"><span class="complex-key">[${i}]</span><span>${escapeHtml(item)}${lbl}</span></div>`;
+          }).join('');
+        } else {
+          rowsHtml = Object.entries(arg.value).map(([k, v]) => {
+            const valCls = typeof v === 'boolean' ? 'val-bool' : 'val-num';
+            return `<div class="complex-row"><span class="complex-key">${escapeHtml(k)}:</span><span class="${valCls}">${escapeHtml(v)}</span></div>`;
+          }).join('');
+        }
+        return `
+          <div class="arg-val-row">
+            <div class="arg-val-main">
+              <button type="button" class="complex-toggle" data-complex-target="${treeId}">
+                ${CHEVRON_SVG}
+                <span>${escapeHtml(arg.summary)}</span>
+              </button>
+              <div class="complex-tree" id="${treeId}">${rowsHtml}</div>
+            </div>
+            <button type="button" class="icon-btn" data-copy="${escapeHtml(rawJson)}" title="Copy value" aria-label="Copy value">${COPY_SVG}</button>
+          </div>
+        `;
+      }
+
+      let mainHtml = '';
+      if (arg.type === 'address') {
+        const lbl = ADDRESS_LABELS[arg.value] ? `<span class="addr-tag">${escapeHtml(ADDRESS_LABELS[arg.value])}</span>` : '';
+        mainHtml = `<span class="val-address" title="${escapeHtml(arg.value)}">${escapeHtml(arg.value)}${lbl}</span>`;
+      } else if (arg.type.startsWith('uint') || arg.type.startsWith('int')) {
+        const isNeg = String(arg.value).startsWith('-');
+        mainHtml = `<span class="val-num ${isNeg ? 'val-num-neg' : ''}">${escapeHtml(arg.value)}</span>`;
+        if (arg.formatted) {
+          mainHtml += `<span class="val-formatted">${escapeHtml(arg.formatted)}</span>`;
+        }
+      } else if (arg.type === 'bool') {
+        mainHtml = `<span class="val-bool">${escapeHtml(arg.value)}</span>`;
+      } else if (arg.type === 'string' && arg.isIndexedHash) {
+        mainHtml = `<span class="val-bytes" title="${escapeHtml(arg.value)}">${shortHex(arg.value, 18, 10)} <span class="hash-indicator" title="Indexed dynamic types are stored as keccak256 hashes">keccak256 hash</span></span>`;
+      } else if (arg.type === 'string') {
+        mainHtml = `<span class="val-string">${escapeHtml(arg.value)}</span>`;
+      } else {
+        mainHtml = `<span class="val-bytes" title="${escapeHtml(arg.value)}">${shortHex(arg.value, 22, 12)}</span>`;
+      }
+
+      return `
+        <div class="arg-val-row">
+          <div class="arg-val-main">${mainHtml}</div>
+          <button type="button" class="icon-btn" data-copy="${escapeHtml(arg.value)}" title="Copy value" aria-label="Copy value">${COPY_SVG}</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER EVENTS LIST
+    // =========================================================================
+    function matchesFilters(ev) {
+      if (state.contract !== 'all' && ev.contractAddress !== state.contract) return false;
+      if (state.eventType !== 'all' && ev.name !== state.eventType) return false;
+      if (state.decodeFilter === 'decoded' && !ev.decoded) return false;
+      if (state.decodeFilter === 'undecoded' && ev.decoded) return false;
+
+      if (state.search) {
+        const q = state.search.toLowerCase();
+        const hay = [
+          String(ev.logIndex),
+          ev.name,
+          ev.contractName || '',
+          ev.contractAddress,
+          ev.signature || '',
+          ev.summary || '',
+          ...ev.args.flatMap(a => [a.name, a.type, typeof a.value === 'object' ? JSON.stringify(a.value) : String(a.value), a.formatted || ''])
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function renderEvents() {
+      const container = document.getElementById('eventsList');
+      const filtered = EVENTS.filter(matchesFilters);
+
+      const isFiltering = state.search || state.contract !== 'all' || state.eventType !== 'all' || state.decodeFilter !== 'all';
+      document.getElementById('clearFiltersBtn').style.display = isFiltering ? 'inline-flex' : 'none';
+      const statusBar = document.getElementById('filterStatusBar');
+      statusBar.classList.toggle('visible', Boolean(isFiltering));
+      document.getElementById('filterMatchCount').textContent = `Showing ${filtered.length} of ${EVENTS.length} events`;
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty-state">No event logs match the active filters.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ev => {
+        const accent = CONTRACT_COLORS[ev.contractAddress] || '#888888';
+        const expanded = !!state.expandedMap[ev.logIndex];
+        const mode = state.viewModeMap[ev.logIndex] || (ev.decoded ? 'decoded' : 'raw');
+
+        const bodyHtml = mode === 'decoded' && ev.decoded
+          ? `
+            <div class="event-sig-bar">
+              <span class="event-sig-text">${formatSignature(ev.signature)}</span>
+              <button type="button" class="icon-btn" data-copy="${escapeHtml(ev.signature)}" title="Copy event signature" aria-label="Copy event signature">${COPY_SVG}</button>
+            </div>
+            <div class="args-table-wrap">
+              <table class="args-table">
+                <thead>
+                  <tr>
+                    <th>Argument</th>
+                    <th>Type</th>
+                    <th>Value</th>
+                    <th>Indexed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ev.args.map((arg, idx) => `
+                    <tr>
+                      <td class="arg-name">${escapeHtml(arg.name)}</td>
+                      <td><span class="arg-type">${escapeHtml(arg.type)}</span></td>
+                      <td class="arg-val-cell">${renderArgValue(arg, ev.logIndex, idx)}</td>
+                      <td>${arg.indexed ? '<span class="indexed-badge">indexed</span>' : '<span class="indexed-no">—</span>'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `
+          : `
+            <div class="raw-grid">
+              <div class="raw-row">
+                <span class="raw-label">Contract</span>
+                <span class="raw-hex">${escapeHtml(ev.contractAddress)}</span>
+                <button type="button" class="icon-btn" data-copy="${escapeHtml(ev.contractAddress)}" title="Copy contract address">${COPY_SVG}</button>
+              </div>
+              <div class="raw-row">
+                <span class="raw-label">Log Index</span>
+                <span class="raw-hex">${ev.logIndex} (0x${ev.logIndex.toString(16)})</span>
+                <span></span>
+              </div>
+              ${ev.raw.topics.map((t, i) => `
+                <div class="raw-row">
+                  <span class="raw-label">Topic ${i}${i === 0 ? ' (sig)' : ''}</span>
+                  <span class="raw-hex">${escapeHtml(t)}</span>
+                  <button type="button" class="icon-btn" data-copy="${escapeHtml(t)}" title="Copy topic">${COPY_SVG}</button>
+                </div>
+              `).join('')}
+              <div class="raw-row">
+                <span class="raw-label">Data</span>
+                <div class="raw-hex">${chunkHexData(ev.raw.data)}</div>
+                <button type="button" class="icon-btn" data-copy="${escapeHtml(ev.raw.data)}" title="Copy raw data">${COPY_SVG}</button>
+              </div>
+            </div>
+          `;
+
+        return `
+          <article class="event-card ${expanded ? 'expanded' : ''}" style="--contract-accent: ${accent}" data-log-index="${ev.logIndex}">
+            <div class="event-header" data-toggle-card="${ev.logIndex}">
+              <div class="event-header-left">
+                <span class="chevron-btn">${CHEVRON_SVG}</span>
+                <span class="log-index">#${ev.logIndex}</span>
+                <span class="event-name ${ev.decoded ? '' : 'event-name-undecoded'}">${escapeHtml(ev.name)}</span>
+                <span class="contract-badge" title="${escapeHtml(ev.contractAddress)}">
+                  <span class="contract-dot"></span>
+                  ${ev.contractName ? `<span class="contract-name">${escapeHtml(ev.contractName)}</span>` : ''}
+                  <span class="contract-addr-short">${shortAddr(ev.contractAddress)}</span>
+                </span>
+                ${!ev.decoded ? '<span class="pill pill-warn">ABI unavailable</span>' : ''}
+                <span class="event-summary-inline">${escapeHtml(ev.summary)}</span>
+              </div>
+              <div class="event-header-right" onclick="event.stopPropagation()">
+                ${ev.decoded ? `
+                  <div class="mini-toggle">
+                    <button type="button" class="${mode === 'decoded' ? 'active' : ''}" data-mode-btn="${ev.logIndex}" data-mode="decoded">Decoded</button>
+                    <button type="button" class="${mode === 'raw' ? 'active' : ''}" data-mode-btn="${ev.logIndex}" data-mode="raw">Raw</button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+            <div class="event-body">${bodyHtml}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // INTERACTIVE JSON TREE FOR RAW RECEIPT
+    // =========================================================================
+    function buildJsonNode(key, value, depth = 0) {
+      const keyHtml = key !== null ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '';
+      if (value === null) return `<div class="json-line">${keyHtml}<span class="json-null">null</span></div>`;
+      if (typeof value === 'boolean') return `<div class="json-line">${keyHtml}<span class="json-bool">${value}</span></div>`;
+      if (typeof value === 'number') return `<div class="json-line">${keyHtml}<span class="json-num">${value}</span></div>`;
+      if (typeof value === 'string') return `<div class="json-line">${keyHtml}<span class="json-str">"${escapeHtml(value)}"</span></div>`;
+
+      const isArr = Array.isArray(value);
+      const entries = isArr ? value.map((v, i) => [null, v]) : Object.entries(value);
+      const openChar = isArr ? '[' : '{';
+      const closeChar = isArr ? ']' : '}';
+      const collapsed = depth >= 2;
+
+      return `
+        <div class="json-node ${collapsed ? 'collapsed' : ''}">
+          <button type="button" class="json-toggle" aria-label="Toggle JSON node">${collapsed ? '+' : '−'}</button>${keyHtml}<span>${openChar}</span><span class="json-ellipsis">${isArr ? `${entries.length} items` : `${entries.length} keys`}</span>
+          <div class="json-children ${collapsed ? 'collapsed' : ''}">
+            ${entries.map(([k, v]) => buildJsonNode(k, v, depth + 1)).join('')}
+          </div>
+          <span>${closeChar}</span>
+        </div>
+      `;
+    }
+
+    function renderRawReceipt() {
+      document.getElementById('rawReceiptBody').innerHTML = buildJsonNode(null, RAW_RECEIPT, 0);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    function switchView(target) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === target));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + target));
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    // Section tabs (Decoded Logs vs Raw Receipt JSON)
+    document.querySelectorAll('.section-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.section-tab').forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        const isLogs = tab.dataset.tab === 'logs';
+        document.getElementById('tab-logs').style.display = isLogs ? 'block' : 'none';
+        document.getElementById('tab-raw-receipt').classList.toggle('active', !isLogs);
+        document.getElementById('logsActions').style.display = isLogs ? 'flex' : 'none';
+      });
+    });
+
+    // Filters
+    document.getElementById('logSearch').addEventListener('input', e => {
+      state.search = e.target.value.trim();
+      renderEvents();
+    });
+    document.getElementById('contractFilter').addEventListener('change', e => {
+      state.contract = e.target.value;
+      renderEvents();
+    });
+    document.getElementById('eventFilter').addEventListener('change', e => {
+      state.eventType = e.target.value;
+      renderEvents();
+    });
+    document.querySelectorAll('[data-decode-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-decode-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.decodeFilter = btn.dataset.decodeFilter;
+        renderEvents();
+      });
+    });
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      state.search = '';
+      state.contract = 'all';
+      state.eventType = 'all';
+      state.decodeFilter = 'all';
+      document.getElementById('logSearch').value = '';
+      document.getElementById('contractFilter').value = 'all';
+      document.getElementById('eventFilter').value = 'all';
+      document.querySelectorAll('[data-decode-filter]').forEach(b => b.classList.toggle('active', b.dataset.decodeFilter === 'all'));
+      renderEvents();
+    });
+
+    // Expand / Collapse all events
+    document.getElementById('expandAllBtn').addEventListener('click', () => {
+      EVENTS.forEach(ev => { state.expandedMap[ev.logIndex] = true; });
+      renderEvents();
+    });
+    document.getElementById('collapseAllBtn').addEventListener('click', () => {
+      EVENTS.forEach(ev => { state.expandedMap[ev.logIndex] = false; });
+      renderEvents();
+    });
+
+    // Delegated clicks for cards, copy buttons, decoded/raw toggles, complex args
+    document.addEventListener('click', e => {
+      const copyBtn = e.target.closest('[data-copy]');
+      if (copyBtn) {
+        e.stopPropagation();
+        copyText(copyBtn.getAttribute('data-copy'), 'Copied to clipboard');
+        return;
+      }
+
+      const modeBtn = e.target.closest('[data-mode-btn]');
+      if (modeBtn) {
+        const idx = Number(modeBtn.dataset.modeBtn);
+        state.viewModeMap[idx] = modeBtn.dataset.mode;
+        state.expandedMap[idx] = true;
+        renderEvents();
+        return;
+      }
+
+      const complexBtn = e.target.closest('[data-complex-target]');
+      if (complexBtn) {
+        const target = document.getElementById(complexBtn.dataset.complexTarget);
+        if (target) target.classList.toggle('open');
+        return;
+      }
+
+      const cardHeader = e.target.closest('[data-toggle-card]');
+      if (cardHeader) {
+        const idx = Number(cardHeader.dataset.toggleCard);
+        state.expandedMap[idx] = !state.expandedMap[idx];
+        renderEvents();
+        return;
+      }
+
+      const jsonToggle = e.target.closest('.json-toggle');
+      if (jsonToggle) {
+        const node = jsonToggle.parentElement;
+        const children = node.querySelector(':scope > .json-children');
+        const collapsed = node.classList.toggle('collapsed');
+        if (children) children.classList.toggle('collapsed', collapsed);
+        jsonToggle.textContent = collapsed ? '+' : '−';
+      }
+    });
+
+    // Raw Receipt JSON Actions
+    document.getElementById('copyJsonBtn').addEventListener('click', () => {
+      copyText(JSON.stringify(RAW_RECEIPT, null, 2), 'Receipt JSON copied');
+    });
+
+    document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(RAW_RECEIPT, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tx-receipt-${RAW_RECEIPT.transactionHash.slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded receipt JSON');
+    });
+
+    document.getElementById('jsonExpandAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#rawReceiptBody .json-node').forEach(n => {
+        n.classList.remove('collapsed');
+        const c = n.querySelector(':scope > .json-children');
+        if (c) c.classList.remove('collapsed');
+        const t = n.querySelector(':scope > .json-toggle');
+        if (t) t.textContent = '−';
+      });
+    });
+
+    document.getElementById('jsonCollapseAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#rawReceiptBody .json-node').forEach((n, i) => {
+        if (i === 0) return;
+        n.classList.add('collapsed');
+        const c = n.querySelector(':scope > .json-children');
+        if (c) c.classList.add('collapsed');
+        const t = n.querySelector(':scope > .json-toggle');
+        if (t) t.textContent = '+';
+      });
+    });
+
+    // Init
+    initFilters();
+    renderEvents();
+    renderRawReceipt();
+  </script>
+</body>
+</html>
