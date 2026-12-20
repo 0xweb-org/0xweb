@@ -73,7 +73,7 @@ UTest.create({
             'contract_logs', 'contract_dump', 'contract_dump-restore', 'contract_slot',
             'contract_var', 'contract_var-set', 'contract_vars', 'accounts_list',
             'account_balance', 'account_view', 'account_current', 'account_rename', 'rpc',
-            'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',
+            'abi_get', 'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',
             'tx_sign', 'tx_send', 'tx_view',
             'auth_2fa_status', 'auth_2fa_disable', 'auth_2fa_setup', 'auth_status', 'auth_login', 'gas_price', 'gas_estimate', 'hardhat_simulate', 'config', 'ns_view', 'deployment_fetch', 'info_network', 'token_price', 'tokens_add', 'tokens_find', 'tokens_for'
         ]);

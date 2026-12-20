@@ -1,0 +1,104 @@
+import './TxReceipt.less';
+import TxReceiptCtr from './TxReceiptCtr.ts';
+import UiBadge from '@controls/ui/UiBadge';
+import UiButton from '@controls/ui/UiButton';
+import UiSpinner from '@controls/ui/UiSpinner';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import UiNumberLabel from '@controls/ui/UiNumberLabel';
+
+define ReceiptArguments {
+    .tx-receipt-table-wrap > table .tx-receipt-table {
+        thead > tr { th > 'Argument'; th > 'Type'; th > 'Value'; }
+        tbody {
+            for (arg of this.attr.args) {
+                tr {
+                    td > '~arg.name'
+                    td > code .tx-receipt-type > '~arg.abi.type'
+                    td {
+                        if (arg.abi.indexed && (arg.abi.type === 'string' || arg.abi.type === 'bytes' || arg.abi.type.includes('[') || arg.abi.type.startsWith('tuple'))) {
+                            code > '~arg.value'
+                            span .text-muted > ' (keccak256 hash)'
+                        } else if (arg.abi.type === 'address') {
+                            UiAddressLink address='~arg.value' chain='~[this.attr.chain]';
+                        } else if (arg.abi.type.match('^u?int[0-9]*$')) {
+                            UiBigIntLabel value='~arg.value';
+                        } else {
+                            pre > "~[this.closest('TxReceipt').formatArgumentValue(arg.value)]"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+define TxReceipt extends TxReceiptCtr {
+    section .tx-receipt {
+        header .tx-receipt-overview {
+            .ui-row {
+                h3 .ui-panel-title > 'Transaction receipt'
+                UiBadge tone='~[tone]' > '~[status]';
+                if (block) { span .text-muted > 'Block #~[block]'; }
+            }
+            if (hash) { code .tx-receipt-hash > '~[hash]'; }
+            table .tx-receipt-meta > tbody {
+                tr { th scope='row' > 'From'; td { if (from) { UiAddressLink address='~[from]' chain='~[chain]'; } } }
+                tr { th scope='row' > 'To'; td { if (to) { UiAddressLink address='~[to]' chain='~[chain]'; } else { code > 'Contract creation'; } } }
+                tr { th scope='row' > 'Gas used'; td > code > '~[gas || "Unavailable"]'; }
+                tr { th scope='row' > 'Gas price'; td { if (gasPrice != null) { UiNumberLabel value='~[gasPrice]' type='gwei'; } else { span > 'Unavailable'; } } }
+                tr { th scope='row' > 'Fee'; td { if (fee != null) { UiNumberLabel value='~[fee]' type='eth'; } else { span > 'Unavailable'; } } }
+            }
+        }
+        .tx-receipt-content {
+            .ui-row {
+                UiButton variant='~[bind: tab === "logs" ? "primary" : "secondary"]' x-tap='showTab("logs")' > 'Decoded logs & calldata';
+                UiButton variant='~[bind: tab === "raw" ? "primary" : "secondary"]' x-tap='showTab("raw")' > 'Raw receipt JSON';
+            }
+            +if (tab === 'raw') {
+                UiButton variant='secondary' x-tap='copyReceipt' > '~[bind: copyHint]';
+                pre .tx-receipt-raw > '~[raw]'
+            } else {
+                +if (busy) { UiSpinner label='Loading ABIs and decoding receipt...'; }
+                +if (error) { .ui-notice.ui-notice-error role='alert' > '~[bind: error]'; }
+                +if (calldata) {
+                    details .tx-receipt-card open {
+                        summary > span .tx-receipt-event-name > 'Calldata'
+                        if (calldata.abi) {
+                            code .tx-receipt-signature > '~[this.formatSignature(calldata)]'
+                            ReceiptArguments args='~[calldata.args]' chain='~[chain]';
+                        }
+                        if (calldata.error) { p .tx-receipt-warning > '~[calldata.error]'; }
+                        details .tx-receipt-raw-details { summary > 'Raw calldata'; pre > '~[calldata.calldata]'; }
+                    }
+                }
+                .ui-row {
+                    h3 .ui-panel-title > 'Event logs'
+                    span .text-muted > '~[bind: logs.length] emitted / ~[bind: decoded] decoded'
+                }
+                input .tx-receipt-search type='search' placeholder='Search events, contracts or arguments' aria-label='Search event logs' {
+                    dualbind value='search' change-event='input';
+                }
+                +for (log of logs) {
+                    +if (this.matches(log, search)) {
+                        details .tx-receipt-card open {
+                            summary {
+                                span .text-muted > '#~[log.log.logIndex]'
+                                span .tx-receipt-event-name > "~[log.abi ? log.abi.name : 'Unknown event']"
+                                if (!log.abi) { span .tx-receipt-warning > 'Not decoded'; }
+                            }
+                            .tx-receipt-emitter > UiAddressLink address='~[log.address]' chain='~[chain]';
+                            if (log.abi) {
+                                code .tx-receipt-signature > '~[this.formatSignature(log)]'
+                                ReceiptArguments args='~[log.args]' chain='~[chain]';
+                            }
+                            if (log.error) { p .tx-receipt-warning > '~[log.error]'; }
+                            details .tx-receipt-raw-details { summary > 'Raw topics & data'; pre > '~[this.rawLog(log)]'; }
+                        }
+                    }
+                }
+                +if (!busy && logs.length === 0) { p .text-muted > 'No logs emitted'; }
+            }
+        }
+    }
+}

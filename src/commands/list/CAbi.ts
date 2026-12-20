@@ -20,6 +20,26 @@ export function CAbi() {
 
         subcommands: [
             {
+                command: 'get',
+                description: [
+                    'Get contract ABI items. Known selectors are resolved from the shared ABI store before querying the explorer',
+                    'Quote --contracts as one argument: "0xAddress:0xSelector,0xSelector;0xAddress". Without selectors, returns the full ABI'
+                ],
+                params: {
+                    '--contracts': { description: 'Semicolon-separated addresses, optionally followed by : and comma-separated four-byte selectors', required: true },
+                    '-c, --chain': { description: 'Blockchain explorer network (default: eth)', default: 'eth' },
+                    '--json': { description: 'Print address-to-ABI mapping as JSON' }
+                },
+                api: { method: 'get' },
+                async process(args, params, app) {
+                    const result = await AbiService.get(params.contracts, params.chain);
+                    if (!app?.isJsonOnly() && !$console.isJsonOnly()) {
+                        $console.json(result);
+                    }
+                    return result;
+                }
+            },
+            {
                 command: 'decode-calldata',
                 description: [
                     'Decode function calldata using a supplied ABI or an ABI loaded from a blockchain explorer',

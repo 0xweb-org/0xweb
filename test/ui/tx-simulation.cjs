@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 (async () => {
-    let response = { success: true, logs: [{ event: 'Transfer', amount: '1' }] };
+    let response = { success: true, receipt: { status: 1, logs: [{ address: 'target', topics: [], data: '0x' }] } };
     let request;
     const exports = {};
     function load(name) {
@@ -35,11 +35,11 @@ const ts = require('typescript');
     assert.equal(request.url, '/hardhat/simulate');
     assert.deepEqual(JSON.parse(JSON.stringify(request.body)), { chain: 'eth', from: 'sender', to: 'target', data: '0x1234', value: '12' });
     assert.equal(component.model.status, 'Simulation succeeded');
-    assert.match(component.model.logs, /Transfer/);
+    assert.equal(component.model.receipt, response.receipt);
     response = { success: false, error: 'execution reverted', logs: [] };
     await component.simulate();
     assert.equal(component.model.error, 'execution reverted');
-    assert.equal(component.model.logs, '');
+    assert.equal(component.model.receipt, null);
     response = new Error('HTTP unavailable');
     await component.simulate();
     assert.equal(component.model.error, 'HTTP unavailable');

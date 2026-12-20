@@ -1,10 +1,11 @@
 import { HttpClient } from './HttpClient';
 import { $config } from '@dequanto/utils/$config';
+import type { TEth } from '@dequanto/models/TEth';
 
 export interface SimulationResult {
     success: boolean;
     error?: string;
-    receipt?: { status?: string | number; transactionHash?: string; logs?: unknown[] };
+    receipt?: TEth.TxReceipt;
     logs?: unknown[];
     traces?: unknown;
 }

@@ -1,3 +1,5 @@
+import alot from 'alot';
+import memd from 'memd';
 import { File } from 'atma-io';
 import { $abi } from '@dequanto/abi/$abi';
 import { $abiParser } from '@dequanto/utils/$abiParser';
@@ -9,8 +11,45 @@ import { BlockchainExplorerFactory } from '@dequanto/explorer/BlockchainExplorer
 import { TAbiItem } from '@dequanto/types/TAbi';
 import { $validate } from '@core/utils/$validate';
 import { Fragment, EventFragment } from '@dequanto/abi/fragments';
+import { $contract } from '@dequanto/utils/$contract';
+import { TEth } from '@dequanto/models/TEth';
+import { TPlatform } from '@dequanto/models/TPlatform';
+import { $path } from '@dequanto/utils/$path';
+
+export type TAbiRequest = { contract: TEth.Address; selectors: TEth.Hex[] };
 
 export class AbiService {
+
+    static async get(contracts: string, chain: TPlatform = 'eth'): Promise<Record<string, TAbiItem[]>> {
+
+        // register once
+        await Prebuilt.register();
+
+        const requests = LineParser.parse(contracts);
+        const results = await alot(requests).mapAsync(async ({ contract, selectors }) => {
+            if (selectors.length > 0) {
+                const known = selectors.map(selector => $contract.store.getAbiItem(selector));
+                if (known.every(items => items?.length > 0)) {
+                    return { contract, abis: known.flat() };
+                }
+            }
+            const explorer = await BlockchainExplorerFactory.getAsync(chain);
+            const result = await explorer.getContractAbi(contract);
+            const abis: TAbiItem[] = typeof result?.abi === 'string' ? JSON.parse(result.abi) : result?.abi;
+            $require.Array(abis, `Invalid ABI returned for ${contract}`);
+            $contract.store.register({ address: contract, abi: abis });
+            if (selectors.length === 0) {
+                return { contract, abis };
+            }
+            const selected = selectors.map(selector => {
+                const item = abis.find(item => $abiUtils.getSignature(item).toLowerCase() === selector);
+                return $require.notNull(item, `Selector ${selector} not found in ABI for ${contract}`);
+            });
+            return { contract, abis: selected };
+        }).toArrayAsync({ threads: 3 });
+        return Object.fromEntries(results.map(result => [result.contract, result.abis]));
+    }
+
     static async load(params, optional = false): Promise<TAbiItem[]> {
         if (optional && params.abi == null) {
             return [];
@@ -138,5 +177,61 @@ export class AbiService {
             });
         }
         return item;
+    }
+}
+
+
+namespace LineParser {
+    export function parse(contracts: string): TAbiRequest[] {
+        const str = $require.notEmpty(contracts?.trim(), 'Provide --contracts with semicolon-separated addresses and optional selectors');
+        return alot(str.split(';')).map(x => {
+            let parts = x.trim().split(':');
+            let contract = parts[0].trim().toLowerCase() as TEth.Address;
+            if ($is.empty(contract)) {
+                return null;
+            }
+            $require.Address(contract);
+            if (parts.length === 1) {
+                return {
+                    contract,
+                    selectors: []
+                };
+            }
+            $require.eq(parts.length, 2, `0xContract:0xSelector,0xSelector expected, multiple ":" found`);
+
+            let selectors = parts[1].split(',').map(str => {
+                let selector = $require.Hex(str.trim().toLowerCase());
+                if (selector.length !== 10 && selector.length !== 66) {
+                    throw new Error(`Invalid function or event selector: ${selector}`);
+                }
+                return selector;
+            });
+            return {
+                contract, selectors
+            };
+        })
+        .filter(x => x != null)
+        .groupBy(x => x!.contract)
+        .map(group => {
+            return {
+                contract: group.key,
+                selectors: group.values.some(request => request!.selectors.length === 0)
+                    ? []
+                    : [...new Set(group.values.flatMap(request => request!.selectors))]
+            };
+        })
+        .toArray();
+    }
+}
+
+class Prebuilt {
+    @memd.deco.memoize()
+    static async register () {
+        const path = await $path.resolve('/data/abis.json');
+        if (await File.existsAsync(path) === false) {
+            return;
+        }
+        const abisDict = await File.readAsync<Record<string, TEth.Abi.Item>>(path);
+        $contract.store.registerABIs(abisDict)
     }
 }

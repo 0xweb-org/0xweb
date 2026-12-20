@@ -1,13 +1,28 @@
 import { SimulationClient } from '../../clients/SimulationClient';
+import type { TEth } from '@dequanto/models/TEth';
 
 export class TxSimulationCtr {
     @mask.deco.attr()
-    tx: { chainId: string | number; from: string; to: string; data?: string; input?: string; value?: string | number | bigint };
+    tx: {
+        chainId: string | number;
+        from: string;
+        to: string;
+        data?: string;
+        input?: string;
+        value?: string | number | bigint
+    };
 
     @mask.deco.attr({ type: 'number', default: null })
     block?: number;
 
-    model = { busy: false, status: 'Not simulated', error: '', logs: '', success: false, completed: false };
+    model = {
+        busy: false,
+        status: 'Not simulated',
+        error: '',
+        receipt: null as TEth.TxReceipt,
+        success: false,
+        completed: false
+    };
     private client = new SimulationClient();
     private abort = new AbortController();
 
@@ -16,7 +31,7 @@ export class TxSimulationCtr {
         if (this.model.busy || this.abort.signal.aborted) {
             return;
         }
-        Object.assign(this.model, { busy: true, completed: false, success: false, error: '', logs: '', status: 'Simulating...' });
+        Object.assign(this.model, { busy: true, completed: false, success: false, error: '', receipt: null, status: 'Simulating...' });
         try {
             const result = await this.client.simulate({
                 chainId: this.tx.chainId, from: this.tx.from, to: this.tx.to,
@@ -28,8 +43,7 @@ export class TxSimulationCtr {
             this.model.success = result.success;
             this.model.status = result.success ? 'Simulation succeeded' : 'Simulation failed';
             this.model.error = result.error || (result.success ? '' : 'Transaction reverted');
-            const logs = result.logs ?? result.receipt?.logs ?? [];
-            this.model.logs = logs.length ? JSON.stringify(logs, null, 2) : '';
+            this.model.receipt = result.receipt ?? null;
             this.model.completed = true;
         } catch (error) {
             if (!this.abort.signal.aborted) {

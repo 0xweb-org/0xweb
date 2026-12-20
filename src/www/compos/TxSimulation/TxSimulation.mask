@@ -4,6 +4,7 @@ import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
 import UiSpinner from '@controls/ui/UiSpinner';
 import UiBadge from '@controls/ui/UiBadge';
+import TxReceipt from '../TxReceipt/TxReceipt';
 
 define TxSimulation extends TxSimulationCtr {
     UiPanel title='Simulation' {
@@ -15,11 +16,11 @@ define TxSimulation extends TxSimulationCtr {
             }
             +if (busy) { UiSpinner label='Simulating transaction...'; }
             +if (error) { .ui-notice.ui-notice-error role='alert' > '~[bind: error]'; }
-            +if (completed) {
-                h3 .ui-panel-title > 'Logs'
-                +if (logs) { pre .tx-simulation-logs > '~[bind: logs]'; }
-                else { p .text-muted > 'No logs emitted'; }
+
+            +if (this.tx != null && receipt != null) {
+                TxReceipt tx='~[this.tx]' receipt='~[bind: receipt]';
             }
+
         }
     }
 }
