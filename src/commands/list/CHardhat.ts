@@ -138,6 +138,44 @@ export function CHardhat() {
             ],
             subcommands: [
                 {
+                    command: 'trace-tx',
+                    description: ['Load and decode the original execution trace of a mined transaction'],
+                    example: '0xweb hardhat trace-tx <tx> --chain eth',
+                    arguments: [{ name: 'tx', description: 'Mined transaction hash', required: true }],
+                    params: {
+                        '-c, --chain': { description: 'Source chain', default: 'eth' },
+                        '--json': { description: 'Print decoded traces as JSON' }
+                    },
+                    async process([hash], params, app) {
+                        const result = await new HardhatService(app).traceTx(hash, params);
+                        if (!app.isJsonOnly()) {
+                            $console.log(result.formatted);
+                        }
+                        return result;
+                    }
+                },
+                {
+                    command: 'trace',
+                    description: ['Trace a transaction and decode calls with ABIs; use a local fork if RPC tracing is unsupported'],
+                    api: { method: 'post' },
+                    params: {
+                        '-c, --chain': { description: 'Source chain', default: 'eth' },
+                        '--from': { description: 'Sender address', type: 'address', required: true },
+                        '--to': { description: 'Target address', type: 'address', required: true },
+                        '--data': { description: 'Hex calldata (0x for empty)', type: 'hex', required: true },
+                        '--value': { description: 'Native value in wei', type: 'bigint', default: '0' },
+                        '-b, --block': { description: 'Source block to trace at', type: 'number', default: null, required: false },
+                        '--json': { description: 'Print decoded traces as JSON' }
+                    },
+                    async process(args, params, app) {
+                        const result = await new HardhatService(app).trace(params);
+                        if (!app.isJsonOnly()) {
+                            $console.log(result.formatted);
+                        }
+                        return result;
+                    }
+                },
+                {
                     command: 'simulate',
                     description: ['Simulate on the current Hardhat state (configured defaults on startup), or reset a fork with --block; return status, receipt and logs'],
                     api: { method: 'post' },

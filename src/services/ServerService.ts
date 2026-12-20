@@ -277,7 +277,7 @@ namespace ServerCommands {
 function createServerCommands() {
     const config = CConfig();
     const hardhat = CHardhat().find(command => command.command === 'hardhat');
-    hardhat.subcommands = hardhat.subcommands.filter(command => command.command === 'simulate');
+    hardhat.subcommands = hardhat.subcommands.filter(command => command.command === 'simulate' || command.command === 'trace');
 
     // Opening a desktop editor is only available through the CLI.
     delete config.params!['-e, --edit'];

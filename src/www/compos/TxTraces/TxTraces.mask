@@ -1,0 +1,165 @@
+﻿import './TxTraces.less';
+import TxTracesCtr from './TxTracesCtr.ts';
+import UiButton from '@controls/ui/UiButton';
+import UiSpinner from '@controls/ui/UiSpinner';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+
+define TxTraces extends TxTracesCtr {
+    section .tx-traces {
+        header .tx-traces-heading {
+            h2 > 'Transaction traces';
+            span .tx-traces-outcome class='~[bind: tone]' > '~[bind: status]';
+            span .tx-traces-network > '~[network]';
+            .tx-traces-participant {
+                span > 'From';
+                if (from) {
+                    UiAddressLink address='~[from]' chain='~[chain]' short;
+                } else {
+                    span > 'Unavailable';
+                }
+            }
+            .tx-traces-participant {
+                span > 'To';
+                UiAddressLink address='~[to]' chain='~[chain]' short;
+            }
+            if (!readOnly) {
+                UiButton .tx-traces-run disabled='~[bind: busy]' x-tap='trace' > '~[bind: completed ? "Run again" : "Run trace"]';
+            }
+        }
+        +if (busy) {
+            .tx-traces-message > UiSpinner label='Loading and decoding traces...';
+        }
+        +if (error) {
+            .tx-traces-message.ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+        }
+        +if (completed && !busy) {
+            .tx-traces-toolbar {
+                .tx-traces-tabs role='tablist' aria-label='Trace views' {
+                    button type='button' role='tab' aria-selected='~[bind: tab === "tree"]' x-tap="changeTab('tree')" {
+                        'Call tree';
+                        span .tx-traces-count > '~[bind: rows.length]';
+                    }
+                    button type='button' role='tab' aria-selected='~[bind: tab === "text"]' x-tap="changeTab('text')" > 'Formatted trace text';
+                    button type='button' role='tab' aria-selected='~[bind: tab === "json"]' x-tap="changeTab('json')" > 'Trace JSON';
+                }
+                +if (tab === 'tree') {
+                    .tx-traces-tools {
+                        input type='search' placeholder='Filter calls, contracts, args…' aria-label='Filter calls' value='~[bind: search]' x-signal='input: filter';
+                        button type='button' aria-pressed='~[bind: failedOnly]' x-tap='filterFailed' > 'Failed calls only';
+                        button type='button' x-tap='expandAll' > 'Expand all';
+                        button type='button' x-tap='collapseAll' > 'Collapse all';
+                    }
+                }
+            }
+            +if (tab === 'tree') {
+                .tx-traces-split {
+                    .tx-traces-tree tabindex='0' aria-label='Call tree. Use arrow keys to select and expand calls.' x-signal='keydown: onTreeKey' {
+                        .tx-traces-columns {
+                            span > 'Call';
+                            span > 'Arguments';
+                            span title='Per-call gas is not available in this trace result' > 'Gas';
+                            span > 'Status';
+                        }
+                        +for (row of rows) {
+                            .tx-traces-call
+                                class='~[bind: row.call.failed ? "is-failed" : ""] ~[bind: selected && selected.path === row.path ? "is-selected" : ""] ~[bind: row.matched ? "" : "is-ancestor"]'
+                                style='~[bind: row.visible ? "" : "display:none"]'
+                                data-path='~[row.path]' x-tap="select('~[row.path]')" {
+                                .tx-traces-call-name title='~[row.signature]' x-tap="toggle('~[row.path]')" {
+                                    span .tx-traces-guides style='width: ~[row.indent]px';
+                                    if (row.call.calls.length) {
+                                        button .tx-traces-toggle type='button' aria-label='Toggle child calls' aria-expanded='~[bind: row.expanded]' > '~[bind: row.expanded ? "▾" : "▸"]';
+                                    } else {
+                                        span .tx-traces-leaf;
+                                    }
+                                    span .tx-traces-type class='~[row.call.type]' > '~[row.call.type]';
+                                    span .tx-traces-target > '~[row.target]';
+                                    strong > '~[row.call.method || "Unknown call"]';
+                                }
+                                code .tx-traces-preview title='~[row.preview]' > '~[row.preview]';
+                                span .tx-traces-gas title='Per-call gas unavailable' > '—';
+                                span .tx-traces-state title='~[row.call.failed ? "Failed" : "Success"]' aria-label='~[row.call.failed ? "Failed" : "Success"]' > '~[row.call.failed ? "⊗" : "✓"]';
+                            }
+                        }
+                        +if (visibleCount === 0) {
+                            p .tx-traces-message > 'No matching calls';
+                        }
+                    }
+                    aside .tx-traces-inspector aria-label='Call details' {
+                        +with (selected) {
+                            if (call) {
+                                header {
+                                    span .tx-traces-type class='~[call.type]' > '~[call.type]';
+                                    strong > '~[call.method || "Unknown call"]';
+                                    span .tx-traces-outcome class='~[call.failed ? "error" : "success"]' > '~[call.failed ? "Reverted" : "Success"]';
+                                }
+                                .tx-traces-details {
+                                    if (call.failed) {
+                                        .tx-traces-revert {
+                                            strong > 'Call reverted';
+                                            pre > '~[output]';
+                                        }
+                                    }
+                                    div {
+                                        h3 > 'Target address';
+                                        if (call.to) {
+                                            UiAddressLink address='~[call.to]' chain='~[this.closest("TxTraces").model.chain]';
+                                        } else {
+                                            span > 'Contract creation';
+                                        }
+                                    }
+                                    div {
+                                        h3 > 'Signature';
+                                        pre > '~[signature]';
+                                    }
+                                    div {
+                                        h3 > 'Decoded arguments';
+                                        if (call.args != null) {
+                                            table {
+                                                thead > tr {
+                                                    th > 'Name';
+                                                    th > 'Type';
+                                                    th > 'Value';
+                                                }
+                                                tbody > for (arg of arguments) {
+                                                    tr {
+                                                        td > code > '~[arg.name]';
+                                                        td > code .tx-traces-arg-type > '~[arg.type]';
+                                                        td > code > '~[arg.value]';
+                                                    }
+                                                }
+                                            }
+                                            if (arguments.length === 0) {
+                                                p .text-muted > 'No arguments';
+                                            }
+                                        } else {
+                                            p .text-muted > 'Calldata not decoded';
+                                        }
+                                    }
+                                    if (!call.failed && call.return != null) {
+                                        div {
+                                            h3 > 'Return value';
+                                            pre > '~[output]';
+                                        }
+                                    }
+                                    details {
+                                        summary > 'Raw calldata';
+                                        pre > '~[call.input]';
+                                    }
+                                    details {
+                                        summary > 'ABI JSON';
+                                        pre > '~[abiJson]';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (tab === 'text') {
+                pre .tx-traces-output > '~[bind: formatted]';
+            } else {
+                pre .tx-traces-output > '~[bind: raw]';
+            }
+        }
+    }
+}

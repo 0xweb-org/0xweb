@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0xweb — Transaction Traces</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Grounds */
+      --bg-page: #ffffff;
+      --bg-stage: #fafafa;
+      --bg-sidebar: #fcfdfd;
+      --bg-active: #f5f5f5;
+      --bg-chip: #f6f6f6;
+      --bg-address: #f0f0f0;
+      --bg-selected: #eef5ff;
+
+      /* Hairlines */
+      --border-card: #e5e5e5;
+      --border-rule: #eeeeee;
+      --border-table: #dddddd;
+      --border-track: #e0e0e0;
+
+      /* Ink */
+      --ink-strong: #080808;
+      --ink-primary: #111111;
+      --ink-label: #222222;
+      --ink-body: #626262;
+      --ink-secondary: #777777;
+      --ink-muted: #888888;
+      --ink-faint: #999999;
+
+      /* Actions */
+      --action-dark: #161616;
+      --action-dark-hover: #2a2a2a;
+      --action-blue: #0070f3;
+      --action-blue-hover: #005cc5;
+
+      /* States */
+      --state-mainnet-bg: #e8f2ff;
+      --state-mainnet-ink: #1878c5;
+      --state-valid-bg: #e8f6ee;
+      --state-valid-ink: #1f8555;
+      --state-error-bg: #fff2f2;
+      --state-error-ink: #c34141;
+      --state-warn-bg: #fff8eb;
+      --state-warn-ink: #b26a00;
+      --accent-green: #16c77d;
+
+      /* Syntax & call-type accents */
+      --syn-type: #6f42c1;
+      --syn-num: #005cc5;
+      --syn-str: #1f8555;
+      --syn-bool: #b26a00;
+      --syn-hex: #4a5568;
+
+      /* Radii */
+      --r-panel: 14px;
+      --r-btn: 10px;
+      --r-input: 8px;
+      --r-row: 7px;
+      --r-pill: 5px;
+      --r-chip: 4px;
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-page);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--action-blue);
+      outline-offset: -2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .icon {
+      width: 15px;
+      height: 15px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .icon-sm {
+      width: 13px;
+      height: 13px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+
+    /* Topbar (matches reference) */
+    .topbar {
+      height: 56px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--bg-page);
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      text-decoration: none;
+      color: var(--ink-strong);
+      font-weight: 700;
+      font-size: 21px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand span {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-body);
+      cursor: pointer;
+      position: relative;
+      transition: color 150ms ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--ink-strong);
+    }
+
+    .nav-btn.active {
+      color: var(--ink-primary);
+    }
+
+    .nav-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -16px;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .network-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+    }
+
+    .dot-mainnet {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: inset 0 0 0 1.5px #ffffff;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .wallet-btn:hover {
+      border-color: #cccccc;
+      background: var(--bg-stage);
+    }
+
+    /* Shared Primitives */
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+      position: relative;
+      text-decoration: none;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--ink-strong);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 15px;
+      white-space: nowrap;
+    }
+
+    .pill-valid { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+    .pill-error { background: var(--state-error-bg); color: var(--state-error-ink); }
+    .pill-warn { background: var(--state-warn-bg); color: var(--state-warn-ink); }
+    .pill-mainnet { background: var(--state-mainnet-bg); color: var(--state-mainnet-ink); }
+    .pill-neutral { background: var(--bg-chip); color: var(--ink-body); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--r-row);
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 100ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--action-dark);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--action-dark-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-page);
+      border-color: var(--border-card);
+      color: var(--ink-label);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-stage);
+      border-color: #d4d4d4;
+    }
+
+    .btn-toggle.active {
+      background: var(--state-error-bg);
+      border-color: #f3c6c6;
+      color: var(--state-error-ink);
+    }
+
+    /* Address presentation: non-clickable monospace on pale grey + copy + explorer */
+    .addr-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      max-width: 100%;
+    }
+
+    .addr-box {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-address);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 16px;
+      user-select: all;
+      cursor: text;
+      word-break: break-all;
+    }
+
+    .copied-tag {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--state-valid-ink);
+      background: var(--state-valid-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 2px;
+      animation: fadeIn 120ms ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(1px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================================
+       COMPACT TRANSACTION SUMMARY STRIP
+       ===================================================================== */
+    .tx-strip {
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .tx-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .page-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .strip-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border-card);
+    }
+
+    .tx-meta-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .tx-meta-k {
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .tx-strip-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scenario-select {
+      height: 28px;
+      padding: 0 24px 0 9px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-row);
+      background: var(--bg-page);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-label);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23777777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+    }
+
+    /* =====================================================================
+       WORKSPACE HEADER & STICKY TOOLBAR
+       ===================================================================== */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .workspace-bar {
+      padding: 0 24px;
+      height: 40px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-page);
+      flex-shrink: 0;
+    }
+
+    .view-tabs {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      height: 100%;
+    }
+
+    .view-tab {
+      background: none;
+      border: none;
+      height: 100%;
+      padding: 0 2px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 140ms ease;
+    }
+
+    .view-tab:hover { color: var(--ink-strong); }
+    .view-tab.active { color: var(--ink-strong); }
+
+    .view-tab.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    .tab-badge {
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 0 5px;
+      line-height: 16px;
+      border-radius: 9px;
+      background: var(--bg-active);
+      color: var(--ink-body);
+    }
+
+    .view-tab.active .tab-badge {
+      background: var(--ink-strong);
+      color: #ffffff;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      width: 240px;
+    }
+
+    .search-box .icon-sm {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 28px;
+      padding: 0 8px 0 26px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-row);
+      background: var(--bg-page);
+      font-size: 12px;
+      color: var(--ink-primary);
+    }
+
+    .search-input::placeholder { color: var(--ink-muted); }
+    .search-input:focus { border-color: var(--action-blue); outline: none; }
+
+    /* =====================================================================
+       SPLIT PANE: COMPACT CALL TREE + RESIZABLE INSPECTOR
+       ===================================================================== */
+    .split-pane {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tree-pane {
+      flex: 1;
+      min-width: 320px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-page);
+    }
+
+    .tree-scroll {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+    }
+
+    /* Sticky Column Header */
+    .tree-col-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.5fr) minmax(160px, 1fr) 74px 44px;
+      align-items: center;
+      height: 28px;
+      padding: 0 12px 0 16px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-card);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      user-select: none;
+    }
+
+    .tree-col-header .col-gas { text-align: right; padding-right: 8px; }
+    .tree-col-header .col-status { text-align: center; }
+
+    /* Compact Trace Row (30px height, single line) */
+    .trace-row {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.5fr) minmax(160px, 1fr) 74px 44px;
+      align-items: center;
+      height: 30px;
+      padding: 0 12px 0 16px;
+      border-bottom: 1px solid #f3f3f3;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12px;
+      transition: background 80ms ease;
+    }
+
+    .trace-row:hover {
+      background: #f7f8fa;
+    }
+
+    .trace-row.selected {
+      background: var(--bg-selected);
+    }
+
+    .trace-row.failed-row {
+      background: #fff8f8;
+    }
+
+    .trace-row.failed-row:hover {
+      background: #ffefef;
+    }
+
+    .trace-row.failed-row.selected {
+      background: #fde8e8;
+    }
+
+    .trace-row.ancestor-muted {
+      opacity: 0.62;
+    }
+
+    .col-call {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Tree indentation & vertical guide lines */
+    .tree-guides {
+      display: inline-flex;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .guide-unit {
+      width: 16px;
+      height: 100%;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .guide-unit.line::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border-card);
+    }
+
+    .guide-unit.branch::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border-card);
+    }
+
+    .guide-unit.branch-last::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 0;
+      height: 15px;
+      width: 1px;
+      background: var(--border-card);
+    }
+
+    .guide-unit.branch::after,
+    .guide-unit.branch-last::after {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 15px;
+      width: 8px;
+      height: 1px;
+      background: var(--border-card);
+    }
+
+    .expand-btn {
+      width: 16px;
+      height: 16px;
+      margin-right: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      border-radius: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .expand-btn:hover {
+      background: rgba(0, 0, 0, 0.07);
+      color: var(--ink-strong);
+    }
+
+    .expand-btn svg {
+      width: 11px;
+      height: 11px;
+      transition: transform 120ms ease;
+    }
+
+    .expand-btn.open svg {
+      transform: rotate(90deg);
+    }
+
+    .expand-spacer {
+      width: 16px;
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Call Type Badges (compact, restrained) */
+    .call-type {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-right: 6px;
+      flex-shrink: 0;
+      line-height: 14px;
+    }
+
+    .ct-CALL { background: #eef2f6; color: #3b4b5e; }
+    .ct-STATICCALL { background: #f3effb; color: #6f42c1; }
+    .ct-DELEGATECALL { background: #fff4e5; color: #9a5b00; }
+    .ct-CREATE { background: #e8f6ee; color: #1f8555; }
+
+    .call-target {
+      display: flex;
+      align-items: baseline;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .call-contract {
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .call-dot {
+      color: var(--ink-faint);
+      margin: 0 2px;
+    }
+
+    .call-fn {
+      color: var(--ink-strong);
+      font-weight: 500;
+    }
+
+    .call-selector {
+      color: var(--ink-secondary);
+      background: var(--bg-active);
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+
+    .col-args {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 10px;
+    }
+
+    .col-gas {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      text-align: right;
+      padding-right: 8px;
+      white-space: nowrap;
+    }
+
+    .col-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status-icon-ok { color: var(--state-valid-ink); }
+    .status-icon-fail { color: var(--state-error-ink); }
+    .status-icon-raw { color: var(--ink-faint); }
+
+    /* Resize Handle */
+    .resizer {
+      width: 4px;
+      background: var(--border-rule);
+      cursor: col-resize;
+      flex-shrink: 0;
+      transition: background 120ms ease;
+    }
+
+    .resizer:hover,
+    .resizer.dragging {
+      background: var(--action-blue);
+    }
+
+    /* =====================================================================
+       DETAIL INSPECTOR SIDE PANEL
+       ===================================================================== */
+    .inspector-pane {
+      width: 430px;
+      min-width: 300px;
+      max-width: 680px;
+      background: var(--bg-page);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .inspector-header {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-rule);
+      background: var(--bg-stage);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .inspector-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .inspector-title-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .insp-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .insp-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sig-box {
+      padding: 7px 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      word-break: break-word;
+      line-height: 17px;
+    }
+
+    .sig-kw { color: var(--syn-type); }
+    .sig-fn { color: var(--ink-strong); font-weight: 600; }
+
+    .revert-banner {
+      padding: 8px 10px;
+      background: var(--state-error-bg);
+      border: 1px solid #f5d0d0;
+      border-radius: 6px;
+      color: var(--state-error-ink);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .revert-banner-title {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .revert-banner-reason {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      word-break: break-word;
+    }
+
+    .unknown-abi-note {
+      padding: 7px 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-card);
+      border-radius: 6px;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Decoded Arguments Table (Name | Type | Value) */
+    .args-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 11.5px;
+    }
+
+    .args-table th {
+      text-align: left;
+      padding: 5px 8px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .args-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-rule);
+      vertical-align: top;
+    }
+
+    .args-table tr:last-child td { border-bottom: none; }
+
+    .arg-name {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .arg-type {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--syn-type);
+      background: #f7f4fc;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .arg-val {
+      font-family: var(--font-mono);
+      color: var(--ink-primary);
+      word-break: break-all;
+      line-height: 16px;
+    }
+
+    .arg-val-num { color: var(--syn-num); }
+    .arg-val-sub {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+
+    /* Collapsible secondary sections (Raw calldata / ABI JSON) */
+    .collapsible {
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .collapsible-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: var(--bg-stage);
+      border: none;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-label);
+    }
+
+    .collapsible-head:hover { background: var(--bg-active); }
+
+    .collapsible-body {
+      display: none;
+      padding: 8px 10px;
+      background: var(--bg-page);
+      border-top: 1px solid var(--border-rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--syn-hex);
+      word-break: break-all;
+      max-height: 200px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    .collapsible.open .collapsible-body { display: block; }
+    .collapsible.open .coll-chev { transform: rotate(90deg); }
+
+    /* =====================================================================
+       SECONDARY VIEWS (Formatted Trace Text / Trace JSON) & STATES
+       ===================================================================== */
+    .secondary-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .secondary-panel.active { display: flex; }
+
+    .code-toolbar {
+      padding: 8px 24px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .code-body {
+      flex: 1;
+      overflow: auto;
+      padding: 16px 24px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 19px;
+      color: var(--ink-primary);
+      background: var(--bg-page);
+      white-space: pre;
+    }
+
+    /* Center States (Initial, Loading, Request Error) */
+    .state-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 40px 24px;
+      text-align: center;
+      background: var(--bg-page);
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--border-card);
+      border-top-color: var(--action-dark);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .state-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+
+    .state-desc {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      max-width: 380px;
+    }
+
+    /* Responsive: Bottom drawer on narrow screens */
+    @media (max-width: 900px) {
+      .topbar { padding: 0 14px; }
+      .tx-strip { padding: 8px 14px; }
+      .workspace-bar { padding: 0 14px; height: auto; min-height: 40px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+      .split-pane { flex-direction: column; }
+      .resizer { width: 100%; height: 4px; cursor: row-resize; }
+      .inspector-pane {
+        width: 100% !important;
+        max-width: none;
+        min-width: 0;
+        height: 44%;
+        border-top: 1px solid var(--border-card);
+      }
+      .tree-col-header,
+      .trace-row {
+        grid-template-columns: minmax(200px, 1.5fr) minmax(90px, 0.8fr) 62px 36px;
+        padding: 0 8px;
+      }
+      .search-box { width: 170px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#" class="brand" aria-label="0xweb home">0x<span>web</span></a>
+        <nav class="nav" aria-label="Primary">
+          <button type="button" class="nav-btn">Contracts</button>
+          <button type="button" class="nav-btn">Intents</button>
+          <button type="button" class="nav-btn active">DevBook</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="network-pill" title="Active network">
+          <span class="dot-mainnet"></span>
+          <span>Mainnet</span>
+        </button>
+        <button type="button" class="wallet-btn">Connect Wallet</button>
+      </div>
+    </header>
+
+    <!-- Compact Transaction Summary Strip -->
+    <section class="tx-strip" aria-label="Transaction summary">
+      <div class="tx-strip-left">
+        <h1 class="page-title">Transaction traces</h1>
+        <span id="txStatusBadge" class="pill pill-valid">Success</span>
+        <span class="pill pill-mainnet">Ethereum Mainnet</span>
+        <span class="strip-divider"></span>
+        <div class="tx-meta-inline">
+          <span class="tx-meta-k">From</span>
+          <span class="addr-group" data-addr-widget="0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9" data-short="true"></span>
+        </div>
+        <div class="tx-meta-inline">
+          <span class="tx-meta-k">To</span>
+          <span class="addr-group" data-addr-widget="0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45" data-short="true"></span>
+        </div>
+      </div>
+
+      <div class="tx-strip-right">
+        <select class="scenario-select" id="scenarioSelect" aria-label="Trace scenario">
+          <option value="success">Success (handled child revert)</option>
+          <option value="reverted">Reverted transaction</option>
+          <option value="initial">Initial state</option>
+          <option value="loading">Loading state</option>
+          <option value="error">Request failure</option>
+        </select>
+        <button type="button" class="btn btn-primary" id="runTraceBtn">Run again</button>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Tabs & Toolbar -->
+      <div class="workspace-bar">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="view-tab active" data-tab="tree" role="tab" aria-selected="true">
+            Call tree
+            <span class="tab-badge" id="callCountBadge">36</span>
+          </button>
+          <button type="button" class="view-tab" data-tab="text" role="tab" aria-selected="false">
+            Formatted trace text
+          </button>
+          <button type="button" class="view-tab" data-tab="json" role="tab" aria-selected="false">
+            Trace JSON
+          </button>
+        </div>
+
+        <div class="toolbar-controls" id="treeToolbar">
+          <div class="search-box">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="search-input" id="searchInput" placeholder="Filter calls, contracts, args..." aria-label="Filter calls">
+          </div>
+          <button type="button" class="btn btn-secondary btn-toggle" id="failedOnlyBtn">Failed calls only</button>
+          <button type="button" class="btn btn-secondary" id="expandAllBtn">Expand all</button>
+          <button type="button" class="btn btn-secondary" id="collapseAllBtn">Collapse all</button>
+        </div>
+      </div>
+
+      <!-- View 1: Call Tree Split Pane -->
+      <div class="split-pane" id="tab-tree">
+        <div class="tree-pane">
+          <div class="tree-scroll" id="treeScroll" tabindex="0" aria-label="Call tree">
+            <div class="tree-col-header">
+              <span>Call</span>
+              <span>Arguments</span>
+              <span class="col-gas">Gas</span>
+              <span class="col-status">Status</span>
+            </div>
+            <div id="treeBody"></div>
+          </div>
+        </div>
+
+        <div class="resizer" id="resizer" title="Drag to resize panel"></div>
+
+        <aside class="inspector-pane" id="inspectorPane" aria-label="Call details">
+          <div class="inspector-header" id="inspectorHeader"></div>
+          <div class="inspector-body" id="inspectorBody"></div>
+        </aside>
+      </div>
+
+      <!-- View 2: Formatted Trace Text -->
+      <div class="secondary-panel" id="tab-text">
+        <div class="code-toolbar">
+          <span class="mono" style="color:var(--ink-secondary)">Formatted execution trace</span>
+          <button type="button" class="btn btn-secondary" id="copyTextTraceBtn">Copy text</button>
+        </div>
+        <div class="code-body" id="formattedTraceBody"></div>
+      </div>
+
+      <!-- View 3: Trace JSON -->
+      <div class="secondary-panel" id="tab-json">
+        <div class="code-toolbar">
+          <span class="mono" style="color:var(--ink-secondary)">debug_traceTransaction · callTracer</span>
+          <button type="button" class="btn btn-secondary" id="copyJsonTraceBtn">Copy JSON</button>
+        </div>
+        <div class="code-body" id="jsonTraceBody"></div>
+      </div>
+
+      <!-- Special States Overlay (Initial / Loading / Request Error) -->
+      <div class="state-screen" id="stateScreen" style="display:none"></div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ICONS
+    // =========================================================================
+    const SVG_COPY = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const SVG_EXT = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+    const SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+    const SVG_OK = '<svg class="icon-sm status-icon-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    const SVG_FAIL = '<svg class="icon-sm status-icon-fail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+
+    // =========================================================================
+    // REALISTIC MOCK TRACE DATA (36 calls, multi-level nesting)
+    // Includes: token transfer, nested balanceOf STATICCALL, DELEGATECALL to
+    // implementation, one failed nested call handled by successful parent,
+    // and one unknown ABI call (selector + raw bytes, not a failure).
+    // =========================================================================
+    const SUCCESS_TRACE = {
+      id: 'c-0', type: 'CALL', contract: 'DeFiRouter', fn: 'executeRoute',
+      address: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+      sig: 'function executeRoute(address tokenIn, uint256 amountIn, address recipient, bytes[] calldata steps)',
+      argsPreview: 'USDC, 25000000000, 0x7f3B…c8E9, [4 steps]',
+      gas: '312,480', ok: true, decoded: true,
+      args: [
+        { name: 'tokenIn', type: 'address', value: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', sub: 'USDC Proxy' },
+        { name: 'amountIn', type: 'uint256', value: '25000000000', sub: '25,000.00 USDC' },
+        { name: 'recipient', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9', sub: 'Sender (EOA)' },
+        { name: 'steps', type: 'bytes[]', value: '4 encoded route operations' }
+      ],
+      returns: [{ name: 'amountOut', type: 'uint256', value: '8421045000000000000', sub: '8.421045 steakWETH' }],
+      calldata: '0x3593564c000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000000000000000000000000000000000005d21dba00',
+      abi: { type: 'function', name: 'executeRoute', stateMutability: 'nonpayable', inputs: [{ name: 'tokenIn', type: 'address' }, { name: 'amountIn', type: 'uint256' }, { name: 'recipient', type: 'address' }, { name: 'steps', type: 'bytes[]' }], outputs: [{ name: 'amountOut', type: 'uint256' }] },
+      children: [
+        {
+          id: 'c-1', type: 'STATICCALL', contract: 'USDC', fn: 'balanceOf',
+          address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          sig: 'function balanceOf(address account) view returns (uint256)',
+          argsPreview: 'account=0x7f3B…c8E9', gas: '2,614', ok: true, decoded: true,
+          args: [{ name: 'account', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }],
+          returns: [{ name: 'balance', type: 'uint256', value: '42850000000', sub: '42,850.00 USDC' }],
+          calldata: '0x70a082310000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+          children: [
+            {
+              id: 'c-2', type: 'DELEGATECALL', contract: 'FiatTokenV2_2', fn: 'balanceOf',
+              address: '0x43506849D7C04F9138D1A2050bbF3A0c054402dd',
+              sig: 'function balanceOf(address account) view returns (uint256)',
+              argsPreview: 'account=0x7f3B…c8E9', gas: '1,920', ok: true, decoded: true,
+              args: [{ name: 'account', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }],
+              returns: [{ name: 'balance', type: 'uint256', value: '42850000000', sub: '42,850.00 USDC' }],
+              calldata: '0x70a082310000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+              children: []
+            }
+          ]
+        },
+        {
+          id: 'c-3', type: 'CALL', contract: 'Permit2', fn: 'permitTransferFrom',
+          address: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+          sig: 'function permitTransferFrom(PermitTransferFrom permit, SignatureTransferDetails details, address owner, bytes signature)',
+          argsPreview: 'USDC, 25000000000, 0x7f3B…c8E9', gas: '41,820', ok: true, decoded: true,
+          args: [
+            { name: 'token', type: 'address', value: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' },
+            { name: 'requestedAmount', type: 'uint256', value: '25000000000', sub: '25,000.00 USDC' },
+            { name: 'owner', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }
+          ],
+          returns: [],
+          calldata: '0x30f28b7a000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          children: [
+            {
+              id: 'c-4', type: 'CALL', contract: 'USDC', fn: 'transferFrom',
+              address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+              sig: 'function transferFrom(address from, address to, uint256 value) returns (bool)',
+              argsPreview: '0x7f3B…c8E9, UniswapV3Pool, 25000000000', gas: '34,110', ok: true, decoded: true,
+              args: [
+                { name: 'from', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' },
+                { name: 'to', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' },
+                { name: 'value', type: 'uint256', value: '25000000000', sub: '25,000.00 USDC' }
+              ],
+              returns: [{ name: 'success', type: 'bool', value: 'true' }],
+              calldata: '0x23b872dd0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e900000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+              children: [
+                {
+                  id: 'c-5', type: 'DELEGATECALL', contract: 'FiatTokenV2_2', fn: 'transferFrom',
+                  address: '0x43506849D7C04F9138D1A2050bbF3A0c054402dd',
+                  sig: 'function transferFrom(address from, address to, uint256 value) returns (bool)',
+                  argsPreview: '0x7f3B…c8E9, 0x88e6…5640, 25000000000', gas: '31,840', ok: true, decoded: true,
+                  args: [
+                    { name: 'from', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' },
+                    { name: 'to', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' },
+                    { name: 'value', type: 'uint256', value: '25000000000', sub: '25,000.00 USDC' }
+                  ],
+                  returns: [{ name: 'success', type: 'bool', value: 'true' }],
+                  calldata: '0x23b872dd0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+                  children: []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'c-6', type: 'CALL', contract: 'QuoteOptimizer', fn: 'tryFlashLiquidity',
+          address: '0x1111111254EEB25477B68fb85Ed929f73A960582',
+          sig: 'function tryFlashLiquidity(address pool, uint256 amount) returns (bool)',
+          argsPreview: 'pool=0x4e68…71a2, amount=25000000000', gas: '14,210', ok: true, decoded: true,
+          args: [
+            { name: 'pool', type: 'address', value: '0x4e68Ccd3E89f51C3074ca5072bbAC773960dFa36' },
+            { name: 'amount', type: 'uint256', value: '25000000000' }
+          ],
+          returns: [{ name: 'usedFlash', type: 'bool', value: 'false' }],
+          calldata: '0x8e4a1f020000000000000000000000004e68ccd3e89f51c3074ca5072bbac773960dfa36',
+          children: [
+            {
+              id: 'c-7', type: 'CALL', contract: 'CurveTriCrypto', fn: 'exchange_underlying',
+              address: '0x4e68Ccd3E89f51C3074ca5072bbAC773960dFa36',
+              sig: 'function exchange_underlying(uint256 i, uint256 j, uint256 dx, uint256 min_dy)',
+              argsPreview: 'i=0, j=2, dx=25000000000, min_dy=8950000000000000000', gas: '9,480', ok: false, decoded: true,
+              revertReason: 'SlippageExceeded(uint256 expected, uint256 actual): 8950000000000000000 > 8901200000000000000',
+              handledNote: 'Revert caught by QuoteOptimizer.tryFlashLiquidity — fell back to Uniswap V3.',
+              args: [
+                { name: 'i', type: 'uint256', value: '0' },
+                { name: 'j', type: 'uint256', value: '2' },
+                { name: 'dx', type: 'uint256', value: '25000000000', sub: '25,000.00 USDC' },
+                { name: 'min_dy', type: 'uint256', value: '8950000000000000000', sub: '8.95 WETH' }
+              ],
+              returns: [],
+              calldata: '0xa6417ed60000000000000000000000000000000000000000000000000000000000000000',
+              children: [
+                {
+                  id: 'c-8', type: 'STATICCALL', contract: 'CurveOracle', fn: 'price_oracle',
+                  address: '0x99a58482BD75cbab83b27EC03CA68fF489b5788f',
+                  sig: 'function price_oracle(uint256 k) view returns (uint256)',
+                  argsPreview: 'k=0', gas: '2,110', ok: true, decoded: true,
+                  args: [{ name: 'k', type: 'uint256', value: '0' }],
+                  returns: [{ name: 'price', type: 'uint256', value: '2805120000000000000000' }],
+                  calldata: '0x86fc88d30000000000000000000000000000000000000000000000000000000000000000',
+                  children: []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'c-9', type: 'CALL', contract: 'UniswapV3Pool', fn: 'swap',
+          address: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640',
+          sig: 'function swap(address recipient, bool zeroForOne, int256 amountSpecified, uint160 sqrtPriceLimitX96, bytes data)',
+          argsPreview: 'DeFiRouter, true, 25000000000, 4295128740', gas: '108,420', ok: true, decoded: true,
+          args: [
+            { name: 'recipient', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' },
+            { name: 'zeroForOne', type: 'bool', value: 'true' },
+            { name: 'amountSpecified', type: 'int256', value: '25000000000', sub: '25,000.00 USDC' },
+            { name: 'sqrtPriceLimitX96', type: 'uint160', value: '4295128740' }
+          ],
+          returns: [
+            { name: 'amount0', type: 'int256', value: '25000000000' },
+            { name: 'amount1', type: 'int256', value: '-8912500000000000000' }
+          ],
+          calldata: '0x128acb0800000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+          children: [
+            {
+              id: 'c-10', type: 'CALL', contract: 'WETH9', fn: 'transfer',
+              address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+              sig: 'function transfer(address dst, uint256 wad) returns (bool)',
+              argsPreview: 'dst=DeFiRouter, wad=8912500000000000000', gas: '28,940', ok: true, decoded: true,
+              args: [
+                { name: 'dst', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' },
+                { name: 'wad', type: 'uint256', value: '8912500000000000000', sub: '8.9125 WETH' }
+              ],
+              returns: [{ name: 'ok', type: 'bool', value: 'true' }],
+              calldata: '0xa9059cbb00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+              children: []
+            },
+            {
+              id: 'c-11', type: 'STATICCALL', contract: 'USDC', fn: 'balanceOf',
+              address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+              sig: 'function balanceOf(address account) view returns (uint256)',
+              argsPreview: 'account=UniswapV3Pool', gas: '2,410', ok: true, decoded: true,
+              args: [{ name: 'account', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' }],
+              returns: [{ name: 'balance', type: 'uint256', value: '184921050000000' }],
+              calldata: '0x70a0823100000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+              children: [
+                {
+                  id: 'c-12', type: 'DELEGATECALL', contract: 'FiatTokenV2_2', fn: 'balanceOf',
+                  address: '0x43506849D7C04F9138D1A2050bbF3A0c054402dd',
+                  sig: 'function balanceOf(address account) view returns (uint256)',
+                  argsPreview: 'account=0x88e6…5640', gas: '1,790', ok: true, decoded: true,
+                  args: [{ name: 'account', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' }],
+                  returns: [{ name: 'balance', type: 'uint256', value: '184921050000000' }],
+                  calldata: '0x70a0823100000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+                  children: []
+                }
+              ]
+            },
+            {
+              id: 'c-13', type: 'CALL', contract: 'DeFiRouter', fn: 'uniswapV3SwapCallback',
+              address: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+              sig: 'function uniswapV3SwapCallback(int256 amount0Delta, int256 amount1Delta, bytes data)',
+              argsPreview: '25000000000, -8912500000000000000, 0x01', gas: '18,620', ok: true, decoded: true,
+              args: [
+                { name: 'amount0Delta', type: 'int256', value: '25000000000' },
+                { name: 'amount1Delta', type: 'int256', value: '-8912500000000000000' },
+                { name: 'data', type: 'bytes', value: '0x01' }
+              ],
+              returns: [],
+              calldata: '0xfa461e3300000000000000000000000000000000000000000000000000000005d21dba00',
+              children: [
+                {
+                  id: 'c-14', type: 'STATICCALL', contract: 'UniswapV3Factory', fn: 'getPool',
+                  address: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+                  sig: 'function getPool(address tokenA, address tokenB, uint24 fee) view returns (address)',
+                  argsPreview: 'USDC, WETH9, 500', gas: '2,340', ok: true, decoded: true,
+                  args: [
+                    { name: 'tokenA', type: 'address', value: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' },
+                    { name: 'tokenB', type: 'address', value: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' },
+                    { name: 'fee', type: 'uint24', value: '500' }
+                  ],
+                  returns: [{ name: 'pool', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' }],
+                  calldata: '0x1698ee82000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+                  children: []
+                }
+              ]
+            },
+            {
+              id: 'c-15', type: 'STATICCALL', contract: 'USDC', fn: 'balanceOf',
+              address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+              sig: 'function balanceOf(address account) view returns (uint256)',
+              argsPreview: 'account=UniswapV3Pool', gas: '2,280', ok: true, decoded: true,
+              args: [{ name: 'account', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' }],
+              returns: [{ name: 'balance', type: 'uint256', value: '184946050000000' }],
+              calldata: '0x70a0823100000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+              children: []
+            }
+          ]
+        },
+        {
+          id: 'c-16', type: 'CALL', contract: 'WETH9', fn: 'approve',
+          address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          sig: 'function approve(address guy, uint256 wad) returns (bool)',
+          argsPreview: 'guy=SteakhouseVault, wad=8912500000000000000', gas: '24,180', ok: true, decoded: true,
+          args: [
+            { name: 'guy', type: 'address', value: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB' },
+            { name: 'wad', type: 'uint256', value: '8912500000000000000', sub: '8.9125 WETH' }
+          ],
+          returns: [{ name: 'ok', type: 'bool', value: 'true' }],
+          calldata: '0x095ea7b3000000000000000000000000beef01735c132ada46aa9aa4c54623caa92a64cb',
+          children: []
+        },
+        {
+          id: 'c-17', type: 'CALL', contract: 'SteakhouseVault', fn: 'deposit',
+          address: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB',
+          sig: 'function deposit(uint256 assets, address receiver) returns (uint256 shares)',
+          argsPreview: 'assets=8912500000000000000, receiver=0x7f3B…c8E9', gas: '84,310', ok: true, decoded: true,
+          args: [
+            { name: 'assets', type: 'uint256', value: '8912500000000000000', sub: '8.9125 WETH' },
+            { name: 'receiver', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }
+          ],
+          returns: [{ name: 'shares', type: 'uint256', value: '8421045000000000000', sub: '8.421045 steakWETH' }],
+          calldata: '0x6e553f650000000000000000000000000000000000000000000000007bb0b29c81c28000',
+          children: [
+            {
+              id: 'c-18', type: 'STATICCALL', contract: 'SteakhouseVault', fn: 'totalAssets',
+              address: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB',
+              sig: 'function totalAssets() view returns (uint256)',
+              argsPreview: '', gas: '6,120', ok: true, decoded: true,
+              args: [],
+              returns: [{ name: 'assets', type: 'uint256', value: '14820410000000000000000' }],
+              calldata: '0x01e1d114',
+              children: [
+                {
+                  id: 'c-19', type: 'STATICCALL', contract: 'MorphoBlue', fn: 'position',
+                  address: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
+                  sig: 'function position(bytes32 id, address user) view returns (uint256 supplyShares, uint128 borrowShares, uint128 collateral)',
+                  argsPreview: 'id=0xb323…9a10, user=SteakhouseVault', gas: '3,410', ok: true, decoded: true,
+                  args: [
+                    { name: 'id', type: 'bytes32', value: '0xb323495f7e4148be5643a4ea4a8221eef163e4bccfdedc2a6f4696baacbc86cc' },
+                    { name: 'user', type: 'address', value: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB' }
+                  ],
+                  returns: [{ name: 'supplyShares', type: 'uint256', value: '14102948102948102948102948' }],
+                  calldata: '0x93c52062b323495f7e4148be5643a4ea4a8221eef163e4bccfdedc2a6f4696baacbc86cc',
+                  children: []
+                },
+                {
+                  id: 'c-20', type: 'STATICCALL', contract: 'MorphoBlue', fn: 'market',
+                  address: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
+                  sig: 'function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares)',
+                  argsPreview: 'id=0xb323…9a10', gas: '2,180', ok: true, decoded: true,
+                  args: [{ name: 'id', type: 'bytes32', value: '0xb323495f7e4148be5643a4ea4a8221eef163e4bccfdedc2a6f4696baacbc86cc' }],
+                  returns: [{ name: 'totalSupplyAssets', type: 'uint128', value: '98241000000000000000000' }],
+                  calldata: '0x5c60e39ab323495f7e4148be5643a4ea4a8221eef163e4bccfdedc2a6f4696baacbc86cc',
+                  children: []
+                }
+              ]
+            },
+            {
+              id: 'c-21', type: 'CALL', contract: 'WETH9', fn: 'transferFrom',
+              address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+              sig: 'function transferFrom(address src, address dst, uint256 wad) returns (bool)',
+              argsPreview: 'DeFiRouter, SteakhouseVault, 8912500000000000000', gas: '26,410', ok: true, decoded: true,
+              args: [
+                { name: 'src', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' },
+                { name: 'dst', type: 'address', value: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB' },
+                { name: 'wad', type: 'uint256', value: '8912500000000000000', sub: '8.9125 WETH' }
+              ],
+              returns: [{ name: 'ok', type: 'bool', value: 'true' }],
+              calldata: '0x23b872dd00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+              children: []
+            },
+            {
+              id: 'c-22', type: 'CALL', contract: 'MorphoBlue', fn: 'supply',
+              address: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
+              sig: 'function supply(MarketParams marketParams, uint256 assets, uint256 shares, address onBehalf, bytes data)',
+              argsPreview: 'assets=8912500000000000000, onBehalf=SteakhouseVault', gas: '38,920', ok: true, decoded: true,
+              args: [
+                { name: 'assets', type: 'uint256', value: '8912500000000000000', sub: '8.9125 WETH' },
+                { name: 'shares', type: 'uint256', value: '0' },
+                { name: 'onBehalf', type: 'address', value: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB' }
+              ],
+              returns: [
+                { name: 'assetsSupplied', type: 'uint256', value: '8912500000000000000' },
+                { name: 'sharesSupplied', type: 'uint256', value: '8421045000000000000' }
+              ],
+              calldata: '0xa99aad89000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+              children: [
+                {
+                  id: 'c-23', type: 'STATICCALL', contract: 'AdaptiveCurveIRM', fn: 'borrowRate',
+                  address: '0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC',
+                  sig: 'function borrowRate(MarketParams marketParams, Market market) view returns (uint256)',
+                  argsPreview: 'market=WETH/wstETH', gas: '4,890', ok: true, decoded: true,
+                  args: [{ name: 'loanToken', type: 'address', value: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }],
+                  returns: [{ name: 'rate', type: 'uint256', value: '1240981204' }],
+                  calldata: '0x8c00bf6b000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+                  children: []
+                },
+                {
+                  id: 'c-24', type: 'CALL', contract: 'WETH9', fn: 'transferFrom',
+                  address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+                  sig: 'function transferFrom(address src, address dst, uint256 wad) returns (bool)',
+                  argsPreview: 'SteakhouseVault, MorphoBlue, 8912500000000000000', gas: '21,150', ok: true, decoded: true,
+                  args: [
+                    { name: 'src', type: 'address', value: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB' },
+                    { name: 'dst', type: 'address', value: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb' },
+                    { name: 'wad', type: 'uint256', value: '8912500000000000000', sub: '8.9125 WETH' }
+                  ],
+                  returns: [{ name: 'ok', type: 'bool', value: 'true' }],
+                  calldata: '0x23b872dd000000000000000000000000beef01735c132ada46aa9aa4c54623caa92a64cb',
+                  children: []
+                }
+              ]
+            },
+            {
+              id: 'c-25', type: 'STATICCALL', contract: 'SteakhouseVault', fn: 'balanceOf',
+              address: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB',
+              sig: 'function balanceOf(address account) view returns (uint256)',
+              argsPreview: 'account=0x7f3B…c8E9', gas: '1,420', ok: true, decoded: true,
+              args: [{ name: 'account', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }],
+              returns: [{ name: 'shares', type: 'uint256', value: '8421045000000000000' }],
+              calldata: '0x70a082310000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+              children: []
+            }
+          ]
+        },
+        {
+          id: 'c-26', type: 'CALL', contract: '0x4a19…b771', fn: '0x4c209b5f',
+          address: '0x4a19dF82E0c713B4a6e59B10f2C3D81E4a90b771',
+          sig: null,
+          argsPreview: '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45…',
+          gas: '8,412', ok: true, decoded: false,
+          args: [],
+          returns: [{ name: 'rawOutput', type: 'bytes', value: '0x0000000000000000000000000000000000000000000000000000000000000001' }],
+          calldata: '0x4c209b5f00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc4500000000000000000000000000000000000000000000000000000000000186a0',
+          children: [
+            {
+              id: 'c-27', type: 'STATICCALL', contract: 'ChainlinkFeed', fn: 'latestRoundData',
+              address: '0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419',
+              sig: 'function latestRoundData() view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)',
+              argsPreview: '', gas: '3,120', ok: true, decoded: true,
+              args: [],
+              returns: [{ name: 'answer', type: 'int256', value: '280485000000', sub: '$2,804.85 / ETH' }],
+              calldata: '0xfeaf968c',
+              children: []
+            }
+          ]
+        },
+        {
+          id: 'c-28', type: 'CALL', contract: 'FeeCollector', fn: 'accrueProtocolFee',
+          address: '0x9a20B1f882c41e00d6E4a12F8b739E1c2d40A311',
+          sig: 'function accrueProtocolFee(address token, uint256 amount, string memo)',
+          argsPreview: 'WETH9, 4456250000000000, "v3-vault-zap-fee"', gas: '14,890', ok: true, decoded: true,
+          args: [
+            { name: 'token', type: 'address', value: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' },
+            { name: 'amount', type: 'uint256', value: '4456250000000000', sub: '0.004456 WETH' },
+            { name: 'memo', type: 'string', value: '"v3-vault-zap-fee"' }
+          ],
+          returns: [],
+          calldata: '0x6a761202000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+          children: [
+            {
+              id: 'c-29', type: 'STATICCALL', contract: 'FeeRegistry', fn: 'feeBps',
+              address: '0x7102E3a400c5b19fA29c0e11234a56b78c90D122',
+              sig: 'function feeBps(address router) view returns (uint16)',
+              argsPreview: 'router=DeFiRouter', gas: '1,640', ok: true, decoded: true,
+              args: [{ name: 'router', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' }],
+              returns: [{ name: 'bps', type: 'uint16', value: '5' }],
+              calldata: '0x24a9d85300000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+              children: []
+            },
+            {
+              id: 'c-30', type: 'CREATE', contract: 'FeeEscrowClone', fn: 'constructor',
+              address: '0xD4e190F2a3B81c74e62905a1b3c4d5e6f7a8b901',
+              sig: 'constructor(address beneficiary, address token)',
+              argsPreview: 'beneficiary=0x9a20…A311, token=WETH9', gas: '32,100', ok: true, decoded: true,
+              args: [
+                { name: 'beneficiary', type: 'address', value: '0x9a20B1f882c41e00d6E4a12F8b739E1c2d40A311' },
+                { name: 'token', type: 'address', value: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }
+              ],
+              returns: [{ name: 'deployed', type: 'address', value: '0xD4e190F2a3B81c74e62905a1b3c4d5e6f7a8b901' }],
+              calldata: '0x608060405234801561001057600080fd5b506040516102a43803806102a48339',
+              children: []
+            }
+          ]
+        },
+        {
+          id: 'c-31', type: 'STATICCALL', contract: 'WETH9', fn: 'balanceOf',
+          address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          sig: 'function balanceOf(address account) view returns (uint256)',
+          argsPreview: 'account=DeFiRouter', gas: '1,180', ok: true, decoded: true,
+          args: [{ name: 'account', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' }],
+          returns: [{ name: 'balance', type: 'uint256', value: '0' }],
+          calldata: '0x70a0823100000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+          children: []
+        },
+        {
+          id: 'c-32', type: 'STATICCALL', contract: 'USDC', fn: 'balanceOf',
+          address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          sig: 'function balanceOf(address account) view returns (uint256)',
+          argsPreview: 'account=DeFiRouter', gas: '2,120', ok: true, decoded: true,
+          args: [{ name: 'account', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' }],
+          returns: [{ name: 'balance', type: 'uint256', value: '0' }],
+          calldata: '0x70a0823100000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+          children: [
+            {
+              id: 'c-33', type: 'DELEGATECALL', contract: 'FiatTokenV2_2', fn: 'balanceOf',
+              address: '0x43506849D7C04F9138D1A2050bbF3A0c054402dd',
+              sig: 'function balanceOf(address account) view returns (uint256)',
+              argsPreview: 'account=0x68b3…Fc45', gas: '1,620', ok: true, decoded: true,
+              args: [{ name: 'account', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' }],
+              returns: [{ name: 'balance', type: 'uint256', value: '0' }],
+              calldata: '0x70a0823100000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+              children: []
+            }
+          ]
+        },
+        {
+          id: 'c-34', type: 'CALL', contract: 'RouteRegistry', fn: 'recordExecution',
+          address: '0x33128a8fC17869897dcE68Ed026d694621f6FDfD',
+          sig: 'function recordExecution(bytes32 routeId, uint256 gasUsed, bool success)',
+          argsPreview: 'routeId=0x7a9c…c19e, gasUsed=312480, true', gas: '6,840', ok: true, decoded: true,
+          args: [
+            { name: 'routeId', type: 'bytes32', value: '0x7a9c4e1b8f203d65a1c8e4b90d3f72a61c5e8b40a2d9f1c3e7b5a804d2f6c19e' },
+            { name: 'gasUsed', type: 'uint256', value: '312480' },
+            { name: 'success', type: 'bool', value: 'true' }
+          ],
+          returns: [],
+          calldata: '0x91e4b8c37a9c4e1b8f203d65a1c8e4b90d3f72a61c5e8b40a2d9f1c3e7b5a804d2f6c19e',
+          children: [
+            {
+              id: 'c-35', type: 'STATICCALL', contract: 'RouteRegistry', fn: 'isAuthorized',
+              address: '0x33128a8fC17869897dcE68Ed026d694621f6FDfD',
+              sig: 'function isAuthorized(address caller) view returns (bool)',
+              argsPreview: 'caller=DeFiRouter', gas: '1,090', ok: true, decoded: true,
+              args: [{ name: 'caller', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' }],
+              returns: [{ name: 'authorized', type: 'bool', value: 'true' }],
+              calldata: '0xfe9fbb8000000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+              children: []
+            }
+          ]
+        }
+      ]
+    };
+
+    const REVERTED_TRACE = {
+      id: 'r-0', type: 'CALL', contract: 'DeFiRouter', fn: 'executeRoute',
+      address: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+      sig: 'function executeRoute(address tokenIn, uint256 amountIn, address recipient, bytes[] calldata steps)',
+      argsPreview: 'USDC, 25000000000, 0x7f3B…c8E9, [2 steps]',
+      gas: '94,120', ok: false, decoded: true,
+      revertReason: 'TooLittleReceived(uint256 minOut, uint256 actualOut): 9100000000000000000 > 8912500000000000000',
+      args: [
+        { name: 'tokenIn', type: 'address', value: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' },
+        { name: 'amountIn', type: 'uint256', value: '25000000000', sub: '25,000.00 USDC' },
+        { name: 'recipient', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }
+      ],
+      returns: [],
+      calldata: '0x3593564c000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      children: [
+        {
+          id: 'r-1', type: 'STATICCALL', contract: 'USDC', fn: 'balanceOf',
+          address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          sig: 'function balanceOf(address account) view returns (uint256)',
+          argsPreview: 'account=0x7f3B…c8E9', gas: '2,614', ok: true, decoded: true,
+          args: [{ name: 'account', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }],
+          returns: [{ name: 'balance', type: 'uint256', value: '42850000000' }],
+          calldata: '0x70a082310000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+          children: []
+        },
+        {
+          id: 'r-2', type: 'CALL', contract: 'UniswapV3Pool', fn: 'swap',
+          address: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640',
+          sig: 'function swap(address recipient, bool zeroForOne, int256 amountSpecified, uint160 sqrtPriceLimitX96, bytes data)',
+          argsPreview: 'DeFiRouter, true, 25000000000, 4295128740', gas: '72,410', ok: false, decoded: true,
+          revertReason: 'TooLittleReceived(uint256 minOut, uint256 actualOut): 9100000000000000000 > 8912500000000000000',
+          args: [
+            { name: 'recipient', type: 'address', value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' },
+            { name: 'zeroForOne', type: 'bool', value: 'true' },
+            { name: 'amountSpecified', type: 'int256', value: '25000000000' }
+          ],
+          returns: [],
+          calldata: '0x128acb0800000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+          children: []
+        }
+      ]
+    };
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      scenario: 'success',
+      activeTab: 'tree',
+      search: '',
+      failedOnly: false,
+      expanded: new Set(),
+      selectedId: 'c-7',
+      visibleIds: []
+    };
+
+    function getRoot() {
+      return state.scenario === 'reverted' ? REVERTED_TRACE : SUCCESS_TRACE;
+    }
+
+    function collectAllIds(node, set = new Set()) {
+      set.add(node.id);
+      (node.children || []).forEach(c => collectAllIds(c, set));
+      return set;
+    }
+
+    function findNode(node, id) {
+      if (node.id === id) return node;
+      for (const c of (node.children || [])) {
+        const found = findNode(c, id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function initDefaultExpanded(root) {
+      // Expand all so 30+ rows are visible immediately to demonstrate density,
+      // while still allowing collapse/expand of any subtree.
+      state.expanded = collectAllIds(root);
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function shortAddr(addr) {
+      return addr.slice(0, 6) + '…' + addr.slice(-4);
+    }
+
+    function renderAddressWidget(addr, short = false) {
+      const display = short ? shortAddr(addr) : addr;
+      return `
+        <span class="addr-group">
+          <span class="addr-box" title="${escapeHtml(addr)}">${escapeHtml(display)}</span>
+          <button type="button" class="icon-btn" data-copy-addr="${escapeHtml(addr)}" title="Copy address" aria-label="Copy address">${SVG_COPY}</button>
+          <a class="icon-btn" href="https://etherscan.io/address/${escapeHtml(addr)}" target="_blank" rel="noopener noreferrer" title="View on Etherscan" aria-label="View on Etherscan">${SVG_EXT}</a>
+        </span>
+      `;
+    }
+
+    function formatSig(sig) {
+      if (!sig) return '';
+      return escapeHtml(sig)
+        .replace(/^(function|constructor)\s+/, '<span class="sig-kw">$1</span> ')
+        .replace(/^(<span class="sig-kw">(?:function|constructor)<\/span>\s+)([A-Za-z0-9_]+)/, '$1<span class="sig-fn">$2</span>')
+        .replace(/\b(view|returns|calldata|memory)\b/g, '<span class="sig-kw">$1</span>');
+    }
+
+    // =========================================================================
+    // FILTERING (preserves ancestor paths)
+    // =========================================================================
+    function nodeMatches(node) {
+      const failedPass = !state.failedOnly || !node.ok;
+      if (!failedPass) return false;
+      if (!state.search) return true;
+      const q = state.search.toLowerCase();
+      const hay = [
+        node.type, node.contract, node.fn, node.address,
+        node.argsPreview || '', node.revertReason || ''
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    }
+
+    function buildVisibleList(root) {
+      const isFiltering = Boolean(state.search || state.failedOnly);
+      const keepSet = new Set();
+      const matchSet = new Set();
+
+      function mark(node) {
+        let childKept = false;
+        for (const c of (node.children || [])) {
+          if (mark(c)) childKept = true;
+        }
+        const selfMatch = nodeMatches(node);
+        if (selfMatch) matchSet.add(node.id);
+        if (selfMatch || childKept) {
+          keepSet.add(node.id);
+          return true;
+        }
+        return false;
+      }
+
+      if (isFiltering) mark(root);
+
+      const rows = [];
+      function walk(node, depth, parentLines, isLast) {
+        if (isFiltering && !keepSet.has(node.id)) return;
+        const children = (node.children || []).filter(c => !isFiltering || keepSet.has(c.id));
+        const hasChildren = children.length > 0;
+        const isOpen = isFiltering ? true : state.expanded.has(node.id);
+
+        rows.push({
+          node, depth, parentLines, isLast, hasChildren, isOpen,
+          isAncestorOnly: isFiltering && !matchSet.has(node.id)
+        });
+
+        if (hasChildren && isOpen) {
+          const nextLines = depth === 0 ? [] : [...parentLines, !isLast];
+          children.forEach((c, idx) => walk(c, depth + 1, nextLines, idx === children.length - 1));
+        }
+      }
+
+      walk(root, 0, [], true);
+      return rows;
+    }
+
+    // =========================================================================
+    // RENDER TREE
+    // =========================================================================
+    function renderTree() {
+      const root = getRoot();
+      const rows = buildVisibleList(root);
+      state.visibleIds = rows.map(r => r.node.id);
+      document.getElementById('callCountBadge').textContent = collectAllIds(root).size;
+
+      const body = document.getElementById('treeBody');
+      if (!rows.length) {
+        body.innerHTML = `<div style="padding:32px;text-align:center;color:var(--ink-muted);font-size:12.5px;">No calls match the active filter.</div>`;
+        return;
+      }
+
+      body.innerHTML = rows.map(r => {
+        const n = r.node;
+        const isSel = n.id === state.selectedId;
+        let guides = '';
+        if (r.depth > 0) {
+          guides = '<span class="tree-guides">' +
+            r.parentLines.map(hasLine => `<span class="guide-unit ${hasLine ? 'line' : ''}"></span>`).join('') +
+            `<span class="guide-unit ${r.isLast ? 'branch-last' : 'branch'}"></span>` +
+          '</span>';
+        }
+
+        const expandHtml = r.hasChildren
+          ? `<button type="button" class="expand-btn ${r.isOpen ? 'open' : ''}" data-toggle="${n.id}" aria-label="Toggle children">${SVG_CHEV}</button>`
+          : `<span class="expand-spacer"></span>`;
+
+        const fnHtml = n.decoded
+          ? `<span class="call-contract">${escapeHtml(n.contract)}</span><span class="call-dot">.</span><span class="call-fn">${escapeHtml(n.fn)}</span>`
+          : `<span class="call-contract">${escapeHtml(n.contract)}</span><span class="call-dot">.</span><span class="call-selector">${escapeHtml(n.fn)}</span>`;
+
+        const statusHtml = n.ok ? SVG_OK : SVG_FAIL;
+
+        return `
+          <div class="trace-row ${isSel ? 'selected' : ''} ${!n.ok ? 'failed-row' : ''} ${r.isAncestorOnly ? 'ancestor-muted' : ''}" data-row-id="${n.id}">
+            <div class="col-call">
+              ${guides}
+              ${expandHtml}
+              <span class="call-type ct-${n.type}">${n.type}</span>
+              <span class="call-target" title="${escapeHtml(n.contract + '.' + n.fn)}">${fnHtml}</span>
+            </div>
+            <div class="col-args" title="${escapeHtml(n.argsPreview || '')}">${escapeHtml(n.argsPreview || '—')}</div>
+            <div class="col-gas">${escapeHtml(n.gas)}</div>
+            <div class="col-status" title="${n.ok ? 'Succeeded' : 'Reverted'}">${statusHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER INSPECTOR PANEL
+    // =========================================================================
+    function renderInspector() {
+      const root = getRoot();
+      let node = findNode(root, state.selectedId);
+      if (!node) {
+        node = root;
+        state.selectedId = root.id;
+      }
+
+      document.getElementById('inspectorHeader').innerHTML = `
+        <div class="inspector-title">
+          <span class="call-type ct-${node.type}">${node.type}</span>
+          <span class="inspector-title-name">${escapeHtml(node.contract)}.${escapeHtml(node.fn)}</span>
+        </div>
+        <span class="pill ${node.ok ? 'pill-valid' : 'pill-error'}">${node.ok ? 'Success' : 'Reverted'}</span>
+      `;
+
+      const revertHtml = !node.ok ? `
+        <div class="revert-banner">
+          <div class="revert-banner-title">${SVG_FAIL} Call reverted</div>
+          <div class="revert-banner-reason">${escapeHtml(node.revertReason || 'Execution reverted')}</div>
+          ${node.handledNote ? `<div style="color:var(--ink-secondary);font-size:11.5px;margin-top:2px;">${escapeHtml(node.handledNote)}</div>` : ''}
+        </div>
+      ` : '';
+
+      const sigHtml = node.decoded && node.sig
+        ? `<div class="insp-section"><div class="insp-label">Signature</div><div class="sig-box">${formatSig(node.sig)}</div></div>`
+        : `<div class="unknown-abi-note">ABI unavailable for selector <span class="mono">${escapeHtml(node.fn)}</span>. Call succeeded; inspect raw calldata below.</div>`;
+
+      const argsHtml = node.decoded ? `
+        <div class="insp-section">
+          <div class="insp-label"><span>Decoded arguments</span><span class="mono">${node.args.length}</span></div>
+          ${node.args.length ? `
+            <table class="args-table">
+              <thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead>
+              <tbody>
+                ${node.args.map(a => `
+                  <tr>
+                    <td class="arg-name">${escapeHtml(a.name)}</td>
+                    <td><span class="arg-type">${escapeHtml(a.type)}</span></td>
+                    <td class="arg-val ${a.type.includes('int') ? 'arg-val-num' : ''}">
+                      ${escapeHtml(a.value)}
+                      ${a.sub ? `<span class="arg-val-sub">${escapeHtml(a.sub)}</span>` : ''}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : `<div style="font-size:11.5px;color:var(--ink-muted)">No arguments</div>`}
+        </div>
+      ` : '';
+
+      const returnsHtml = node.ok && node.returns && node.returns.length ? `
+        <div class="insp-section">
+          <div class="insp-label">Return values</div>
+          <table class="args-table">
+            <thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead>
+            <tbody>
+              ${node.returns.map(r => `
+                <tr>
+                  <td class="arg-name">${escapeHtml(r.name)}</td>
+                  <td><span class="arg-type">${escapeHtml(r.type)}</span></td>
+                  <td class="arg-val ${r.type.includes('int') ? 'arg-val-num' : ''}">
+                    ${escapeHtml(r.value)}
+                    ${r.sub ? `<span class="arg-val-sub">${escapeHtml(r.sub)}</span>` : ''}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : '';
+
+      const abiText = node.abi
+        ? JSON.stringify(node.abi, null, 2)
+        : (node.decoded ? JSON.stringify({ type: 'function', name: node.fn, signature: node.sig }, null, 2) : '// ABI not available for this contract');
+
+      document.getElementById('inspectorBody').innerHTML = `
+        ${revertHtml}
+        <div class="insp-section">
+          <div class="insp-label"><span>Target address</span><span class="mono">Gas: ${escapeHtml(node.gas)}</span></div>
+          ${renderAddressWidget(node.address, false)}
+        </div>
+        ${sigHtml}
+        ${argsHtml}
+        ${returnsHtml}
+        <div class="collapsible ${!node.decoded ? 'open' : ''}">
+          <button type="button" class="collapsible-head" data-coll>
+            <span>Raw calldata</span>
+            <svg class="icon-sm coll-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <div class="collapsible-body">${escapeHtml(node.calldata || '0x')}</div>
+        </div>
+        <div class="collapsible">
+          <button type="button" class="collapsible-head" data-coll>
+            <span>ABI JSON</span>
+            <svg class="icon-sm coll-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <div class="collapsible-body">${escapeHtml(abiText)}</div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SECONDARY VIEWS: FORMATTED TEXT & TRACE JSON
+    // =========================================================================
+    function buildFormattedText(node, prefix = '', isLast = true, isRoot = true) {
+      const branch = isRoot ? '' : (isLast ? '└─ ' : '├─ ');
+      const status = node.ok ? '[OK]' : '[REVERT]';
+      const line = `${prefix}${branch}[${node.gas}] ${node.type} ${node.contract}.${node.fn}(${node.argsPreview || ''}) ${status}`;
+      const nextPrefix = isRoot ? '' : prefix + (isLast ? '   ' : '│  ');
+      const childLines = (node.children || []).map((c, i, arr) =>
+        buildFormattedText(c, nextPrefix, i === arr.length - 1, false)
+      );
+      return [line, ...childLines].join('\n');
+    }
+
+    function renderSecondaryViews() {
+      const root = getRoot();
+      document.getElementById('formattedTraceBody').textContent = buildFormattedText(root);
+      document.getElementById('jsonTraceBody').textContent = JSON.stringify(root, null, 2);
+    }
+
+    // =========================================================================
+    // SCENARIO / STATE MANAGEMENT
+    // =========================================================================
+    function applyScenario() {
+      const s = state.scenario;
+      const badge = document.getElementById('txStatusBadge');
+      const runBtn = document.getElementById('runTraceBtn');
+      const stateScreen = document.getElementById('stateScreen');
+      const split = document.getElementById('tab-tree');
+      const textPanel = document.getElementById('tab-text');
+      const jsonPanel = document.getElementById('tab-json');
+      const toolbar = document.getElementById('treeToolbar');
+
+      if (s === 'initial' || s === 'loading' || s === 'error') {
+        split.style.display = 'none';
+        textPanel.classList.remove('active');
+        jsonPanel.classList.remove('active');
+        toolbar.style.visibility = 'hidden';
+        stateScreen.style.display = 'flex';
+        runBtn.textContent = s === 'initial' ? 'Run trace' : 'Run again';
+
+        if (s === 'initial') {
+          badge.className = 'pill pill-neutral';
+          badge.textContent = 'Not traced';
+          stateScreen.innerHTML = `
+            <div class="state-title">Ready to trace transaction</div>
+            <div class="state-desc">Run a call trace to inspect nested contract calls, decoded arguments, and revert origins.</div>
+            <button type="button" class="btn btn-primary" onclick="runScenarioSuccess()">Run trace</button>
+          `;
+        } else if (s === 'loading') {
+          badge.className = 'pill pill-neutral';
+          badge.textContent = 'Tracing…';
+          stateScreen.innerHTML = `
+            <div class="spinner" aria-hidden="true"></div>
+            <div class="state-title">Loading and decoding traces…</div>
+          `;
+        } else {
+          badge.className = 'pill pill-error';
+          badge.textContent = 'Error';
+          stateScreen.innerHTML = `
+            <div class="state-title">Failed to load transaction trace</div>
+            <div class="state-desc">RPC node returned timeout for debug_traceTransaction on block #21,948,302.</div>
+            <button type="button" class="btn btn-primary" onclick="runScenarioSuccess()">Retry</button>
+          `;
+        }
+        return;
+      }
+
+      stateScreen.style.display = 'none';
+      runBtn.textContent = 'Run again';
+      toolbar.style.visibility = state.activeTab === 'tree' ? 'visible' : 'hidden';
+
+      if (s === 'reverted') {
+        badge.className = 'pill pill-error';
+        badge.textContent = 'Reverted';
+      } else {
+        badge.className = 'pill pill-valid';
+        badge.textContent = 'Success';
+      }
+
+      split.style.display = state.activeTab === 'tree' ? 'flex' : 'none';
+      textPanel.classList.toggle('active', state.activeTab === 'text');
+      jsonPanel.classList.toggle('active', state.activeTab === 'json');
+
+      renderTree();
+      renderInspector();
+      renderSecondaryViews();
+    }
+
+    function runScenarioSuccess() {
+      state.scenario = 'loading';
+      document.getElementById('scenarioSelect').value = 'loading';
+      applyScenario();
+      setTimeout(() => {
+        state.scenario = 'success';
+        document.getElementById('scenarioSelect').value = 'success';
+        initDefaultExpanded(SUCCESS_TRACE);
+        state.selectedId = 'c-7';
+        applyScenario();
+      }, 650);
+    }
+
+    // =========================================================================
+    // EVENTS & KEYBOARD NAVIGATION
+    // =========================================================================
+    document.querySelectorAll('[data-addr-widget]').forEach(el => {
+      el.outerHTML = renderAddressWidget(el.dataset.addrWidget, el.dataset.short === 'true');
+    });
+
+    document.getElementById('scenarioSelect').addEventListener('change', e => {
+      state.scenario = e.target.value;
+      if (state.scenario === 'success') {
+        initDefaultExpanded(SUCCESS_TRACE);
+        state.selectedId = 'c-7';
+      } else if (state.scenario === 'reverted') {
+        initDefaultExpanded(REVERTED_TRACE);
+        state.selectedId = 'r-2';
+      }
+      applyScenario();
+    });
+
+    document.getElementById('runTraceBtn').addEventListener('click', runScenarioSuccess);
+
+    document.querySelectorAll('.view-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.view-tab').forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        state.activeTab = tab.dataset.tab;
+        applyScenario();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value.trim();
+      renderTree();
+    });
+
+    document.getElementById('failedOnlyBtn').addEventListener('click', e => {
+      state.failedOnly = !state.failedOnly;
+      e.currentTarget.classList.toggle('active', state.failedOnly);
+      renderTree();
+    });
+
+    document.getElementById('expandAllBtn').addEventListener('click', () => {
+      state.expanded = collectAllIds(getRoot());
+      renderTree();
+    });
+
+    document.getElementById('collapseAllBtn').addEventListener('click', () => {
+      state.expanded = new Set([getRoot().id]);
+      renderTree();
+    });
+
+    document.getElementById('copyTextTraceBtn').addEventListener('click', e => {
+      navigator.clipboard?.writeText(document.getElementById('formattedTraceBody').textContent).catch(() => {});
+      const btn = e.currentTarget;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy text'; }, 1400);
+    });
+
+    document.getElementById('copyJsonTraceBtn').addEventListener('click', e => {
+      navigator.clipboard?.writeText(document.getElementById('jsonTraceBody').textContent).catch(() => {});
+      const btn = e.currentTarget;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1400);
+    });
+
+    document.addEventListener('click', e => {
+      const copyAddr = e.target.closest('[data-copy-addr]');
+      if (copyAddr) {
+        e.stopPropagation();
+        navigator.clipboard?.writeText(copyAddr.dataset.copyAddr).catch(() => {});
+        const group = copyAddr.closest('.addr-group');
+        if (group && !group.querySelector('.copied-tag')) {
+          const tag = document.createElement('span');
+          tag.className = 'copied-tag';
+          tag.textContent = 'Copied!';
+          group.appendChild(tag);
+          setTimeout(() => tag.remove(), 1400);
+        }
+        return;
+      }
+
+      const toggleBtn = e.target.closest('[data-toggle]');
+      if (toggleBtn) {
+        e.stopPropagation();
+        const id = toggleBtn.dataset.toggle;
+        if (state.expanded.has(id)) state.expanded.delete(id);
+        else state.expanded.add(id);
+        renderTree();
+        return;
+      }
+
+      const row = e.target.closest('[data-row-id]');
+      if (row) {
+        state.selectedId = row.dataset.rowId;
+        renderTree();
+        renderInspector();
+        return;
+      }
+
+      const coll = e.target.closest('[data-coll]');
+      if (coll) {
+        coll.parentElement.classList.toggle('open');
+      }
+    });
+
+    // Keyboard navigation on tree
+    document.getElementById('treeScroll').addEventListener('keydown', e => {
+      const idx = state.visibleIds.indexOf(state.selectedId);
+      if (e.key === 'ArrowDown' && idx < state.visibleIds.length - 1) {
+        e.preventDefault();
+        state.selectedId = state.visibleIds[idx + 1];
+        renderTree();
+        renderInspector();
+      } else if (e.key === 'ArrowUp' && idx > 0) {
+        e.preventDefault();
+        state.selectedId = state.visibleIds[idx - 1];
+        renderTree();
+        renderInspector();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        state.expanded.add(state.selectedId);
+        renderTree();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        state.expanded.delete(state.selectedId);
+        renderTree();
+      }
+    });
+
+    // Resizable Side Panel
+    const resizer = document.getElementById('resizer');
+    const inspector = document.getElementById('inspectorPane');
+    let isDragging = false;
+
+    resizer.addEventListener('mousedown', () => {
+      isDragging = true;
+      resizer.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      const newWidth = Math.min(680, Math.max(300, window.innerWidth - e.clientX));
+      inspector.style.width = newWidth + 'px';
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      resizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    });
+
+    // Init
+    initDefaultExpanded(SUCCESS_TRACE);
+    applyScenario();
+  </script>
+</body>
+</html>

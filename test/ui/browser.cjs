@@ -108,6 +108,12 @@ async function run(name) {
             const originalTestFetch = window.fetch.bind(window);
             window.fetch = (input, options) => {
                 const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+                if (url.pathname === '/api/config') {
+                    return Promise.resolve(new Response(JSON.stringify({
+                        web3: { eth: { chainId: 1 }, bsc: { chainId: 56 } },
+                        blockchainExplorer: { eth: { url: 'https://etherscan.io' }, bsc: { url: 'https://bscscan.com' } }
+                    }), {status:200}));
+                }
                 if (url.pathname === '/api/c/list') {
                     return Promise.resolve(new Response('[]', {status:200}));
                 }

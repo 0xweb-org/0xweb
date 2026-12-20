@@ -5,8 +5,24 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.navigate', { url: `${baseUrl}/devbook` });
     await ready();
     check(await evaluate("document.querySelector('h1')?.textContent === 'DevBook'"), 'DevBook renders');
+    check(await evaluate("!!document.querySelector('a[href=\"/devbook/ui\"]') && !!document.querySelector('a[href=\"/devbook/tx-traces\"]')"), 'subpage links');
+    await evaluate("document.querySelector('a[href=\"/devbook/tx-traces\"]').click()");
+    for (let i = 0; i < 80; i++) {
+        if (await evaluate("document.querySelectorAll('.tx-traces-call').length === 30")) {
+            break;
+        }
+        await delay(100);
+    }
+    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 30 && !document.querySelector('.tx-traces-run')"), 'mock traces render without loading');
+    check(await evaluate("document.querySelector('.tx-traces').textContent.includes('borrow') && !!document.querySelector('.tx-traces-call .DELEGATECALL')"), 'decoded nested calls');
+    await send('Page.navigate', { url: `${baseUrl}/devbook/tx-traces` });
+    await ready();
+    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 30"), 'trace subpage supports direct loading');
+    await send('Page.navigate', { url: `${baseUrl}/devbook/ui` });
+    await ready();
+    check(await evaluate("document.querySelector('h1')?.textContent === 'UI components'"), 'UI subpage renders');
     check(await evaluate("!document.querySelector('#app-loader')"), 'loader removed');
-    check(await evaluate("(() => { const links = [...document.querySelectorAll('#explorer .ui-address-link a')]; return links.length === 3 && links[0].href === 'https://etherscan.io/address/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' && links[0].previousElementSibling.previousElementSibling.textContent === '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' && links[1].previousElementSibling.previousElementSibling.textContent === '0xA0b8....eB48' && links[2].href === 'https://bscscan.com/address/0x1111111111111111111111111111111111111111' && links.every(x => x.target === '_blank' && x.rel.includes('noopener')); })()"), 'explorer defaults, short addresses, chain and new-tab links');
+    check(await evaluate("(() => { const links = [...document.querySelectorAll('#explorer .ui-address-link a')]; return links.length === 3 && links[0].href === 'https://etherscan.io/address/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' && links[0].previousElementSibling.previousElementSibling.textContent === '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' && links[1].previousElementSibling.previousElementSibling.textContent === '0\u00d7A0b8\u2022\u2022\u2022eB48' && links[2].href === 'https://bscscan.com/address/0x1111111111111111111111111111111111111111' && links.every(x => x.target === '_blank' && x.rel.includes('noopener')); })()"), 'explorer defaults, short addresses, chain and new-tab links');
 
     check(await evaluate("document.querySelector('.nav-link.active')?.textContent === 'DevBook'"), 'active navigation');
     check(await evaluate("[...document.querySelectorAll('svg path')].every(x => x.namespaceURI === 'http://www.w3.org/2000/svg')"), 'SVG namespaces');
@@ -42,6 +58,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("document.querySelector('.nav-link[href=\"/devbook\"]').click()");
     await delay(1000);
     check(await evaluate("location.pathname === '/devbook'"), 'return to DevBook');
+    await evaluate("document.querySelector('a[href=\"/devbook/ui\"]').click()");
+    await delay(1000);
     await evaluate("window.scrollTo(0,0)");
     await screenshot('desktop');
     for (const width of [390,320]) {
@@ -52,7 +70,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     }
     await evaluate("document.querySelector('.devbook-nav a[href$=\"#buttons\"]').click()");
     await delay(200);
-    check(await evaluate("location.pathname === '/devbook' && location.hash === '#buttons'"), 'section anchor preserves route');
+    check(await evaluate("location.pathname === '/devbook/ui' && location.hash === '#buttons'"), 'section anchor preserves route');
     check(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
     
 };

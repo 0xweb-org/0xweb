@@ -50,6 +50,7 @@ import { CAbi } from '@core/commands/list/CAbi';
 import { CDeployment } from '@core/commands/list/CDeployment';
 import { CAuth } from '@core/commands/list/CAuth';
 import { WebIntentHandler } from '@core/tx/WebIntentHandler';
+import { File } from 'atma-io';
 
 
 declare const global;
@@ -100,6 +101,13 @@ export class App {
         if ($cli.isLocal(cliParams)) {
             cliParams['isLocal'] = true;
         }
+
+        File.registerExtensions({
+            yml: [
+                'atma-io-middleware-yml:read',
+                'atma-io-middleware-yml:write'
+            ]
+        }, false);
 
         this.config = await Config.fetch(cliParams);
 

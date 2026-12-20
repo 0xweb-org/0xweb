@@ -1,5 +1,6 @@
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
 import TxSimulation from '../../compos/TxSimulation/TxSimulation';
+import TxTraces from '../../compos/TxTraces/TxTraces';
 import UiNumberLabel from '@controls/ui/UiNumberLabel';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 import "./IntentPage.less";
@@ -82,6 +83,7 @@ define IntentPage extends IntentPageCtr {
                     }
                 }
                 TxSimulation tx='~[bind: intent.tx]';
+                TxTraces tx='~[bind: intent.tx]';
                 }
                 aside > UiPanel title='Submission checks' {
                     .ui-stack {

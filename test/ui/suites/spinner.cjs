@@ -12,7 +12,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             return {display:style.display,width:element.offsetWidth,height:element.offsetHeight,first,second:style.transform,animations:element.getAnimations().length};
         })()`);
     };
-    await send('Page.navigate',{url:`${baseUrl}/devbook`}); await ready();
+    await send('Page.navigate',{url:`${baseUrl}/devbook/ui`}); await ready();
     const devbook=await inspect();
     check(devbook.width===14 && devbook.height===14,'DevBook spinner has square dimensions');
     check(devbook.first!==devbook.second && devbook.animations===1,'DevBook spinner rotates');

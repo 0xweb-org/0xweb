@@ -15,10 +15,79 @@ import { TxWriter } from '@dequanto/txs/TxWriter';
 import { TxLogParser } from '@dequanto/txs/receipt/TxLogParser';
 import { $promise } from '@dequanto/utils/$promise';
 import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
+import { $traces } from '@dequanto/utils/$traces';
+import type { TClientDebugTraces } from '@dequanto/clients/debug/ClientDebugMethods';
 
 export class HardhatService {
     // HardhatProvider uses shared in-process state. Keep resets, snapshots and execution together.
     private static simulationQueue: Promise<unknown> = Promise.resolve();
+
+    async traceTx(hash: string, params: { chain?: string | number } = {}): Promise<$traces.TTraceResult> {
+        $require.TxHash(hash, 'Invalid transaction hash');
+        const client = await Web3ClientFactory.getAsync(params.chain ?? this.chain?.client.network ?? 'eth');
+        return $traces.loadTransaction(client, { hash: hash as TEth.Hex, color: false, shortAddress: false });
+    }
+
+    async trace(params: {
+        from: string
+        to: string
+        data: string
+        value?: string | number | bigint
+        block?: number
+        chain?: string | number
+    }): Promise<$traces.TTraceResult> {
+        const from = $require.Address(params.from, 'Invalid sender');
+        const to = $require.Address(params.to, 'Invalid target');
+        $require.True(typeof params.data === 'string' && /^0x(?:[\da-f]{2})*$/i.test(params.data), 'Data must be a hex-encoded byte string');
+        const data = params.data as TEth.Hex;
+        const value = BigInt(params.value ?? 0);
+        $require.True(value >= 0n, 'Value must be non-negative');
+        if (params.block != null) {
+            $require.True(Number.isSafeInteger(params.block) && params.block >= 0, 'Block must be a non-negative safe integer');
+        }
+
+        const client = await Web3ClientFactory.getAsync(params.chain ?? this.chain?.client.network ?? 'eth');
+        const tx = { from, to, data, value: '0x' + value.toString(16) } as TEth.TxLike;
+        const block = params.block == null ? 'latest' : '0x' + params.block.toString(16);
+        let traces: TClientDebugTraces;
+        try {
+            if (typeof client.debug?.traceCall !== 'function') {
+                throw new Error(`NoTraceCall`)
+            }
+            traces = await client.debug.traceCall(tx, block);
+        } catch (error) {
+            if (!this.isTraceUnsupported(error) && error.message !== 'NoTraceCall') {
+                throw error;
+            }
+            const run = async () => {
+                const fork = await Web3ClientFactory.getAsync(`hh:memory:${client.network}`, {
+                    block: params.block,
+                    url: await client.getNodeURL({ ws: false })
+                });
+                // The fork's latest state is the requested source block.
+                return fork.debug.traceCall(tx, 'latest');
+            };
+            const pending = HardhatService.simulationQueue.then(run);
+            HardhatService.simulationQueue = pending.catch(() => {});
+            traces = await pending;
+        }
+        // Resolve ABIs on the source network, including for locally produced traces.
+        return $traces.load(client, { tx, traces, color: false, shortAddress: false });
+    }
+
+    private isTraceUnsupported(error: { code?: number; message?: string; cause?: any; error?: any }): boolean {
+        if (error == null) {
+            return false;
+        }
+        if (error.code === -32601 || error.code === -32004) {
+            return true;
+        }
+        const message = error.message ?? '';
+        return /(?:method|debug_traceCall|traceCall|debug namespace).*(?:not found|not supported|unsupported|not available|unavailable|not enabled|disabled|not configured|does not exist)/i.test(message)
+            || /(?:unsupported|disabled).*(?:method|debug|trac)/i.test(message)
+            || (error.cause !== error && this.isTraceUnsupported(error.cause))
+            || (error.error !== error && this.isTraceUnsupported(error.error));
+    }
 
     async simulate(params: {
         from: string
@@ -40,12 +109,11 @@ export class HardhatService {
             $require.True(Number.isSafeInteger(params.block) && params.block >= 0, 'Block must be a non-negative safe integer');
         }
 
-        const client = await Web3ClientFactory.getAsync(`hh:memory:${chain}`, {
-            block: params.block
-        });
-        const platform = client.network;
-
         const run = async () => {
+            const client = await Web3ClientFactory.getAsync(`hh:memory:${chain}`, {
+                block: params.block
+            });
+            const platform = client.network;
 
             let snapshot: number;
             try {

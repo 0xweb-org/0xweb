@@ -44,6 +44,14 @@ define App extends AppCtr {
                     import TxPage from '@www/pages/tx/TxPage';
                     TxPage;
                 }
+                View route='devbook/ui' {
+                    import DevBookUi from '@www/pages/devbook/DevBookUi';
+                    DevBookUi;
+                }
+                View route='devbook/tx-traces' {
+                    import DevBookTxTraces from '@www/pages/devbook/DevBookTxTraces';
+                    DevBookTxTraces;
+                }
                 View route='devbook' {
                     import DevBook from '@www/pages/devbook/DevBook';
                     DevBook;

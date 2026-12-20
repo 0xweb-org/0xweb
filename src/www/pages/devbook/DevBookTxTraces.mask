@@ -1,0 +1,13 @@
+import DevBookTxTracesCtr from './DevBookTxTracesCtr.ts';
+import TxTraces from '../../compos/TxTraces/TxTraces';
+
+define DevBookTxTraces extends DevBookTxTracesCtr {
+    .page {
+        header .page-heading > div {
+            a href='/devbook' x-tap="go('/devbook')" > 'Back to DevBook';
+            h1 > 'Transaction traces';
+            p > 'Recorded borrow trace: 30 calls across seven levels. No tracing requests are made.';
+        }
+        TxTraces tx='~[tx]' result='~[result]';
+    }
+}

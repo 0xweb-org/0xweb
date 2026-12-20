@@ -22,7 +22,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("window.finishContracts([])"); await delay(200);
     check(await evaluate("document.body.innerText.includes('No contracts installed yet.') && !document.querySelector('.ui-loading')?.getClientRects().length"), 'empty state after loading');
     await send('Network.setCacheDisabled',{cacheDisabled:true});
-    await send('Page.navigate', {url:`${baseUrl}/devbook`}); await delay(2000);
+    await send('Page.navigate', {url:`${baseUrl}/devbook/ui`}); await delay(2000);
     check(await evaluate("document.querySelectorAll('#spinners .ui-spinner').length === 2"), 'DevBook spinner examples');
     check(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
     

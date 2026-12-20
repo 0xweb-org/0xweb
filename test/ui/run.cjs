@@ -6,7 +6,7 @@ const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const root = path.resolve(__dirname, '../..');
-const suites = ['devbook', 'loading', 'spinner', 'form-fields', 'wallet', 'intent', 'intent-icons', 'intents-list', 'tx-receipt'];
+const suites = ['devbook', 'loading', 'spinner', 'form-fields', 'wallet', 'intent', 'intent-icons', 'intents-list', 'tx-receipt', 'tx-traces', 'tx-traces-layout'];
 const requested = process.argv.slice(2);
 const testTimeout = Number(process.env.UI_TEST_TIMEOUT_MS ?? 90_000);
 const owned = new Set();
