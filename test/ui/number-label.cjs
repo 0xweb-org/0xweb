@@ -31,7 +31,9 @@ for (const [value, type, decimals, display, title] of [
     [2.5, 'gwei', 18, 'human(2.5) gwei', '2.5'],
     [0, '$', 18, '$0', '0'],
     [-2000000000n, 'gwei', 18, 'human(-2) gwei', '-2'],
-    [null, '', 18, '', '']
+    [null, '', 18, '—', ''],
+    [undefined, 'gwei', 18, '—', ''],
+    [null, '$', 18, '—', '']
 ]) {
     assert.equal(label.format(value, type, decimals), display);
     assert.equal(label.getTitle(value, type, decimals), title);

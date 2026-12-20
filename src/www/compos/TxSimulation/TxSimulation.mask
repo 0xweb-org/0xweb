@@ -14,7 +14,7 @@ define TxSimulation extends TxSimulationCtr {
                 UiBadge tone='~[bind: success ? "success" : "info"]' > '~[bind: status]';
                 UiButton variant='secondary' disabled='~[bind: busy]' x-tap='simulate' > '~[bind: completed ? "Run again" : "Run simulation"]';
             }
-            +if (busy) { UiSpinner label='Simulating transaction...'; }
+            +if (busy) { UiSpinner label='Loading simulation data...'; }
             +if (error) { .ui-notice.ui-notice-error role='alert' > '~[bind: error]'; }
 
             +if (this.tx != null && receipt != null) {

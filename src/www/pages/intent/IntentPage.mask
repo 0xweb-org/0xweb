@@ -40,7 +40,10 @@ define IntentPage extends IntentPageCtr {
                             +if (signature) { UiBadge tone='success' > 'Decoded ABI'; }
                         }
                         div {
-                            .ui-key-value { span > 'Network (chain ID)'; code > '~[bind: chain]'; }
+                            .ui-key-value {
+                                span > 'Network';
+                                UiBadge tone='info' title='~[bind: chain]' > '~[bind: platform]';
+                            }
                             .ui-key-value { span > 'Expected sender'; +if (intent.tx.from) { UiAddressLink address='~[bind: intent.tx.from]' chain='~[bind: intent.tx.chainId]'; } else { code > 'Not specified'; } }
                             .ui-key-value { span > 'Target contract'; +if (intent.tx.to) { UiAddressLink address='~[bind: intent.tx.to]' chain='~[bind: intent.tx.chainId]'; } else { code > 'Contract creation'; } }
                             .ui-key-value { span > 'Function'; code > '~[bind: signature || "Not decoded"]'; }
@@ -122,12 +125,32 @@ define IntentPage extends IntentPageCtr {
                                 }
                                 +if (gasBusy) { UiSpinner label='Estimating gas...'; }
                                 else {
-                                    +if (gasError) { .ui-notice.ui-notice-error role='alert' > '~[bind: gasError]'; }
+                                    +if (gasError) {
+                                        .ui-notice.ui-notice-error role='alert' > '~[bind: gasError]';
+                                    }
+                                    +if (gasPriceError) {
+                                        .ui-notice.ui-notice-error role='alert' > '~[bind: gasPriceError]';
+                                    }
+                                    +if (ethPriceError) {
+                                        .ui-notice.ui-notice-error role='alert' > '~[bind: ethPriceError]';
+                                    }
                                     table .intent-gas-table.intent-check-value > tbody {
-                                        tr { th scope='row' > 'Estimated'; td { +if (gasEstimate != null) { UiNumberLabel value='~[bind: gasEstimate]'; } else { 'Unavailable'; } } }
-                                        tr { th scope='row' > 'Gas price'; td { +if (gasPrice != null) { UiNumberLabel value='~[bind: gasPrice]' type='gwei'; } else { '~[bind: gasPriceError || "Unavailable"]'; } } }
-                                        tr { th scope='row' > 'Estimated ($)'; td { +if (gasUsd != null) { UiNumberLabel value='~[bind: gasUsd]' type='$'; } else { 'Unavailable'; } } }
-                                        tr { th scope='row' > 'ETH'; td { +if (ethPrice != null) { UiNumberLabel value='~[bind: ethPrice]' type='$'; } else { '~[bind: ethPriceError || "Unavailable"]'; } } }
+                                        tr {
+                                            th scope='row' > 'Estimated';
+                                            td > UiNumberLabel value='~[bind: gasEstimate]';
+                                        }
+                                        tr {
+                                            th scope='row' > 'Gas price';
+                                            td > UiNumberLabel value='~[bind: gasPrice]' type='gwei';
+                                        }
+                                        tr {
+                                            th scope='row' > 'Estimated ($)';
+                                            td > UiNumberLabel value='~[bind: gasUsd]' type='$';
+                                        }
+                                        tr {
+                                            th scope='row' > 'ETH';
+                                            td > UiNumberLabel value='~[bind: ethPrice]' type='$';
+                                        }
                                     }
                                 }
                             }

@@ -16,6 +16,6 @@ export class SimulationClient {
     simulate(tx: { chainId: string | number; from: string; to: string; data: string; value?: string | number | bigint; block?: number }, options: { signal?: AbortSignal } = {}) {
         const { chainId, ...body } = tx;
         const chain = $config.getWeb3Options(Number(BigInt(chainId))).platform;
-        return this.http.post<SimulationResult>({ url: '/hardhat/simulate', body: { ...body, chain }, signal: options.signal });
+        return this.http.post<SimulationResult>({ url: '/hardhat/simulate', body: { ...body, chain, raw: true }, signal: options.signal });
     }
 }

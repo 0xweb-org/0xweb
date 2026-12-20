@@ -31,7 +31,7 @@ export class TxSimulationCtr {
         if (this.model.busy || this.abort.signal.aborted) {
             return;
         }
-        Object.assign(this.model, { busy: true, completed: false, success: false, error: '', receipt: null, status: 'Simulating...' });
+        Object.assign(this.model, { busy: true, completed: false, success: false, error: '', receipt: null, status: 'Loading simulation data...' });
         try {
             const result = await this.client.simulate({
                 chainId: this.tx.chainId, from: this.tx.from, to: this.tx.to,
@@ -43,6 +43,7 @@ export class TxSimulationCtr {
             this.model.success = result.success;
             this.model.status = result.success ? 'Simulation succeeded' : 'Simulation failed';
             this.model.error = result.error || (result.success ? '' : 'Transaction reverted');
+            this.model.busy = false;
             this.model.receipt = result.receipt ?? null;
             this.model.completed = true;
         } catch (error) {

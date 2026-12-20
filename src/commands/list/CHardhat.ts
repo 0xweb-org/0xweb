@@ -172,6 +172,11 @@ export function CHardhat() {
                             default: null,
                             required: false,
                         },
+                        '--raw': {
+                            description: 'Return raw logs without loading ABIs or decoding events',
+                            type: 'boolean',
+                            default: false,
+                        },
                         '--json': {
                             description: 'Print simulation result as JSON'
                         }

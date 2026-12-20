@@ -20,7 +20,7 @@ export class UiNumberLabelCtr {
 
     format(value: number | bigint, type: string, decimals: number): string {
         if (value == null) {
-            return '';
+            return '—';
         }
         const number = this.convert(value, type, decimals);
         if (type === '$') {

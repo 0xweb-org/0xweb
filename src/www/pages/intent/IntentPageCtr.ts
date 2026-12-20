@@ -9,6 +9,7 @@ import { TxWriter } from '@dequanto/txs/TxWriter';
 import type { TEth } from '@dequanto/models/TEth';
 import { GasClient } from '../../clients/GasClient';
 import { $bigint } from '@dequanto/utils/$bigint';
+import { $config } from '@dequanto/utils/$config';
 
 export class IntentPageCtr {
     model = {
@@ -17,6 +18,7 @@ export class IntentPageCtr {
         key: '',
         intent: null,
         chain: '',
+        platform: '',
         value: '',
         calldata: '',
         signature: '',
@@ -186,6 +188,14 @@ export class IntentPageCtr {
             if (!intent?.tx || intent.key !== this.model.key) throw new Error('Invalid intent response.');
             this.model.intent = intent;
             this.model.chain = intent.tx.chainId == null ? 'Not specified' : BigInt(intent.tx.chainId).toString();
+            this.model.platform = this.model.chain;
+            if (intent.tx.chainId != null) {
+                try {
+                    this.model.platform = $config.getWeb3Options(Number(BigInt(intent.tx.chainId))).platform;
+                } catch {
+                    // Keep the chain ID visible when the network is not configured.
+                }
+            }
             this.model.value = BigInt(intent.tx.value ?? 0).toString();
             this.model.calldata = intent.tx.data ?? intent.tx.input ?? '0x';
             this.model.raw = JSON.stringify(intent, null, 2);

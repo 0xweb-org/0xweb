@@ -27,6 +27,7 @@ export class HardhatService {
         value?: string | number | bigint
         block?: number
         chain?: string | number
+        raw?: boolean
     }) {
         const from = $require.Address(params.from, 'Invalid sender');
         const to = $require.Address(params.to, 'Invalid target');
@@ -69,7 +70,9 @@ export class HardhatService {
                 };
                 writer.send({ retries: 0 });
                 const receipt = await writer.onCompleted;
-                const parsed = await $promise.caught(TxLogParser.parseWithAbiLookup(receipt, { platform }));
+                const parsed = params.raw
+                    ? { result: null }
+                    : await $promise.caught(TxLogParser.parseWithAbiLookup(receipt, { platform }));
                 const success = receipt.status != null && BigInt(receipt.status) === 1n;
                 return {
                     success,
