@@ -55,6 +55,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("document.querySelector('.tx-traces').textContent.includes('1000000')"), 'decoded arguments shown');
     check(await evaluate("document.querySelectorAll('.tx-traces-call')[1].querySelector('[aria-label=Failed]') !== null"), 'failed child remains visible');
     check(await evaluate("document.querySelector('.tx-traces-call').getBoundingClientRect().height === 30"), 'compact 30px rows');
+    check(await evaluate("document.querySelector('.tx-traces-gas').textContent === '—'"), 'missing gas remains unavailable');
     await evaluate("document.querySelectorAll('.tx-traces-call')[1].click()");
     check(await evaluate("document.querySelector('.tx-traces-inspector').textContent.includes('Call reverted') && document.querySelector('.tx-traces-inspector').textContent.includes('0xdead')"), 'selected call updates inspector');
     await evaluate("document.querySelector('.tx-traces-toggle').click()");

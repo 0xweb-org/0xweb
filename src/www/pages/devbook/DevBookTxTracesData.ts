@@ -4,6 +4,7 @@ export namespace DevBookTxTracesData {
     export const result: $traces.TTraceResult = {
         "call": {
             "type": "CALL",
+            "gasUsed": "269031",
             "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
             "method": "borrow",
             "args": {
@@ -51,6 +52,7 @@ export namespace DevBookTxTracesData {
             "calls": [
                 {
                     "type": "DELEGATECALL",
+                    "gasUsed": "241729",
                     "to": "0x4295fe69b3e978eb511e4558b4407ad871612fcb",
                     "method": "borrow",
                     "args": {
@@ -98,6 +100,7 @@ export namespace DevBookTxTracesData {
                     "calls": [
                         {
                             "type": "STATICCALL",
+                            "gasUsed": "2402",
                             "to": "0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
                             "method": "getPriceOracle",
                             "args": {},
@@ -121,6 +124,7 @@ export namespace DevBookTxTracesData {
                         },
                         {
                             "type": "DELEGATECALL",
+                            "gasUsed": "229115",
                             "to": "0x52da0ce88202d1542543598d1e1e27f0d344726a",
                             "method": "0x1e6473f9",
                             "args": null,
@@ -130,6 +134,7 @@ export namespace DevBookTxTracesData {
                             "calls": [
                                 {
                                     "type": "STATICCALL",
+                                    "gasUsed": "7422",
                                     "to": "0x72e95b8931767c79ba4eee721354d6e99a61d004",
                                     "method": "scaledTotalSupply",
                                     "args": {},
@@ -151,6 +156,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "DELEGATECALL",
+                                            "gasUsed": "2373",
                                             "to": "0xb27c52c7f84819e3157993489741cb60786ae330",
                                             "method": "scaledTotalSupply",
                                             "args": {},
@@ -177,6 +183,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "STATICCALL",
+                                    "gasUsed": "11416",
                                     "to": "0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c",
                                     "method": "totalSupply",
                                     "args": {},
@@ -198,6 +205,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "DELEGATECALL",
+                                            "gasUsed": "6399",
                                             "to": "0xadc45df3cf1584624c97338bef33363bf5b97ada",
                                             "method": "totalSupply",
                                             "args": {},
@@ -219,6 +227,7 @@ export namespace DevBookTxTracesData {
                                             "calls": [
                                                 {
                                                     "type": "STATICCALL",
+                                                    "gasUsed": "1418",
                                                     "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
                                                     "method": "getReserveNormalizedIncome",
                                                     "args": {
@@ -248,6 +257,7 @@ export namespace DevBookTxTracesData {
                                                     "calls": [
                                                         {
                                                             "type": "DELEGATECALL",
+                                                            "gasUsed": "866",
                                                             "to": "0x4295fe69b3e978eb511e4558b4407ad871612fcb",
                                                             "method": "getReserveNormalizedIncome",
                                                             "args": {
@@ -288,6 +298,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "CALL",
+                                    "gasUsed": "26787",
                                     "to": "0x72e95b8931767c79ba4eee721354d6e99a61d004",
                                     "method": "mint",
                                     "args": {
@@ -341,6 +352,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "DELEGATECALL",
+                                            "gasUsed": "26214",
                                             "to": "0xb27c52c7f84819e3157993489741cb60786ae330",
                                             "method": "mint",
                                             "args": {
@@ -394,6 +406,7 @@ export namespace DevBookTxTracesData {
                                             "calls": [
                                                 {
                                                     "type": "CALL",
+                                                    "gasUsed": "7701",
                                                     "to": "0x8164cc65827dcfe994ab23944cbc90e0aa80bfcb",
                                                     "method": "handleAction",
                                                     "args": {
@@ -429,6 +442,7 @@ export namespace DevBookTxTracesData {
                                                     "calls": [
                                                         {
                                                             "type": "DELEGATECALL",
+                                                            "gasUsed": "2675",
                                                             "to": "0xe7b67f44ea304dd7f6d215b13686637ff64cd2b2",
                                                             "method": "handleAction",
                                                             "args": {
@@ -475,6 +489,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "STATICCALL",
+                                    "gasUsed": "5705",
                                     "to": "0x9ec6f08190dea04a54f8afc53db96134e5e3fdfb",
                                     "method": "calculateInterestRates",
                                     "args": {
@@ -565,6 +580,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "CALL",
+                                    "gasUsed": "44622",
                                     "to": "0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c",
                                     "method": "transferUnderlyingTo",
                                     "args": {
@@ -594,6 +610,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "DELEGATECALL",
+                                            "gasUsed": "44102",
                                             "to": "0xadc45df3cf1584624c97338bef33363bf5b97ada",
                                             "method": "transferUnderlyingTo",
                                             "args": {
@@ -623,6 +640,7 @@ export namespace DevBookTxTracesData {
                                             "calls": [
                                                 {
                                                     "type": "CALL",
+                                                    "gasUsed": "40652",
                                                     "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
                                                     "method": "transfer",
                                                     "args": {
@@ -658,6 +676,7 @@ export namespace DevBookTxTracesData {
                                                     "calls": [
                                                         {
                                                             "type": "DELEGATECALL",
+                                                            "gasUsed": "33363",
                                                             "to": "0x43506849d7c04f9138d1a2050bbf3a0c054402dd",
                                                             "method": "transfer",
                                                             "args": {
@@ -704,6 +723,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "STATICCALL",
+                                    "gasUsed": "20919",
                                     "to": "0x54586be62e3c3580375ae3723c145253060ca0c2",
                                     "method": "getAssetPrice",
                                     "args": {
@@ -733,6 +753,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "STATICCALL",
+                                            "gasUsed": "15397",
                                             "to": "0x5424384b256154046e9667ddfaaa5e550145215e",
                                             "method": "latestAnswer",
                                             "args": {},
@@ -754,6 +775,7 @@ export namespace DevBookTxTracesData {
                                             "calls": [
                                                 {
                                                     "type": "STATICCALL",
+                                                    "gasUsed": "7901",
                                                     "to": "0x7c7fdfca295a787ded12bb5c1a49a8d2cc20e3f8",
                                                     "method": "latestAnswer",
                                                     "args": {},
@@ -783,6 +805,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "STATICCALL",
+                                    "gasUsed": "5185",
                                     "to": "0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8",
                                     "method": "scaledBalanceOf",
                                     "args": {
@@ -812,6 +835,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "DELEGATECALL",
+                                            "gasUsed": "2665",
                                             "to": "0xadc45df3cf1584624c97338bef33363bf5b97ada",
                                             "method": "scaledBalanceOf",
                                             "args": {
@@ -846,6 +870,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "STATICCALL",
+                                    "gasUsed": "26117",
                                     "to": "0x54586be62e3c3580375ae3723c145253060ca0c2",
                                     "method": "getAssetPrice",
                                     "args": {
@@ -875,6 +900,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "STATICCALL",
+                                            "gasUsed": "20595",
                                             "to": "0x3f73f03aa83b2a48ed27e964ed0fdb590332095b",
                                             "method": "latestAnswer",
                                             "args": {},
@@ -896,6 +922,7 @@ export namespace DevBookTxTracesData {
                                             "calls": [
                                                 {
                                                     "type": "STATICCALL",
+                                                    "gasUsed": "15397",
                                                     "to": "0xea674bbc33ae708bc9eb4ba348b04e4eb55b496b",
                                                     "method": "latestAnswer",
                                                     "args": {},
@@ -917,6 +944,7 @@ export namespace DevBookTxTracesData {
                                                     "calls": [
                                                         {
                                                             "type": "STATICCALL",
+                                                            "gasUsed": "7901",
                                                             "to": "0xcc31418a98f7afc4a9e2f8ea8fa6cbd4dbb4c9f7",
                                                             "method": "latestAnswer",
                                                             "args": {},
@@ -949,6 +977,7 @@ export namespace DevBookTxTracesData {
                                 },
                                 {
                                     "type": "STATICCALL",
+                                    "gasUsed": "1185",
                                     "to": "0x72e95b8931767c79ba4eee721354d6e99a61d004",
                                     "method": "scaledBalanceOf",
                                     "args": {
@@ -978,6 +1007,7 @@ export namespace DevBookTxTracesData {
                                     "calls": [
                                         {
                                             "type": "DELEGATECALL",
+                                            "gasUsed": "665",
                                             "to": "0xb27c52c7f84819e3157993489741cb60786ae330",
                                             "method": "scaledBalanceOf",
                                             "args": {

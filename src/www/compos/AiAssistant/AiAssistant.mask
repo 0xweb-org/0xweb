@@ -1,0 +1,66 @@
+import './AiAssistant.less';
+import AiAssistantCtr from './AiAssistantCtr.ts';
+import UiButton from '@controls/ui/UiButton';
+import UiIcon from '@controls/ui/UiIcon';
+
+define AiAssistant extends AiAssistantCtr {
+    aside .ai-assistant [hidden]='~[bind: !visible]' aria-label='AI assistant' {
+        header .ai-assistant-header {
+            h2 {
+                span .ai-assistant-title-icon > UiIcon name='ai';
+                span > 'AI Assistant';
+            }
+            .ai-assistant-header-actions {
+                button .ai-assistant-new type='button' title='New chat' aria-label='New chat' x-tap='newChat' > '+';
+                button .ai-assistant-close type='button' title='Close assistant' aria-label='Close AI assistant' x-tap='close' > '×';
+            }
+        }
+        .ai-assistant-context {
+            small title='~[bind: title]' > '~[bind: title]';
+            span .ai-assistant-status class='~[bind: tone]' role='status' title='~[bind: status]' {
+                span .ai-assistant-status-dot aria-hidden='true';
+                span > '~[bind: badge]';
+            }
+        }
+        +if (error) {
+            p .ai-assistant-error role='alert' > '~[bind: error]';
+        }
+        +if (!available && !busy && !ready) {
+            p .ai-assistant-availability > '~[bind: status]';
+        }
+        .ai-assistant-messages role='log' aria-label='Conversation' {
+            .ai-assistant-welcome style='~[bind: messages.length > 0 ? "display: none" : ""]' {
+                h3 > 'Explore this context';
+                p .ai-assistant-note > 'Runs locally in Chrome. Answers may be inaccurate.';
+                +if (!ready && available) {
+                    UiButton .ai-assistant-start busy='~[bind: busy]' x-tap='start' > 'Start local AI';
+                }
+                .ai-assistant-suggestions {
+                    +for (question of suggestedQuestions) {
+                        button type='button' x-tap='suggest' > '~[question]';
+                    }
+                }
+            }
+            +for (message of messages) {
+                article class='~[message.role]' {
+                    strong > '~[message.role]';
+                    p > '~[bind: message.text]';
+                }
+            }
+        }
+        .ai-assistant-compose {
+            .ai-assistant-input {
+                textarea rows='2' aria-label='Ask about the context' placeholder='Ask about this context...'
+                    [disabled]='~[bind: !ready]' x-signal='input: input; keydown: keydown' {
+                    dualbind value='prompt';
+                }
+                +if (busy && ready) {
+                    UiButton .ai-assistant-stop variant='secondary' x-tap='stop' > 'Stop';
+                } else {
+                    UiButton .ai-assistant-send disabled='~[bind: !ready || !prompt]' x-tap='send' > 'Send';
+                }
+            }
+            small > 'Enter to send · Shift+Enter for a new line';
+        }
+    }
+}

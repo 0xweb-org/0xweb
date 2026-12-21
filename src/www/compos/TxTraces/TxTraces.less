@@ -1,4 +1,4 @@
-﻿.tx-traces {
+.tx-traces {
     container-type: inline-size;
     min-width: 0;
     border: 1px solid var(--border-card, #e5e5e5);
@@ -19,6 +19,7 @@
     .tx-traces-run { margin-left: auto; min-height: 30px; padding: 5px 12px; }
 }
 .tx-traces-participant { display: flex; gap: 6px; align-items: center; color: var(--ink-muted); }
+.tx-traces-ask-ai .ui-icon { color: var(--action-blue, #0070f3); width: 16px; height: 16px; }
 .tx-traces-outcome, .tx-traces-network { padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
 .tx-traces-outcome.success { color: #1f8555; background: #e8f6ee; }
 .tx-traces-outcome.error { color: #c34141; background: #fff2f2; }
@@ -36,7 +37,7 @@
 }
 .tx-traces-split { display: flex; height: 550px; max-height: 75vh; min-height: 280px; }
 .tx-traces-tree { width: 60%; min-width: 30%; max-width: 80%; flex-shrink: 0; resize: horizontal; overflow: auto; border-right: 3px solid var(--border-rule); }
-.tx-traces-columns, .tx-traces-call { display: grid; grid-template-columns: minmax(270px, 1.6fr) minmax(130px, 1fr) 44px 40px; min-width: 500px; align-items: center; padding: 0 10px; }
+.tx-traces-columns, .tx-traces-call { display: grid; grid-template-columns: minmax(270px, 1.6fr) minmax(130px, 1fr) 74px 40px; min-width: 500px; align-items: center; padding: 0 10px; }
 .tx-traces-columns { position: sticky; top: 0; z-index: 1; height: 28px; background: var(--bg-stage); border-bottom: 1px solid var(--border-card); color: var(--ink-muted); text-transform: uppercase; font-size: 10px; }
 .tx-traces-call { height: 30px; border-bottom: 1px solid #f3f3f3; cursor: pointer;
     &:hover { background: #f7f8fa; }
@@ -58,7 +59,7 @@
     &.CREATE, &.CREATE2 { background: #e8f6ee; color: #1f8555; }
 }
 .tx-traces-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: 10px; padding: 0 6px; }
-.tx-traces-gas { text-align: right; color: var(--ink-muted); }
+.tx-traces-gas { font-variant-numeric: tabular-nums; padding-right: 6px; text-align: right; color: var(--ink-muted); }
 .tx-traces-state { text-align: center; color: #1f8555; font-size: 15px; }
 .is-failed .tx-traces-state { color: #c34141; }
 .tx-traces-inspector { flex: 1; min-width: 0; overflow: auto;

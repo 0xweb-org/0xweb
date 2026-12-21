@@ -1,5 +1,6 @@
 import AppCtr from './AppCtr.ts';
 import ConnectButton from '@controls/ConnectButton/ConnectButton';
+import AiAssistant from '@www/compos/AiAssistant/AiAssistant';
 
 
 define App extends AppCtr {
@@ -27,6 +28,7 @@ define App extends AppCtr {
             }
         }
         main #main-content .app-main tabindex='-1' {
+            AiAssistant;
             ViewManager {
                 View route='contracts' default='/contracts' navigateDefault {
                     import ContractsPage from '@www/pages/contracts/ContractsPage';

@@ -1,8 +1,11 @@
 import { TracesClient } from '../../clients/TracesClient';
 import { Fragment } from '@dequanto/abi/fragments';
 import type { $traces } from '@dequanto/utils/$traces';
+import type { AiAssistantCtr } from '../AiAssistant/AiAssistantCtr';
 
 interface TraceRow {
+    gas: string;
+    gasRaw: string;
     call: $traces.TCall;
     path: string;
     indent: number;
@@ -44,6 +47,26 @@ export class TxTracesCtr {
     };
     private client = new TracesClient();
     private abort = new AbortController();
+    private currentCall: $traces.TCall;
+
+    @mask.deco.slotPrivate()
+    askAi() {
+        if (!this.model.completed || this.model.busy) {
+            return;
+        }
+        const app = mask.Compo.closest(this, 'App');
+        const assistant = mask.Compo.find(app, 'AiAssistant') as unknown as AiAssistantCtr;
+        void assistant.open({
+            type: 'transaction',
+            id: `${this.model.chain}:${this.currentCall.to}`,
+            data: this.currentCall,
+            suggestedQuestions: [
+                'Which function consumed the most gas?',
+                'Explain what this transaction does.',
+                'Which calls failed, and why?'
+            ]
+        });
+    }
 
     onRenderStart() {
         this.model.readOnly = this.result != null;
@@ -91,6 +114,7 @@ export class TxTracesCtr {
     }
 
     private showResult(result: $traces.TTraceResult) {
+        this.currentCall = result.call;
         const rows: TraceRow[] = [];
         this.collectCalls(result.call, rows);
         Object.assign(this.model, {
@@ -203,6 +227,8 @@ export class TxTracesCtr {
             value: typeof value === 'string' ? value : this.json(value)
         }));
         rows.push({
+            gas: call.gasUsed == null ? '—' : BigInt(call.gasUsed).toLocaleString('en-US'),
+            gasRaw: call.gasUsed == null ? 'Gas used unavailable' : BigInt(call.gasUsed).toString(),
             call, path, depth, parent, indent: depth * 16, expanded: depth === 0, visible: true, matched: true,
             target: call.to ? `${call.to.slice(0, 6)}…${call.to.slice(-4)}` : 'Contract creation',
             preview: args.map(arg => `${arg.name}=${arg.value}`).join(', ') || '—',

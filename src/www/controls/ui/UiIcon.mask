@@ -1,6 +1,12 @@
 define UiIcon as span {
 
     switch (this.attr.name) {
+        case ('ai') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='m10 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2z M18 3v6 M15 6h6';
+            }
+        }
         case ('wallet') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
                 stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {

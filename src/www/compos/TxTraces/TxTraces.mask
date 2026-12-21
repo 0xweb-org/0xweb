@@ -1,6 +1,7 @@
 ﻿import './TxTraces.less';
 import TxTracesCtr from './TxTracesCtr.ts';
 import UiButton from '@controls/ui/UiButton';
+import UiIcon from '@controls/ui/UiIcon';
 import UiSpinner from '@controls/ui/UiSpinner';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 
@@ -24,6 +25,12 @@ define TxTraces extends TxTracesCtr {
             }
             if (!readOnly) {
                 UiButton .tx-traces-run disabled='~[bind: busy]' x-tap='trace' > '~[bind: completed ? "Run again" : "Run trace"]';
+            }
+            +if (completed && !busy) {
+                UiButton .tx-traces-ask-ai variant='secondary' x-tap='askAi' {
+                    UiIcon name='ai';
+                    span > 'Ask AI';
+                }
             }
         }
         +if (busy) {
@@ -57,7 +64,7 @@ define TxTraces extends TxTracesCtr {
                         .tx-traces-columns {
                             span > 'Call';
                             span > 'Arguments';
-                            span title='Per-call gas is not available in this trace result' > 'Gas';
+                            span > 'Gas';
                             span > 'Status';
                         }
                         +for (row of rows) {
@@ -77,7 +84,7 @@ define TxTraces extends TxTracesCtr {
                                     strong > '~[row.call.method || "Unknown call"]';
                                 }
                                 code .tx-traces-preview title='~[row.preview]' > '~[row.preview]';
-                                span .tx-traces-gas title='Per-call gas unavailable' > '—';
+                                span .tx-traces-gas title='~[row.gasRaw]' > '~[row.gas]';
                                 span .tx-traces-state title='~[row.call.failed ? "Failed" : "Success"]' aria-label='~[row.call.failed ? "Failed" : "Success"]' > '~[row.call.failed ? "⊗" : "✓"]';
                             }
                         }
@@ -94,6 +101,10 @@ define TxTraces extends TxTracesCtr {
                                     span .tx-traces-outcome class='~[call.failed ? "error" : "success"]' > '~[call.failed ? "Reverted" : "Success"]';
                                 }
                                 .tx-traces-details {
+                                    div {
+                                        h3 > 'Gas used';
+                                        code .tx-traces-detail-gas title='~[gasRaw]' > '~[gas]';
+                                    }
                                     if (call.failed) {
                                         .tx-traces-revert {
                                             strong > 'Call reverted';
