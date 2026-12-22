@@ -6,7 +6,7 @@ define DevBookTxTraces extends DevBookTxTracesCtr {
         header .page-heading > div {
             a href='/devbook' x-tap="go('/devbook')" > 'Back to DevBook';
             h1 > 'Transaction traces';
-            p > 'Recorded borrow trace: 30 calls across seven levels. No tracing requests are made.';
+            p > 'Recorded borrow trace: 30 calls and 5 events across eight levels. No tracing requests are made.';
         }
         TxTraces tx='~[tx]' result='~[result]';
     }

@@ -1,0 +1,46 @@
+{
+  "type": "EVENT",
+  "to": "0x72e95b8931767c79ba4eee721354d6e99a61d004",
+  "method": "Transfer",
+  "args": {
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x41794B20F4805dD2cEBbC8689705208D3BEb5768",
+    "value": "422494226"
+  },
+  "abi": {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "from",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "to",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "value",
+        "type": "uint256"
+      }
+    ],
+    "name": "Transfer",
+    "type": "event"
+  },
+  "topics": [
+    "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768"
+  ],
+  "data": "0x00000000000000000000000000000000000000000000000000000000192ec012",
+  "input": "0x00000000000000000000000000000000000000000000000000000000192ec012",
+  "gasUsed": null,
+  "return": null,
+  "failed": false,
+  "calls": []
+}

@@ -12,6 +12,7 @@ bin/
 contracts/oz/
 test/bin/
 de_**.bat
+/local/
 
 # in progress
 src/www/v0

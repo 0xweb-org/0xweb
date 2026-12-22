@@ -4,6 +4,10 @@ import type { $traces } from '@dequanto/utils/$traces';
 import type { AiAssistantCtr } from '../AiAssistant/AiAssistantCtr';
 
 interface TraceRow {
+    isEvent: boolean;
+    name: string;
+    status: string;
+    topics: string;
     gas: string;
     gasRaw: string;
     call: $traces.TCall;
@@ -110,7 +114,7 @@ export class TxTracesCtr {
     }
 
     signature(call: $traces.TCall) {
-        return call.abi ? Fragment.from(call.abi).format('full') : call.method || 'Unknown call';
+        return call.abi ? Fragment.from(call.abi).format('full') : call.method || (call.type === 'EVENT' ? 'Unknown event' : 'Unknown call');
     }
 
     private showResult(result: $traces.TTraceResult) {
@@ -155,7 +159,7 @@ export class TxTracesCtr {
 
     @mask.deco.slotPrivate()
     filter(event: Event) {
-        this.model.search = (event.target as HTMLInputElement).value;
+        //this.model.search = (event.target as HTMLInputElement).value;
         this.refreshRows();
     }
 
@@ -221,12 +225,16 @@ export class TxTracesCtr {
     }
 
     private collectCalls(call: $traces.TCall, rows: TraceRow[], path = '1', depth = 0, parent = '') {
+        const isEvent = call.type === 'EVENT';
         const inputs = call.abi && 'inputs' in call.abi ? call.abi.inputs : [];
         const args = Object.entries(call.args ?? {}).map(([name, value], index) => ({
             name, type: inputs.find(input => input.name === name)?.type ?? inputs[index]?.type ?? 'unknown',
             value: typeof value === 'string' ? value : this.json(value)
         }));
         rows.push({
+            isEvent, name: call.method || (isEvent ? 'Unknown event' : 'Unknown call'),
+            status: isEvent ? 'Emitted in trace' : call.failed ? 'Reverted' : 'Success',
+            topics: this.json(call.topics ?? []),
             gas: call.gasUsed == null ? '—' : BigInt(call.gasUsed).toLocaleString('en-US'),
             gasRaw: call.gasUsed == null ? 'Gas used unavailable' : BigInt(call.gasUsed).toString(),
             call, path, depth, parent, indent: depth * 16, expanded: depth === 0, visible: true, matched: true,

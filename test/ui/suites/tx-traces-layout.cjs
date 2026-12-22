@@ -2,13 +2,13 @@ module.exports = async ({ send, evaluate, check, ready, delay, baseUrl, screensh
     await send('Emulation.setDeviceMetricsOverride', {width:1600,height:1000,deviceScaleFactor:1,mobile:false});
     await send('Page.navigate', {url:`${baseUrl}/devbook/tx-traces`});
     await ready();
-    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 30"), 'recorded trace renders');
+    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 35"), 'recorded trace renders');
     check(await evaluate("document.querySelector('.tx-traces-gas').textContent === '269,031' && document.querySelector('.tx-traces-gas').title === '269031'"), 'root gas displays with exact tooltip');
     check(await evaluate("document.querySelector('.tx-traces-detail-gas').textContent === '269,031'"), 'root gas in inspector');
     check(await evaluate("getComputedStyle(document.querySelector('.tx-traces-split')).flexDirection === 'row'"), 'desktop side inspector');
     check(await evaluate("[...document.querySelectorAll('.tx-traces-call')].filter(x=>getComputedStyle(x).display !== 'none').length === 2"), 'deeper levels initially collapsed');
     await evaluate("[...document.querySelectorAll('.tx-traces-tools button')].find(x=>x.textContent === 'Expand all').click()");
-    check(await evaluate("[...document.querySelectorAll('.tx-traces-call')].filter(x=>getComputedStyle(x).display !== 'none').length === 30"), 'recorded tree expands');
+    check(await evaluate("[...document.querySelectorAll('.tx-traces-call')].filter(x=>getComputedStyle(x).display !== 'none').length === 35"), 'recorded tree expands');
     check(await evaluate("document.querySelector('.tx-traces-tree').scrollHeight > document.querySelector('.tx-traces-tree').clientHeight && document.querySelector('.tx-traces-split').getBoundingClientRect().height <= 550"), 'large trace scrolls inside bounded viewer');
     await evaluate("document.querySelector('.tx-traces-call[data-path=\"1.1\"]').click()");
     check(await evaluate("document.querySelector('.tx-traces-detail-gas').textContent === '241,729'"), 'selected child gas in inspector');
@@ -24,5 +24,17 @@ module.exports = async ({ send, evaluate, check, ready, delay, baseUrl, screensh
         check(await evaluate("document.querySelector('.tx-traces').getBoundingClientRect().right <= innerWidth"), 'trace viewer fits at '+width);
     }
     await screenshot('mobile');
+    const event = require('../fixtures/trace-event.json');
+    await evaluate(`var viewer = mask.Compo.find(window.app, 'TxTraces'); var eventTrace = JSON.parse(JSON.stringify(viewer.result)); eventTrace.call.calls.push(${JSON.stringify(event)}); viewer.showResult(eventTrace); viewer.expandAll();`);
+    check(await evaluate("document.querySelectorAll('.tx-traces-call .EVENT').length === 6"), 'EVENT leaf renders with distinct badge');
+    await evaluate("document.querySelector('.tx-traces-call .EVENT').closest('.tx-traces-call').click()");
+    check(await evaluate("document.querySelector('.tx-traces-inspector').textContent.includes('event Transfer(') && document.querySelector('.tx-traces-inspector').textContent.includes('422494226')"), 'event signature and decoded values');
+    check(await evaluate("document.querySelector('.tx-traces-inspector').textContent.includes('Emitter address') && !document.querySelector('.tx-traces-detail-gas')"), 'event shows emitter without function gas');
+    check(await evaluate("document.querySelector('.tx-traces-inspector').textContent.includes('Raw topics') && document.querySelector('.tx-traces-inspector').textContent.includes('0xddf252ad') && !document.querySelector('.tx-traces-inspector').textContent.includes('Raw calldata')"), 'event raw topics and data replace calldata');
+    await evaluate("var search = document.querySelector('.tx-traces-tools input'); search.value = 'EVENT'; search.dispatchEvent(new Event('input', {bubbles:true}))");
+    check(await evaluate("viewer.model.rows.filter(r => r.visible && r.isEvent).length === 6 && viewer.model.rows[0].visible"), 'event search preserves ancestor');
+    await screenshot('event');
+    await evaluate("eventTrace.call.calls.at(-1).abi = null; eventTrace.call.calls.at(-1).args = null; eventTrace.call.calls.at(-1).method = null; viewer.showResult(eventTrace); viewer.select(null, viewer.model.rows.at(-1).path)");
+    check(await evaluate("document.querySelector('.tx-traces-inspector').textContent.includes('Unknown event') && document.querySelector('.tx-traces-inspector').textContent.includes('Event not decoded') && document.querySelector('.tx-traces-inspector').textContent.includes('0xddf252ad')"), 'undecoded event retains raw log data');
     check(errors.length === 0, JSON.stringify(errors));
 };

@@ -1,6 +1,7 @@
 import type { $traces } from '@dequanto/utils/$traces';
 
 export namespace DevBookTxTracesData {
+    // node index hardhat trace-tx 0x7e586933aab77bff98a356f72688537bd56923ec833ddb7283fbe0a34e069a7d --chain eth --global --json > local/aave.json
     export const result: $traces.TTraceResult = {
         "call": {
             "type": "CALL",
@@ -480,6 +481,112 @@ export namespace DevBookTxTracesData {
                                                         }
                                                     ],
                                                     "input": "0x31873e2e00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb57680000000000000000000000000000000000000000000000000006b0a79bc2849e000000000000000000000000000000000000000000000000000000002f5394b3"
+                                                },
+                                                {
+                                                    "type": "EVENT",
+                                                    "to": "0x72e95b8931767c79ba4eee721354d6e99a61d004",
+                                                    "method": "Transfer",
+                                                    "args": {
+                                                        "from": "0x0000000000000000000000000000000000000000",
+                                                        "to": "0x41794B20F4805dD2cEBbC8689705208D3BEb5768",
+                                                        "value": "422494226"
+                                                    },
+                                                    "abi": {
+                                                        "anonymous": false,
+                                                        "inputs": [
+                                                            {
+                                                                "indexed": true,
+                                                                "internalType": "address",
+                                                                "name": "from",
+                                                                "type": "address"
+                                                            },
+                                                            {
+                                                                "indexed": true,
+                                                                "internalType": "address",
+                                                                "name": "to",
+                                                                "type": "address"
+                                                            },
+                                                            {
+                                                                "indexed": false,
+                                                                "internalType": "uint256",
+                                                                "name": "value",
+                                                                "type": "uint256"
+                                                            }
+                                                        ],
+                                                        "name": "Transfer",
+                                                        "type": "event"
+                                                    },
+                                                    "topics": [
+                                                        "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                                                        "0x0000000000000000000000000000000000000000000000000000000000000000",
+                                                        "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768"
+                                                    ],
+                                                    "data": "0x00000000000000000000000000000000000000000000000000000000192ec012",
+                                                    "input": "0x00000000000000000000000000000000000000000000000000000000192ec012",
+                                                    "gasUsed": null,
+                                                    "return": null,
+                                                    "failed": false,
+                                                    "calls": []
+                                                },
+                                                {
+                                                    "type": "EVENT",
+                                                    "to": "0x72e95b8931767c79ba4eee721354d6e99a61d004",
+                                                    "method": "Mint",
+                                                    "args": {
+                                                        "caller": "0x41794B20F4805dD2cEBbC8689705208D3BEb5768",
+                                                        "onBehalfOf": "0x41794B20F4805dD2cEBbC8689705208D3BEb5768",
+                                                        "value": "422494226",
+                                                        "balanceIncrease": "2494225",
+                                                        "index": "1264751768262659726729893331"
+                                                    },
+                                                    "abi": {
+                                                        "anonymous": false,
+                                                        "inputs": [
+                                                            {
+                                                                "indexed": true,
+                                                                "internalType": "address",
+                                                                "name": "caller",
+                                                                "type": "address"
+                                                            },
+                                                            {
+                                                                "indexed": true,
+                                                                "internalType": "address",
+                                                                "name": "onBehalfOf",
+                                                                "type": "address"
+                                                            },
+                                                            {
+                                                                "indexed": false,
+                                                                "internalType": "uint256",
+                                                                "name": "value",
+                                                                "type": "uint256"
+                                                            },
+                                                            {
+                                                                "indexed": false,
+                                                                "internalType": "uint256",
+                                                                "name": "balanceIncrease",
+                                                                "type": "uint256"
+                                                            },
+                                                            {
+                                                                "indexed": false,
+                                                                "internalType": "uint256",
+                                                                "name": "index",
+                                                                "type": "uint256"
+                                                            }
+                                                        ],
+                                                        "name": "Mint",
+                                                        "type": "event"
+                                                    },
+                                                    "topics": [
+                                                        "0x458f5fa412d0f69b08dd84872b0215675cc67bc1d5b6fd93300a1c3878b86196",
+                                                        "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768",
+                                                        "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768"
+                                                    ],
+                                                    "data": "0x00000000000000000000000000000000000000000000000000000000192ec0120000000000000000000000000000000000000000000000000000000000260f11000000000000000000000000000000000000000004162d9abd81df5a6fe955d3",
+                                                    "input": "0x00000000000000000000000000000000000000000000000000000000192ec0120000000000000000000000000000000000000000000000000000000000260f11000000000000000000000000000000000000000004162d9abd81df5a6fe955d3",
+                                                    "gasUsed": null,
+                                                    "return": null,
+                                                    "failed": false,
+                                                    "calls": []
                                                 }
                                             ],
                                             "input": "0x9ceeaca700000000000000000000000041794b20f4805dd2cebbc8689705208d3beb576800000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768000000000000000000000000000000000000000000000000000000001908b1000000000000000000000000000000000000000000000000000000000013cb274f000000000000000000000000000000000000000004162d9abd81df5a6fe955d3"
@@ -577,6 +684,72 @@ export namespace DevBookTxTracesData {
                                     "failed": false,
                                     "calls": [],
                                     "input": "0xb90db31b00000000000000000000000000000000000000000000000000000000001d569d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001908b100000000000000000000000000000000000000000000000000000876155e2a7c4800000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000001b91e2ccb9904"
+                                },
+                                {
+                                    "type": "EVENT",
+                                    "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+                                    "method": "ReserveDataUpdated",
+                                    "args": {
+                                        "reserve": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                                        "liquidityRate": "33016224988912294077537803",
+                                        "stableBorrowRate": "0",
+                                        "variableBorrowRate": "44155440872090630399861458",
+                                        "liquidityIndex": "1197898790674413393378402469",
+                                        "variableBorrowIndex": "1264751768262659726729893331"
+                                    },
+                                    "abi": {
+                                        "anonymous": false,
+                                        "inputs": [
+                                            {
+                                                "indexed": true,
+                                                "internalType": "address",
+                                                "name": "reserve",
+                                                "type": "address"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "uint256",
+                                                "name": "liquidityRate",
+                                                "type": "uint256"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "uint256",
+                                                "name": "stableBorrowRate",
+                                                "type": "uint256"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "uint256",
+                                                "name": "variableBorrowRate",
+                                                "type": "uint256"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "uint256",
+                                                "name": "liquidityIndex",
+                                                "type": "uint256"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "uint256",
+                                                "name": "variableBorrowIndex",
+                                                "type": "uint256"
+                                            }
+                                        ],
+                                        "name": "ReserveDataUpdated",
+                                        "type": "event"
+                                    },
+                                    "topics": [
+                                        "0x804c9b842b2748a22bb64b345453a3de7ca54a6ca45ce00d415894979e22897a",
+                                        "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+                                    ],
+                                    "data": "0x0000000000000000000000000000000000000000001b4f75249c76b015021e0b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002486473efbbe3bf7ae22d2000000000000000000000000000000000000000003dee0ef903790ffc0ede0a5000000000000000000000000000000000000000004162d9abd81df5a6fe955d3",
+                                    "input": "0x0000000000000000000000000000000000000000001b4f75249c76b015021e0b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002486473efbbe3bf7ae22d2000000000000000000000000000000000000000003dee0ef903790ffc0ede0a5000000000000000000000000000000000000000004162d9abd81df5a6fe955d3",
+                                    "gasUsed": null,
+                                    "return": null,
+                                    "failed": false,
+                                    "calls": []
                                 },
                                 {
                                     "type": "CALL",
@@ -709,7 +882,54 @@ export namespace DevBookTxTracesData {
                                                                 "type": "function"
                                                             },
                                                             "failed": false,
-                                                            "calls": [],
+                                                            "calls": [
+                                                                {
+                                                                    "type": "EVENT",
+                                                                    "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+                                                                    "method": "Transfer",
+                                                                    "args": {
+                                                                        "from": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
+                                                                        "to": "0x41794B20F4805dD2cEBbC8689705208D3BEb5768",
+                                                                        "value": "420000000"
+                                                                    },
+                                                                    "abi": {
+                                                                        "anonymous": false,
+                                                                        "inputs": [
+                                                                            {
+                                                                                "indexed": true,
+                                                                                "internalType": "address",
+                                                                                "name": "from",
+                                                                                "type": "address"
+                                                                            },
+                                                                            {
+                                                                                "indexed": true,
+                                                                                "internalType": "address",
+                                                                                "name": "to",
+                                                                                "type": "address"
+                                                                            },
+                                                                            {
+                                                                                "indexed": false,
+                                                                                "internalType": "uint256",
+                                                                                "name": "value",
+                                                                                "type": "uint256"
+                                                                            }
+                                                                        ],
+                                                                        "name": "Transfer",
+                                                                        "type": "event"
+                                                                    },
+                                                                    "topics": [
+                                                                        "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                                                                        "0x00000000000000000000000098c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c",
+                                                                        "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768"
+                                                                    ],
+                                                                    "data": "0x000000000000000000000000000000000000000000000000000000001908b100",
+                                                                    "input": "0x000000000000000000000000000000000000000000000000000000001908b100",
+                                                                    "gasUsed": null,
+                                                                    "return": null,
+                                                                    "failed": false,
+                                                                    "calls": []
+                                                                }
+                                                            ],
                                                             "input": "0xa9059cbb00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768000000000000000000000000000000000000000000000000000000001908b100"
                                                         }
                                                     ],
@@ -1039,6 +1259,81 @@ export namespace DevBookTxTracesData {
                                         }
                                     ],
                                     "input": "0x1da24f3e00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768"
+                                },
+                                {
+                                    "type": "EVENT",
+                                    "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+                                    "method": "Borrow",
+                                    "args": {
+                                        "reserve": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                                        "user": "0x41794B20F4805dD2cEBbC8689705208D3BEb5768",
+                                        "onBehalfOf": "0x41794B20F4805dD2cEBbC8689705208D3BEb5768",
+                                        "amount": "420000000",
+                                        "interestRateMode": 2,
+                                        "borrowRate": "44155440872090630399861458",
+                                        "referralCode": 0
+                                    },
+                                    "abi": {
+                                        "anonymous": false,
+                                        "inputs": [
+                                            {
+                                                "indexed": true,
+                                                "internalType": "address",
+                                                "name": "reserve",
+                                                "type": "address"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "address",
+                                                "name": "user",
+                                                "type": "address"
+                                            },
+                                            {
+                                                "indexed": true,
+                                                "internalType": "address",
+                                                "name": "onBehalfOf",
+                                                "type": "address"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "uint256",
+                                                "name": "amount",
+                                                "type": "uint256"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "enum DataTypes.InterestRateMode",
+                                                "name": "interestRateMode",
+                                                "type": "uint8"
+                                            },
+                                            {
+                                                "indexed": false,
+                                                "internalType": "uint256",
+                                                "name": "borrowRate",
+                                                "type": "uint256"
+                                            },
+                                            {
+                                                "indexed": true,
+                                                "internalType": "uint16",
+                                                "name": "referralCode",
+                                                "type": "uint16"
+                                            }
+                                        ],
+                                        "name": "Borrow",
+                                        "type": "event"
+                                    },
+                                    "topics": [
+                                        "0xb3d084820fb1a9decffb176436bd02558d15fac9b0ddfed8c465bc7359d7dce0",
+                                        "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+                                        "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768",
+                                        "0x0000000000000000000000000000000000000000000000000000000000000000"
+                                    ],
+                                    "data": "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768000000000000000000000000000000000000000000000000000000001908b10000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000002486473efbbe3bf7ae22d2",
+                                    "input": "0x00000000000000000000000041794b20f4805dd2cebbc8689705208d3beb5768000000000000000000000000000000000000000000000000000000001908b10000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000002486473efbbe3bf7ae22d2",
+                                    "gasUsed": null,
+                                    "return": null,
+                                    "failed": false,
+                                    "calls": []
                                 }
                             ],
                             "input": "0x1e6473f9000000000000000000000000000000000000000000000000000000000000003400000000000000000000000000000000000000000000000000000000000000360000000000000000000000000000000000000000000000000000000000000037fac32e0e9729c155eac205e2e01553ed1097c61aa8bb788c987065e6e1f2db43000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000041794b20f4805dd2cebbc8689705208d3beb576800000000000000000000000041794b20f4805dd2cebbc8689705208d3beb57680000000000000000000000009ec6f08190dea04a54f8afc53db96134e5e3fdfb000000000000000000000000000000000000000000000000000000001908b10000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000054586be62e3c3580375ae3723c145253060ca0c20000000000000000000000000000000000000000000000000000000000000000"
