@@ -9,7 +9,7 @@ define ConnectButton extends ConnectButtonCtr {
     .connect-button {
         UiButton variant='@[attr.variant || "secondary"]' x-tap='showWallets' {
             UiIcon name='wallet';
-            '~[bind: label]'
+            ' ~[bind: label]'
         }
         UiDialog title='Connect wallet' {
             .ui-stack {

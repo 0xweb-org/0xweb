@@ -65,9 +65,10 @@ export class TxTracesCtr {
             id: `${this.model.chain}:${this.currentCall.to}`,
             data: this.currentCall,
             suggestedQuestions: [
-                'Which function consumed the most gas?',
-                'Explain what this transaction does.',
-                'Which calls failed, and why?'
+                'Explain what this transaction does, step by step.',
+                'Which token transfers occurred, and between which addresses?',
+                'Which calls reverted, and did their failures affect the transaction?',
+                'Which nested operations account for most of the gas usage?'
             ]
         });
     }
@@ -159,7 +160,6 @@ export class TxTracesCtr {
 
     @mask.deco.slotPrivate()
     filter(event: Event) {
-        //this.model.search = (event.target as HTMLInputElement).value;
         this.refreshRows();
     }
 

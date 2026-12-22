@@ -1,0 +1,31 @@
+.ui-panel-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    .ui-button {
+        min-height: 30px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 18px;
+    }
+    .ui-panel-heading {
+        flex: 1 1 220px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .ui-panel-status {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        > * { max-width: 100%; }
+        &:empty { display: none; }
+    }
+}

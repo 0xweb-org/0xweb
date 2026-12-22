@@ -1,7 +1,7 @@
 .tx-traces {
     container-type: inline-size;
     min-width: 0;
-    border: 1px solid var(--border-card, #e5e5e5);
+    border: 0;
     border-radius: 12px;
     background: var(--bg-page, white);
     overflow: hidden;
@@ -11,12 +11,12 @@
     button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid #1878c5; outline-offset: -2px; }
     pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
     .ui-address-link { max-width: 100%; font-size: 11px; }
+    > .ui-panel > .ui-panel-body { padding: 0; }
 }
 .tx-traces-heading {
     display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
     padding: 10px 14px; border-bottom: 1px solid var(--border-rule); background: var(--bg-stage);
     h2 { margin: 0; font-size: 14px; color: var(--ink-strong); }
-    .tx-traces-run { margin-left: auto; min-height: 30px; padding: 5px 12px; }
 }
 .tx-traces-participant { display: flex; gap: 6px; align-items: center; color: var(--ink-muted); }
 .tx-traces-ask-ai .ui-icon { color: var(--action-blue, #0070f3); width: 16px; height: 16px; }

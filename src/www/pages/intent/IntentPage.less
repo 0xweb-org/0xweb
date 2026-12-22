@@ -1,11 +1,12 @@
-.intent-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-.intent-layout > *, .intent-layout aside { min-width: 0; }
+.intent-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.intent-overview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.intent-layout > *, .intent-overview > *, .intent-layout aside { min-width: 0; }
 .intent-page .ui-badge { overflow-wrap: anywhere; min-width: 0; }
 .intent-technical { border-top: 1px solid var(--border-rule); padding-top: 16px; }
 .intent-technical summary { cursor: pointer; font-weight: 500; }
 .intent-technical h3 { margin-top: 18px; }
 .intent-technical pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: var(--bg-stage); border-radius: var(--r-input); }
-@media (max-width: 900px) { .intent-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .intent-overview { grid-template-columns: minmax(0, 1fr); } }
 
 .intent-checks { display: grid; gap: 20px; }
 .intent-check { display: flex; align-items: flex-start; gap: 12px; }

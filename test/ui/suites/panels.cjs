@@ -1,0 +1,23 @@
+module.exports = async ({ send, evaluate, check, ready, delay, baseUrl, screenshot, errors }) => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: `${baseUrl}/devbook/ui` });
+    await ready();
+    await delay(2500);
+    check(await evaluate("document.querySelectorAll('.ui-panel-body').length >= 10 && document.querySelectorAll('#buttons button').length > 3 && !!document.querySelector('#fields input')"), 'named content renders across DevBook panels');
+    await evaluate("var panel = [...document.querySelectorAll('.ui-panel')].find(x => x.querySelector('.ui-panel-title')?.textContent === 'Transaction summary');");
+    check(await evaluate("panel.querySelector('.ui-panel-status').textContent.includes('Ready') && panel.querySelector('.ui-panel-body').textContent.includes('transfer')"), 'nested status and body slots stay separate');
+    check(await evaluate("panel.querySelector('.ui-panel-status').getBoundingClientRect().left > panel.querySelector('.ui-panel-heading').getBoundingClientRect().left && Math.abs(panel.querySelector('.ui-panel-status').getBoundingClientRect().right - panel.querySelector('.ui-panel-heading').getBoundingClientRect().right) > 10"), 'status aligns right on desktop');
+    await screenshot('desktop');
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+    await delay(100);
+    check(await evaluate("panel.querySelector('.ui-panel-status').getBoundingClientRect().top >= panel.querySelector('.ui-panel-heading').getBoundingClientRect().bottom"), 'status wraps below title and description');
+    check(await evaluate("panel.querySelector('.ui-panel-status').getBoundingClientRect().right <= panel.getBoundingClientRect().right"), 'status stays inside panel');
+    await screenshot('mobile');
+    await send('Page.navigate', { url: `${baseUrl}/contracts` });
+    await ready();
+    await delay(2500);
+    check(await evaluate("document.querySelector('.ui-panel-body').textContent.includes('No contracts installed yet.')"), 'contract empty state uses content slot');
+    await evaluate("var ctr = mask.Compo.find(window.app, 'ContractsPage'); ctr.model.contracts = [{platform:'eth', name:'PanelToken', address:'0x1234'}]; ctr.model.busy = true; ctr.model.busy = false;");
+    check(await evaluate("document.querySelector('.ui-panel-body').textContent.includes('PanelToken')"), 'reactive panel content updates');
+    check(errors.length === 0, JSON.stringify(errors));
+};

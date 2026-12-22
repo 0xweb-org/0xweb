@@ -9,12 +9,16 @@ define DevBook {
         }
         .ui-stack {
             UiPanel title='UI components' {
-                p > 'Buttons, fields, panels, dialogs, labels, and their states.';
-                a href='/devbook/ui' x-tap="go('/devbook/ui')" > 'Explore UI components';
+                @content {
+                    p > 'Buttons, fields, panels, dialogs, labels, and their states.';
+                    a href='/devbook/ui' x-tap="go('/devbook/ui')" > 'Explore UI components';
+                }
             }
             UiPanel title='Transaction traces' {
-                p > 'Preview decoded calls, nested calls, and failures with mock data.';
-                a href='/devbook/tx-traces' x-tap="go('/devbook/tx-traces')" > 'Explore transaction traces';
+                @content {
+                    p > 'Preview decoded calls, nested calls, and failures with mock data.';
+                    a href='/devbook/tx-traces' x-tap="go('/devbook/tx-traces')" > 'Explore transaction traces';
+                }
             }
         }
     }

@@ -13,23 +13,25 @@ define ContractsPage extends ContractsPageCtr {
             }
         }
         UiPanel title='Installed contracts' {
-            +if (busy) {
-                .ui-empty > UiSpinner label='Loading contracts...'
-            } else if (error) {
-                .ui-notice.ui-notice-error role='alert' > '~error'
-            } else if (contracts.length) {
-                .ui-table-wrap > table .ui-table {
-                    thead > tr { th > 'Network'; th > 'Name'; th > 'Address'; }
-                    tbody > for (item of contracts) {
-                        tr {
-                            td > UiBadge tone='info' > '~item.platform'
-                            td > '~item.name'
-                            td > code > '~item.address'
+            @content {
+                +if (busy) {
+                    .ui-empty > UiSpinner label='Loading contracts...'
+                } else if (error) {
+                    .ui-notice.ui-notice-error role='alert' > '~error'
+                } else if (contracts.length) {
+                    .ui-table-wrap > table .ui-table {
+                        thead > tr { th > 'Network'; th > 'Name'; th > 'Address'; }
+                        tbody > for (item of contracts) {
+                            tr {
+                                td > UiBadge tone='info' > '~item.platform'
+                                td > '~item.name'
+                                td > code > '~item.address'
+                            }
                         }
                     }
+                } else {
+                    .ui-empty > 'No contracts installed yet.'
                 }
-            } else {
-                .ui-empty > 'No contracts installed yet.'
             }
         }
     }

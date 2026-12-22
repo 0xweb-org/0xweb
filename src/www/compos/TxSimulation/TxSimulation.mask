@@ -2,25 +2,30 @@ import './TxSimulation.less';
 import TxSimulationCtr from './TxSimulationCtr.ts';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
-import UiSpinner from '@controls/ui/UiSpinner';
 import UiBadge from '@controls/ui/UiBadge';
 import TxReceipt from '../TxReceipt/TxReceipt';
 
 define TxSimulation extends TxSimulationCtr {
-    UiPanel title='Simulation' {
-        .ui-stack.tx-simulation {
-            p .text-muted > 'Run on a local fork using the expected sender, funded for value and gas. No transaction is submitted to the live network.'
-            .ui-row {
-                UiBadge tone='~[bind: success ? "success" : "info"]' > '~[bind: status]';
-                UiButton variant='secondary' disabled='~[bind: busy]' x-tap='simulate' > '~[bind: completed ? "Run again" : "Run simulation"]';
-            }
-            +if (busy) { UiSpinner label='Loading simulation data...'; }
-            +if (error) { .ui-notice.ui-notice-error role='alert' > '~[bind: error]'; }
+    UiPanel
+        title='Simulation'
+        description='Run on a local fork using the expected sender, funded for value and gas. No transaction is submitted to the live network.'
+    {
+        @status {
+            UiBadge tone='~[bind: success ? "success" : "info"]' > '~[bind: status]';
+            UiButton
+                variant='secondary'
+                busy='~[bind: busy]'
+                busyText='Loading simulation data...'
+                x-tap='simulate' > '~[bind: completed ? "Run again" : "Run simulation"]';
+        }
+        @content {
+            .ui-stack.tx-simulation {
+                +if (error) { .ui-notice.ui-notice-error role='alert' > '~[bind: error]'; }
+                +if (this.tx != null && receipt != null) {
+                    TxReceipt tx='~[this.tx]' receipt='~[bind: receipt]';
+                }
 
-            +if (this.tx != null && receipt != null) {
-                TxReceipt tx='~[this.tx]' receipt='~[bind: receipt]';
             }
-
         }
     }
 }

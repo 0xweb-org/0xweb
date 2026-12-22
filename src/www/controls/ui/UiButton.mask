@@ -14,6 +14,10 @@ define UiButton {
         +if (this.attr.busy) {
             span .ui-spinner aria-hidden='true';
         }
-        @placeholder;
+        +if (this.attr.busy && this.attr.busyText) {
+            span > '~[bind: this.attr.busyText]';
+        } else {
+            span > @placeholder;
+        }
     }
 }
