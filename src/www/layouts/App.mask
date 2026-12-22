@@ -12,8 +12,8 @@ define App extends AppCtr {
                     img src='/src/www/assets/logo.svg' alt='0xweb' height='20';
                 }
                 nav .app-nav aria-label='Primary' {
-                    a .nav-link class="~[bind: this.scope.section === 'contracts' ? 'active' : '']"
-                        aria-current="~[bind: this.scope.section === 'contracts' ? 'page' : null]"
+                    a .nav-link class="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'active' : '']"
+                        aria-current="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'page' : null]"
                         href='/contracts' x-tap="go('/contracts')" > 'Contracts'
                     a .nav-link class="~[bind: this.scope.section === 'intents' || this.scope.section === 'intent' ? 'active' : '']"
                         aria-current="~[bind: this.scope.section === 'intents' ? 'page' : null]"
@@ -37,6 +37,10 @@ define App extends AppCtr {
                 View route='intents' {
                     import IntentsPage from '@www/pages/intents/IntentsPage';
                     IntentsPage;
+                }
+                View route='contract/:addressOrName' {
+                    import ContractPage from '@www/pages/contract/ContractPage';
+                    ContractPage;
                 }
                 View route='intent/:key' {
                     import IntentPage from '@www/pages/intent/IntentPage';

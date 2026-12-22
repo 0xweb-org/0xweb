@@ -24,8 +24,8 @@ define ContractsPage extends ContractsPageCtr {
                         tbody > for (item of contracts) {
                             tr {
                                 td > UiBadge tone='info' > '~item.platform'
-                                td > '~item.name'
-                                td > code > '~item.address'
+                                td > a href='~item.href' x-dynamic > '~item.name';
+                                td > a href='~item.href' x-dynamic > code > '~item.address';
                             }
                         }
                     }

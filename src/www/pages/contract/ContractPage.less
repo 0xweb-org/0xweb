@@ -1,0 +1,26 @@
+.contract-page {
+    .contract-header-status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+    .contract-header-status .block-picker-overlay { left: auto; right: 0; }
+    .contract-explorer { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .contract-functions { border: 1px solid var(--border-rule); border-radius: 12px; overflow: hidden; background: var(--bg-panel, white); }
+    .contract-search { width: calc(100% - 24px); margin: 12px; }
+    .contract-function-list { max-height: 65vh; overflow-y: auto; }
+    .contract-function-group-title { margin: 0; padding: 10px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); background: var(--bg-stage); border-bottom: 1px solid var(--border-rule); }
+    .contract-function { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--border-rule); text-align: left; background: transparent; cursor: pointer; }
+    .contract-function span { overflow: hidden; text-overflow: ellipsis; font-family: monospace; }
+    .contract-function small { color: var(--text-muted); }
+    .contract-function:hover, .contract-function.active { background: var(--bg-stage); }
+    .contract-function.active { box-shadow: inset 3px 0 #2584ff; }
+    .contract-detail { display: grid; gap: 20px; min-width: 0; }
+    .contract-argument { width: 100%; }
+    .contract-result { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .contract-output { min-width: 0; }
+    .contract-output-heading { display: flex; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--text-muted); }
+    .contract-result pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .contract-output-string { color: #22863a; }
+    .contract-output-number { color: #0550ae; }
+    @media (max-width: 800px) {
+        .contract-explorer { grid-template-columns: minmax(0, 1fr); }
+        .contract-function-list { max-height: 240px; }
+    }
+}

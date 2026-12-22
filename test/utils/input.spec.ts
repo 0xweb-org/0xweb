@@ -7,6 +7,14 @@ import { File } from 'atma-io';
 
 UTest({
 
+    async 'preserves false boolean API arguments' () {
+        const abi = $abiParser.parseMethod('check(bool enabled)');
+        for (const [value, expected] of [['false', false], ['0', false], ['true', true], ['1', true]]) {
+            const args = await $abiInput.parseArgumentsFromCli(abi, { arg0: value }, { env: 'api' });
+            eq_(args[0], expected);
+        }
+    },
+
     async 'should parse arguments' () {
         let abi = $abiParser.parseMethod('foo(string bar, uint256 baz)');
 

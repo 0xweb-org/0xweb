@@ -1,0 +1,43 @@
+import './BlockPicker.less';
+import BlockPickerCtr from './BlockPickerCtr.ts';
+import UiButton from '@controls/ui/UiButton';
+
+define BlockPicker extends BlockPickerCtr {
+    .block-picker {
+        button .block-picker-trigger type='button' x-tap='toggle' aria-haspopup='dialog' aria-expanded='~[bind: bp.open ? "true" : "false"]' {
+            svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' aria-hidden='true' {
+                path d='m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10';
+            }
+            span > '~[bind: bp.label]';
+            svg .block-picker-chevron viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='m6 9 6 6 6-6';
+            }
+        }
+        div .block-picker-overlay role='dialog' aria-label='Select block' style='~[bind: bp.open ? "" : "display: none"]' {
+            .block-picker-header {
+                strong > 'Select block';
+                button .block-picker-latest type='button' x-tap='latest' > 'Latest';
+            }
+            label .block-picker-field {
+                span > 'Block number';
+                input .ui-input.block-picker-block type='text' placeholder='latest or block number' autocomplete='off' spellcheck='false' {
+                    dualbind value='bp.block' x-signal='dom: editBlock';
+                }
+            }
+            label .block-picker-field {
+                span > 'Date & time (local)';
+                input .ui-input.block-picker-date type='datetime-local' step='1' {
+                    dualbind value='bp.date' x-signal='dom: editDate';
+                }
+            }
+            +if (bp.error) {
+                p .block-picker-error role='alert' > '~[bind: bp.error]';
+            }
+            .block-picker-footer {
+                UiButton variant='secondary' x-tap='cancel' > 'Cancel';
+                UiButton x-tap='apply' > 'Apply';
+            }
+        }
+        @placeholder;
+    }
+}

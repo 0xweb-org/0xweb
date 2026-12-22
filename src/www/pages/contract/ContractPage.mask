@@ -1,22 +1,126 @@
+import './ContractPage.less';
+import ContractPageCtr from './ContractPageCtr.ts';
+import UiPanel from '@controls/ui/UiPanel';
+import UiButton from '@controls/ui/UiButton';
+import UiBadge from '@controls/ui/UiBadge';
+import UiSpinner from '@controls/ui/UiSpinner';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiField from '@controls/ui/UiField';
+import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import BlockPicker from '@controls/BlockPicker/BlockPicker';
 
-import BackgroundWorker from '@controls/BackgroundWorker/BackgroundWorker';
-import ContractsPageCtr from './ContractsPageCtr.ts'
-
-
-define ContractsPage extends ContractsPageCtr {
-
-    .card > .card-body {
-        table .table {
-            thead > tr {
-                th > 'Platform'
-                th > 'Name'
-                th > 'Address'
+define ContractPage extends ContractPageCtr {
+    .page.contract-page {
+        header .page-heading {
+            div {
+                a .page-eyebrow href='/contracts' > 'Contracts';
+                h1 > '~[bind: name]';
+                +if (address && !busy) {
+                    UiAddressLink address='~[address]' chain='~[chainId]';
+                }
             }
-            tbody > for (item of this.model) {
-                tr x-tap='showContract(item)' {
-                    td > '~item.platform'
-                    td > '~item.name'
-                    td > '~item.address'
+            +if (!busy && !error) {
+                .contract-header-status {
+                    UiBadge tone='info' > '~[bind: chain]';
+                    BlockPicker {
+                        dualbind value='block' x-signal='dom: blockChanged';
+                    }
+                }
+            }
+        }
+        +if (busy) {
+            .ui-empty > UiSpinner label='Loading contract...';
+        } else if (error) {
+            .ui-stack {
+                .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+                div > UiButton variant='secondary' x-tap='load' > 'Try again';
+            }
+        } else {
+            .contract-explorer {
+                aside .contract-functions aria-label='Contract functions' {
+                    input .ui-input.contract-search type='search' placeholder='Search functions...' aria-label='Search functions' {
+                        dualbind value='search' x-signal='dom: filter';
+                    }
+                    .contract-function-list {
+                        +each (groups) {
+                            section .contract-function-group {
+                                h2 .contract-function-group-title > '~name';
+                                for (fn of functions) {
+                                    button .contract-function type='button' class='~[bind: fn.active ? "active" : ""]' title='~fn.signature' x-tap='select(fn.id)' {
+                                        span > '~fn.name';
+                                        small > '~[fn.read ? "Read" : "Write"]';
+                                    }
+                                }
+                            }
+                        }
+                        +if (!visible.length) {
+                            .ui-empty > 'No matching functions.';
+                        }
+                    }
+                }
+                section .contract-detail {
+                    +if (selected) {
+                        +with (selected) {
+                            UiPanel title='~name' description='~signature' {
+                                @status > UiBadge tone='info' > '~[read ? "Read" : "Write"]';
+                                @content {
+                                    +if (read) {
+                                        form .ui-stack.contract-read-form x-signal='submit: read' {
+                                            for (input of inputs) {
+                                                UiField label='~input.name' type='~input.type' hint='~input.hint' error='~[bind: input.error]' {
+                                                    input .ui-input.contract-argument type='text' autocomplete='off' spellcheck='false' aria-invalid='~[bind: input.error ? "true" : "false"]' {
+                                                        dualbind value='input.value' x-signal='dom: validateInputs';
+                                                    }
+                                                }
+                                            }
+                                            if (!inputs.length) {
+                                                p .text-muted > 'This function has no inputs.';
+                                            }
+                                            div > UiButton type='submit' busy='~[bind: page.reading]' busyText='Reading...' > 'Read';
+                                        }
+                                    } else {
+                                        .ui-notice > 'Write functions will be available in a future update.';
+                                    }
+                                }
+                            }
+                        }
+                        +if (readError) {
+                            .ui-notice.ui-notice-error role='alert' > '~[bind: readError]';
+                        }
+                        +if (hasResult) {
+                            UiPanel title='Result' description='Returned by the latest read call.' {
+                                @status > UiBadge tone='success' > 'Success';
+                                @content {
+                                    .contract-result.ui-stack {
+                                        +each (outputs) {
+                                            .contract-output {
+                                                .contract-output-heading {
+                                                    span > '~name';
+                                                    code > '~type';
+                                                }
+                                                if (value != null && integerBits >= 64) {
+                                                    UiBigIntLabel value='~value';
+                                                } else if (value != null && integerBits > 0) {
+                                                    code .contract-output-number > '~value';
+                                                } else if (value != null && type === 'address') {
+                                                    UiAddressLink address='~value' chain='~page.chainId';
+                                                } else if (value != null && type === 'string') {
+                                                    pre .contract-output-string > '~text';
+                                                } else {
+                                                    pre > '~text';
+                                                }
+                                            }
+                                        }
+                                        +if (!outputs.length) {
+                                            pre > '~[bind: result]';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        .ui-empty > 'No functions found in this contract ABI.';
+                    }
                 }
             }
         }

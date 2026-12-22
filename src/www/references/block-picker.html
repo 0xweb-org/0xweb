@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0xweb — Contract State & Block Picker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Grounds */
+      --bg-page: #ffffff;
+      --bg-stage: #fafafa;
+      --bg-sidebar: #fcfdfd;
+      --bg-active: #f5f5f5;
+      --bg-chip: #f6f6f6;
+      --bg-address: #f0f0f0;
+      --bg-selected: #eef5ff;
+
+      /* Hairlines */
+      --border-card: #e5e5e5;
+      --border-rule: #eeeeee;
+      --border-table: #dddddd;
+      --border-track: #e0e0e0;
+
+      /* Ink */
+      --ink-strong: #080808;
+      --ink-primary: #111111;
+      --ink-label: #222222;
+      --ink-body: #626262;
+      --ink-secondary: #777777;
+      --ink-muted: #888888;
+      --ink-faint: #999999;
+
+      /* Actions */
+      --action-dark: #161616;
+      --action-dark-hover: #2a2a2a;
+      --action-blue: #0070f3;
+      --action-blue-hover: #005cc5;
+
+      /* States */
+      --state-mainnet-bg: #e8f2ff;
+      --state-mainnet-ink: #1878c5;
+      --state-valid-bg: #e8f6ee;
+      --state-valid-ink: #1f8555;
+      --state-error-bg: #fff2f2;
+      --state-error-ink: #c34141;
+      --state-warn-bg: #fff8eb;
+      --state-warn-ink: #b26a00;
+      --accent-green: #16c77d;
+
+      /* Syntax */
+      --syn-type: #6f42c1;
+      --syn-num: #005cc5;
+      --syn-str: #1f8555;
+
+      /* Radii */
+      --r-panel: 14px;
+      --r-btn: 10px;
+      --r-input: 8px;
+      --r-row: 7px;
+      --r-pill: 5px;
+      --r-chip: 4px;
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-page);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--action-blue);
+      outline-offset: -2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .icon-sm {
+      width: 13px;
+      height: 13px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+
+    /* Topbar */
+    .topbar {
+      height: 56px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--bg-page);
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      text-decoration: none;
+      color: var(--ink-strong);
+      font-weight: 700;
+      font-size: 21px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand span {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-body);
+      cursor: pointer;
+      position: relative;
+      transition: color 150ms ease;
+    }
+
+    .nav-btn:hover { color: var(--ink-strong); }
+    .nav-btn.active { color: var(--ink-primary); }
+
+    .nav-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -16px;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .network-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+    }
+
+    .dot-mainnet {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: inset 0 0 0 1.5px #ffffff;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .wallet-btn:hover {
+      border-color: #cccccc;
+      background: var(--bg-stage);
+    }
+
+    /* Context Strip */
+    .context-strip {
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .context-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.02em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 15px;
+      white-space: nowrap;
+    }
+
+    .pill-mainnet { background: var(--state-mainnet-bg); color: var(--state-mainnet-ink); }
+    .pill-valid { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+
+    .addr-box {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-address);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 16px;
+    }
+
+    .strip-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border-card);
+    }
+
+    /* =====================================================================
+       MINIMALISTIC BLOCK PICKER COMPONENT
+       ===================================================================== */
+    .block-picker {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .block-picker-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--r-row);
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      color: var(--ink-strong);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .block-picker-trigger:hover {
+      border-color: #cfcfcf;
+      background: var(--bg-page);
+    }
+
+    .block-picker.open .block-picker-trigger {
+      border-color: var(--action-blue);
+      box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.1);
+    }
+
+    .bp-trigger-icon {
+      color: var(--ink-muted);
+    }
+
+    .bp-trigger-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-strong);
+    }
+
+    .bp-trigger-chev {
+      color: var(--ink-muted);
+      transition: transform 150ms ease;
+    }
+
+    .block-picker.open .bp-trigger-chev {
+      transform: rotate(180deg);
+    }
+
+    /* Popover Overlay */
+    .block-picker-overlay {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 312px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-panel);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+      padding: 16px;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: popoverIn 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .block-picker.open .block-picker-overlay {
+      display: flex;
+    }
+
+    @keyframes popoverIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bp-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.01em;
+    }
+
+    .bp-latest-btn {
+      background: none;
+      border: none;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--action-blue);
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: background 120ms ease;
+    }
+
+    .bp-latest-btn:hover {
+      background: var(--bg-selected);
+    }
+
+    .bp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bp-field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bp-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .bp-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .bp-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .bp-prefix {
+      position: absolute;
+      left: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .bp-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-input);
+      background: var(--bg-page);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-strong);
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .bp-input.has-prefix {
+      padding-left: 22px;
+    }
+
+    .bp-input:hover {
+      border-color: #cccccc;
+    }
+
+    .bp-input:focus {
+      border-color: var(--action-blue);
+      box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.08);
+      outline: none;
+    }
+
+    .bp-input.invalid {
+      border-color: var(--state-error-ink);
+    }
+
+    .bp-error {
+      font-size: 11px;
+      color: var(--state-error-ink);
+      display: none;
+    }
+
+    .bp-error.show {
+      display: block;
+    }
+
+    .bp-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--r-row);
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 100ms ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--action-dark);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--action-dark-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-page);
+      border-color: var(--border-card);
+      color: var(--ink-label);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-stage);
+      border-color: #d4d4d4;
+    }
+
+    /* =====================================================================
+       WORKSPACE: CONTRACT READ STATE AT SELECTED BLOCK
+       ===================================================================== */
+    .workspace {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      background: var(--bg-page);
+    }
+
+    .workspace-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* State Table */
+    .state-table-wrap {
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-btn);
+      overflow: hidden;
+      background: var(--bg-page);
+    }
+
+    .state-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .state-table th {
+      text-align: left;
+      padding: 9px 14px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-card);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .state-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-rule);
+      vertical-align: middle;
+    }
+
+    .state-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .state-table tbody tr:hover {
+      background: #fafafa;
+    }
+
+    .fn-name {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--ink-strong);
+    }
+
+    .fn-type {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--syn-type);
+      background: #f7f4fc;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .fn-val {
+      font-family: var(--font-mono);
+      color: var(--ink-primary);
+    }
+
+    .fn-val-num {
+      color: var(--syn-num);
+    }
+
+    .fn-val-bool {
+      color: var(--syn-str);
+    }
+
+    @media (max-width: 720px) {
+      .topbar, .context-strip, .workspace { padding-left: 14px; padding-right: 14px; }
+      .block-picker-overlay { right: auto; left: 0; width: 290px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#" class="brand" aria-label="0xweb home">0x<span>web</span></a>
+        <nav class="nav" aria-label="Primary">
+          <button type="button" class="nav-btn active">Contracts</button>
+          <button type="button" class="nav-btn">Intents</button>
+          <button type="button" class="nav-btn">DevBook</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="network-pill">
+          <span class="dot-mainnet"></span>
+          <span>Mainnet</span>
+        </button>
+        <button type="button" class="wallet-btn">Connect Wallet</button>
+      </div>
+    </header>
+
+    <!-- Context Strip with Minimalistic Block Picker -->
+    <section class="context-strip" aria-label="Contract context">
+      <div class="context-left">
+        <h1 class="page-title">USDC</h1>
+        <span class="addr-box">0xA0b8…eB48</span>
+        <span class="pill pill-mainnet">Ethereum Mainnet</span>
+      </div>
+
+      <!-- Block Picker Component -->
+      <div class="block-picker open" id="blockPicker">
+        <button type="button" class="block-picker-trigger" id="bpTrigger" aria-haspopup="dialog" aria-expanded="true" aria-controls="bpOverlay">
+          <svg class="icon-sm bp-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span class="bp-trigger-label" id="bpLabel">#21,948,302</span>
+          <svg class="icon-sm bp-trigger-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div class="block-picker-overlay" id="bpOverlay" role="dialog" aria-label="Select block">
+          <div class="bp-header">
+            <span class="bp-title">Select block</span>
+            <button type="button" class="bp-latest-btn" id="bpLatestBtn">Latest</button>
+          </div>
+
+          <div class="bp-field">
+            <div class="bp-field-head">
+              <label class="bp-label" for="bpBlockInput">Block number</label>
+              <span class="bp-hint" id="bpLatestHint">Head #21,948,302</span>
+            </div>
+            <div class="bp-input-wrap">
+              <span class="bp-prefix">#</span>
+              <input type="number" class="bp-input has-prefix" id="bpBlockInput" min="0" max="21948302" step="1" value="21948302" placeholder="21948302">
+            </div>
+            <span class="bp-error" id="bpBlockError">Enter a valid block between 0 and 21,948,302.</span>
+          </div>
+
+          <div class="bp-field">
+            <div class="bp-field-head">
+              <label class="bp-label" for="bpDateInput">Date &amp; time</label>
+              <span class="bp-hint">UTC</span>
+            </div>
+            <input type="datetime-local" class="bp-input" id="bpDateInput" value="2025-03-14T14:22">
+          </div>
+
+          <div class="bp-footer">
+            <button type="button" class="btn btn-secondary" id="bpCancelBtn">Cancel</button>
+            <button type="button" class="btn btn-primary" id="bpApplyBtn">Apply</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div class="workspace-inner">
+        <div class="section-head">
+          <h2 class="section-title">Read state</h2>
+          <span class="section-meta" id="stateSnapshotMeta">Snapshot at #21,948,302 · 2025-03-14 14:22 UTC</span>
+        </div>
+
+        <div class="state-table-wrap">
+          <table class="state-table">
+            <thead>
+              <tr>
+                <th>Function</th>
+                <th>Type</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody id="stateTableBody">
+              <tr>
+                <td class="fn-name">totalSupply()</td>
+                <td><span class="fn-type">uint256</span></td>
+                <td class="fn-val fn-val-num" id="valSupply">58,412,904,118.42 USDC</td>
+              </tr>
+              <tr>
+                <td class="fn-name">balanceOf(0x7f3B…c8E9)</td>
+                <td><span class="fn-type">uint256</span></td>
+                <td class="fn-val fn-val-num" id="valBalance">42,850.00 USDC</td>
+              </tr>
+              <tr>
+                <td class="fn-name">paused()</td>
+                <td><span class="fn-type">bool</span></td>
+                <td class="fn-val fn-val-bool">false</td>
+              </tr>
+              <tr>
+                <td class="fn-name">owner()</td>
+                <td><span class="fn-type">address</span></td>
+                <td class="fn-val">0xFcb19e6a322b27c06842A71e8c725399f049AE3a</td>
+              </tr>
+              <tr>
+                <td class="fn-name">decimals()</td>
+                <td><span class="fn-type">uint8</span></td>
+                <td class="fn-val fn-val-num">6</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const HEAD_BLOCK = 21948302;
+    const HEAD_TIMESTAMP_MS = Date.UTC(2025, 2, 14, 14, 22, 0); // 2025-03-14T14:22Z
+    const BLOCK_TIME_SEC = 12;
+
+    const picker = document.getElementById('blockPicker');
+    const trigger = document.getElementById('bpTrigger');
+    const labelEl = document.getElementById('bpLabel');
+    const blockInput = document.getElementById('bpBlockInput');
+    const dateInput = document.getElementById('bpDateInput');
+    const blockError = document.getElementById('bpBlockError');
+    const latestBtn = document.getElementById('bpLatestBtn');
+    const cancelBtn = document.getElementById('bpCancelBtn');
+    const applyBtn = document.getElementById('bpApplyBtn');
+    const snapshotMeta = document.getElementById('stateSnapshotMeta');
+    const valSupply = document.getElementById('valSupply');
+    const valBalance = document.getElementById('valBalance');
+
+    const state = {
+      open: true,
+      committedBlock: HEAD_BLOCK,
+      committedDateStr: '2025-03-14T14:22',
+      labelMode: 'block', // 'block' | 'date'
+      draftMode: 'block'
+    };
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function msToDatetimeLocalUTC(ms) {
+      const d = new Date(ms);
+      return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+    }
+
+    function formatDisplayDate(datetimeLocalStr) {
+      const [datePart, timePart] = datetimeLocalStr.split('T');
+      const [y, m, d] = datePart.split('-').map(Number);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[m - 1]} ${d}, ${y} · ${timePart} UTC`;
+    }
+
+    function blockToDateStr(blockNum) {
+      const deltaBlocks = HEAD_BLOCK - blockNum;
+      const ms = HEAD_TIMESTAMP_MS - deltaBlocks * BLOCK_TIME_SEC * 1000;
+      return msToDatetimeLocalUTC(ms);
+    }
+
+    function dateStrToBlock(datetimeLocalStr) {
+      const [datePart, timePart] = datetimeLocalStr.split('T');
+      if (!datePart || !timePart) return HEAD_BLOCK;
+      const [y, m, d] = datePart.split('-').map(Number);
+      const [hh, mm] = timePart.split(':').map(Number);
+      const ms = Date.UTC(y, m - 1, d, hh, mm, 0);
+      const deltaBlocks = Math.round((HEAD_TIMESTAMP_MS - ms) / (BLOCK_TIME_SEC * 1000));
+      return Math.max(0, Math.min(HEAD_BLOCK, HEAD_BLOCK - deltaBlocks));
+    }
+
+    function setOpen(open) {
+      state.open = open;
+      picker.classList.toggle('open', open);
+      trigger.setAttribute('aria-expanded', String(open));
+      if (open) {
+        blockInput.value = state.committedBlock;
+        dateInput.value = state.committedDateStr;
+        state.draftMode = state.labelMode;
+        clearError();
+      }
+    }
+
+    function clearError() {
+      blockInput.classList.remove('invalid');
+      blockError.classList.remove('show');
+    }
+
+    function renderCommitted() {
+      const fmtBlock = `#${state.committedBlock.toLocaleString('en-US')}`;
+      labelEl.textContent = state.labelMode === 'date'
+        ? formatDisplayDate(state.committedDateStr)
+        : fmtBlock;
+
+      const [datePart, timePart] = state.committedDateStr.split('T');
+      snapshotMeta.textContent = `Snapshot at ${fmtBlock} · ${datePart} ${timePart} UTC`;
+
+      // Update sample contract read values deterministically by block
+      const delta = HEAD_BLOCK - state.committedBlock;
+      const supply = Math.max(1000000, 58412904118.42 - delta * 142.37);
+      const bal = Math.max(0, 42850 - (delta % 12000) * 1.25);
+      valSupply.textContent = `${supply.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`;
+      valBalance.textContent = `${bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`;
+    }
+
+    trigger.addEventListener('click', () => {
+      setOpen(!state.open);
+    });
+
+    blockInput.addEventListener('input', () => {
+      state.draftMode = 'block';
+      clearError();
+      const val = Number(blockInput.value);
+      if (blockInput.value !== '' && Number.isInteger(val) && val >= 0 && val <= HEAD_BLOCK) {
+        dateInput.value = blockToDateStr(val);
+      }
+    });
+
+    dateInput.addEventListener('input', () => {
+      state.draftMode = 'date';
+      clearError();
+      if (dateInput.value) {
+        blockInput.value = dateStrToBlock(dateInput.value);
+      }
+    });
+
+    latestBtn.addEventListener('click', () => {
+      state.draftMode = 'block';
+      clearError();
+      blockInput.value = HEAD_BLOCK;
+      dateInput.value = blockToDateStr(HEAD_BLOCK);
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      setOpen(false);
+    });
+
+    applyBtn.addEventListener('click', () => {
+      const val = Number(blockInput.value);
+      if (blockInput.value === '' || !Number.isInteger(val) || val < 0 || val > HEAD_BLOCK) {
+        blockInput.classList.add('invalid');
+        blockError.classList.add('show');
+        return;
+      }
+      state.committedBlock = val;
+      state.committedDateStr = dateInput.value || blockToDateStr(val);
+      state.labelMode = state.draftMode;
+      renderCommitted();
+      setOpen(false);
+    });
+
+    document.addEventListener('click', e => {
+      if (state.open && !picker.contains(e.target)) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state.open) {
+        setOpen(false);
+        trigger.focus();
+      }
+    });
+
+    renderCommitted();
+  </script>
+</body>
+</html>

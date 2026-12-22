@@ -10,6 +10,7 @@ import UiBadge from '@controls/ui/UiBadge';
 import UiField from '@controls/ui/UiField';
 import UiIcon from '@controls/ui/UiIcon';
 import UiDialog from '@controls/ui/UiDialog';
+import BlockPicker from '@controls/BlockPicker/BlockPicker';
 import DevBookUiCtr from './DevBookUiCtr.ts';
 
 define DevBookUi extends DevBookUiCtr {
@@ -173,6 +174,16 @@ define DevBookUi extends DevBookUiCtr {
                                     }
                                 }
                                 p .text-muted role='status' > 'Recipient: ~[bind: recipient || "No address entered"]'
+                                .ui-stack.devbook-block-picker {
+                                    h3 .ui-panel-title > 'Block picker';
+                                    div > BlockPicker {
+                                        dualbind value='block' x-signal='dom: blockChanged';
+                                    }
+                                    p .text-muted > 'Value: ~[bind: block] · Changes: ~[bind: blockChanges]';
+                                    div > UiButton variant='secondary' x-tap='resetBlock' > 'Reset block from model';
+                                    p .text-muted > 'Accepts latest, a block number, or a Date in local time. Dates serialize to UTC ISO strings for the backend.';
+                                    pre .devbook-code > "BlockPicker { dualbind value='block' x-signal='dom: blockChanged'; }";
+                                }
                                 pre .devbook-code > "UiField label='Recipient' type='address' { input .ui-input; }"
                             }
                         }

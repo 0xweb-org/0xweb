@@ -10,8 +10,8 @@ define UiField {
         if (this.attr.hint) {
             span .ui-field-hint > '~[this.attr.hint]'
         }
-        if (this.attr.error) {
-            span .ui-field-error role='alert' > '~[this.attr.error]'
+        +if (this.attr.error) {
+            span .ui-field-error role='alert' > '~[bind: this.attr.error]'
         }
     }
 }

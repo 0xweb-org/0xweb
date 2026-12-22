@@ -53,7 +53,7 @@ export namespace $abiInput {
                 return false;
             }
             if (typeof value === 'string') {
-                return value.toLowerCase() === 'true' || value === '1' || value === value;
+                return value.toLowerCase() === 'true' || value === '1';
             }
             return Boolean(value);
         }

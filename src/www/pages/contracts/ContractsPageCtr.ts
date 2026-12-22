@@ -1,3 +1,5 @@
+import { ContractsClient } from '../../clients/ContractsClient';
+
 export class ContractsPageCtr {
     model = { contracts: [], error: '', busy: true };
 
@@ -9,9 +11,11 @@ export class ContractsPageCtr {
         this.model.busy = true;
         this.model.error = '';
         try {
-            const response = await fetch('/api/c/list');
-            if (!response.ok) throw new Error('Unable to load contracts. Please try again.');
-            this.model.contracts = await response.json();
+            const contracts = await new ContractsClient().list();
+            this.model.contracts = contracts.map(item => ({
+                ...item,
+                href: '/contract/' + encodeURIComponent(item.name || item.address) + '?chain=' + encodeURIComponent(item.platform)
+            }));
         } catch (error) {
             this.model.error = error.message;
         } finally {
