@@ -1,0 +1,83 @@
+import './TimelineChart.less';
+import TimelineChartCtr from './TimelineChartCtr.ts';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import UiNumberLabel from '@controls/ui/UiNumberLabel';
+import UiBadge from '@controls/ui/UiBadge';
+import UiIcon from '@controls/ui/UiIcon';
+import UiInlineSelect from '@controls/ui/UiInlineSelect';
+
+define TimelineChart extends TimelineChartCtr {
+    .timeline-chart {
+        +if (error) {
+            .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+        }
+        .timeline-chart-canvas;
+        +if (scales.length > 0) {
+            small .timeline-scale-caption > 'Decimals';
+            .timeline-scale-controls > +for (scale of scales) {
+                .timeline-scale-control {
+                    label {
+                        span .timeline-scale-marker style='background-color: ~[scale.color]' aria-hidden='true';
+                        span > '~[scale.name]';
+                        UiInlineSelect aria-label='~[scale.name] scale' {
+                            option value='auto' title='Automatic scale' > '~[bind: scale.autoLabel]';
+                            option value='0' > 'Raw';
+                            option value='6' > '10⁶';
+                            option value='8' > '10⁸';
+                            option value='18' > '10¹⁸';
+                            option value='custom' > 'Custom';
+                            dualbind value='scale.mode' x-signal='dom: changeScale';
+                        }
+                    }
+                    +if (scale.mode === 'custom') {
+                        input .ui-input type='number' min='0' max='255' step='1' aria-label='~[scale.name] decimals' >
+                            dualbind value='scale.custom' x-signal='dom: changeScale';
+                    }
+                    +if (scale.error) {
+                        span role='alert' > '~[bind: scale.error]';
+                    }
+                }
+            }
+        }
+        +if (selected) {
+            .timeline-snapshot-detail {
+                .timeline-detail-meta {
+                    span title='Time' {
+                        UiIcon name='clock';
+                        span > '~[bind: timestamp]';
+                    }
+                    span title='Block' {
+                        UiIcon name='block';
+                        span > '~[bind: block]';
+                    }
+                }
+                .timeline-detail-fields > +for (field of fields) {
+                    .timeline-detail-field {
+                        strong .timeline-detail-label {
+                            span .timeline-detail-marker style='background-color: ~[field.color]' aria-hidden='true';
+                            span > '~[field.name]';
+                        }
+                        if (field.display) {
+                            div .timeline-scaled-value title='~[field.value]' > '~[field.display]';
+                            small > 'Raw value';
+                        }
+                        if (field.kind === 'address') {
+                            UiAddressLink address='~[field.value]' chain='~[chainId]';
+                        } else if (field.kind === 'bigint') {
+                            UiBigIntLabel value='~[field.value]';
+                        } else if (field.kind === 'number') {
+                            UiNumberLabel value='~[field.numberValue]';
+                        } else if (field.kind === 'bool') {
+                            UiBadge tone='~[field.value === "true" ? "success" : "info"]' > '~[field.value]';
+                        } else if (field.kind === 'unavailable') {
+                            span > '—';
+                        } else {
+                            code .timeline-detail-string > '~[field.value]';
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

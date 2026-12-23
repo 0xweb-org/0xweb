@@ -13,6 +13,9 @@ define BlockPicker extends BlockPickerCtr {
                 path d='m6 9 6 6 6-6';
             }
         }
+        +if (this.attr.hint) {
+            span .block-picker-hint > '~[bind: this.attr.hint]';
+        }
         div .block-picker-overlay role='dialog' aria-label='Select block' style='~[bind: bp.open ? "" : "display: none"]' {
             .block-picker-header {
                 strong > 'Select block';

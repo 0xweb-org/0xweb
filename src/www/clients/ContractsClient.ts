@@ -11,8 +11,30 @@ export interface ContractReadOptions extends HttpOptions {
     block?: number | 'latest' | Date;
 }
 
+export interface ContractTimelinePoint {
+    block: { number: number | null; timestamp: number | null };
+    value: unknown;
+    error: { message: string; code?: string | number } | null;
+}
+
+export interface ContractTimelineOptions extends HttpOptions {
+    from: Date;
+    to: Date;
+    interval: string;
+}
+
 export class ContractsClient {
     constructor(private http = new HttpClient()) {}
+
+    timeline(nameOrAddress: string, signature: string, chain: string, args: string[], options: ContractTimelineOptions) {
+        return this.http.get<ContractTimelinePoint[]>(`/c/timeline/${encodeURIComponent(nameOrAddress)}/${encodeURIComponent(signature)}`, {
+            signal: options.signal,
+            params: {
+                chain, from: options.from.toISOString(), to: options.to.toISOString(), interval: options.interval,
+                ...Object.fromEntries(args.map((value, i) => [`arg${i}`, value]))
+            }
+        });
+    }
 
     list(options: HttpOptions = {}) {
         return this.http.get<InstalledContract[]>('/c/list', options);

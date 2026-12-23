@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '../..');
 const suites = ['devbook', 'loading', 'spinner', 'form-fields', 'wallet', 'intent', 'intent-icons', 'intents-list', 'tx-receipt', 'tx-traces', 'tx-traces-layout', 'ai-assistant', 'panels'];
 suites.push('contract');
 suites.push('block-picker');
+suites.push('timeseries');
 const requested = process.argv.slice(2);
 const testTimeout = Number(process.env.UI_TEST_TIMEOUT_MS ?? 90_000);
 const owned = new Set();

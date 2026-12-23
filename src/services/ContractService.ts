@@ -51,6 +51,13 @@ interface ICallParams {
     abi?: string
 }
 
+interface ITimelineParams extends ICallParams {
+    from: string | number;
+    to?: string | number;
+    interval: string | number;
+    timestampSampleEvery?: number;
+}
+
 
 export class ContractService extends BaseService {
 
@@ -151,6 +158,66 @@ export class ContractService extends BaseService {
         }
         return await this.$write(pkg, abiItem, params);
     }
+    async timeline(nameOrAddress: string, method: string, params: ITimelineParams) {
+        const from = this.parseTimelineBound(params.from, 'from');
+        const to: { block?: number; timestamp?: number } = params.to == null || params.to === 'latest'
+            ? {} : this.parseTimelineBound(params.to, 'to');
+        $require.notNull(params.interval, 'Provide --interval for timeline reads');
+        if ($is.Address(nameOrAddress)) {
+            $require.notNull(params.chain ?? this.app.chain?.client.platform, 'Provide --chain when using a contract address');
+        }
+        const pkg = $is.Address(nameOrAddress)
+            ? { address: nameOrAddress } as IPackageItem
+            : await this.getPackage(nameOrAddress);
+        const abi = await this.getAbiItem(method, pkg, params);
+        $require.True(abi.type === 'function' && $abiUtils.isReadMethod(abi), 'Timeline requires a view or pure function ABI');
+        const platform = params.chain ?? pkg.platform ?? this.app.chain?.client.platform;
+        if (platform !== this.app.chain?.client.platform) {
+            this.app.chain = await di.resolve(PlatformFactory).get(platform as any);
+        }
+        const address = params.address ?? pkg.address;
+        $require.Address(address, 'Contract address invalid');
+        let account = params.account;
+        if (account != null && !$is.Address(account)) {
+            account = (await di.resolve(AccountsService, this.app.config, {}).get(account)).address;
+        }
+        const args = await this.getArguments(abi, params);
+        const interval = typeof params.interval === 'string' && /^\d+(?:\.\d+)?$/.test(params.interval)
+            ? Number(params.interval) : params.interval;
+        const reader = di.resolve(ContractReader, this.chain.client);
+        const points = await reader.readTimelineAsync({
+            address, from: account, methodAbi: abi, params: args,
+            filter: {
+                fromBlock: from.block, fromTimestamp: from.timestamp,
+                toBlock: to.block, toTimestamp: to.timestamp,
+                interval, timestampSampleEvery: params.timestampSampleEvery
+            }
+        });
+        this.printLogTable([
+            ['Block', 'Timestamp (Unix seconds)', 'Value', 'Error'],
+            ...points.map(point => [
+                point.block.number ?? '', point.block.timestamp ?? '',
+                JSON.stringify(point.value, (_key, value) => typeof value === 'bigint' ? value.toString() : value),
+                point.error?.message ?? ''
+            ])
+        ]);
+        return points;
+    }
+
+    private parseTimelineBound(value: string | number, name: string): { block?: number; timestamp?: number } {
+        if (typeof value === 'number' || typeof value === 'string' && /^\d+$/.test(value)) {
+            const block = Number(value);
+            $require.True(Number.isSafeInteger(block) && block >= 0, `Invalid --${name} block number`);
+            return { block };
+        }
+        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value)) {
+            const timestamp = Date.parse(value) / 1_000;
+            $require.True(Number.isFinite(timestamp) && timestamp >= 0, `Invalid --${name} date`);
+            return { timestamp };
+        }
+        throw new Error(`Provide --${name} as a non-negative block number or ISO date`);
+    }
+
     async simulate(nameOrAddress: string, method: string, params: ICallParams) {
         if ($is.Address(nameOrAddress)) {
             $require.notNull(params.chain ?? this.app.chain?.client.platform, 'Provide --chain when using a contract address');

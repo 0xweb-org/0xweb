@@ -8,6 +8,7 @@ import UiAddressLink from '@controls/ui/UiAddressLink';
 import UiField from '@controls/ui/UiField';
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
 import BlockPicker from '@controls/BlockPicker/BlockPicker';
+import TimelineChartViewer from '../../compos/TimelineChartViewer/TimelineChartViewer';
 
 define ContractPage extends ContractPageCtr {
     .page.contract-page {
@@ -22,7 +23,7 @@ define ContractPage extends ContractPageCtr {
             +if (!busy && !error) {
                 .contract-header-status {
                     UiBadge tone='info' > '~[bind: chain]';
-                    BlockPicker {
+                    BlockPicker hint='Read at block' {
                         dualbind value='block' x-signal='dom: blockChanged';
                     }
                 }
@@ -116,6 +117,11 @@ define ContractPage extends ContractPageCtr {
                                         }
                                     }
                                 }
+                            }
+                        }
+                        +with (selected) {
+                            if (abi.stateMutability === 'view') {
+                                TimelineChartViewer address='~[page.address || page.name]' chain='~[page.chain]' abi='~[abi]' argument-inputs='~[inputs]';
                             }
                         }
                     } else {

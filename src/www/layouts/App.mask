@@ -58,6 +58,18 @@ define App extends AppCtr {
                     import DevBookTxTraces from '@www/pages/devbook/DevBookTxTraces';
                     DevBookTxTraces;
                 }
+                View route='devbook/timeseries' {
+                    import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
+                    DevBookTimeseries;
+                }
+                View route='devbook/timeseries/pauser' {
+                    import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
+                    DevBookTimeseries example='pauser';
+                }
+                View route='devbook/timeseries/balancer' {
+                    import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
+                    DevBookTimeseries example='balancer';
+                }
                 View route='devbook' {
                     import DevBook from '@www/pages/devbook/DevBook';
                     DevBook;

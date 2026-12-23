@@ -8,6 +8,12 @@ define DevBook {
             p > 'Explore UI components and transaction views.';
         }
         .ui-stack {
+            UiPanel title='Timeseries' {
+                @content {
+                    p > 'Explore historical contract values with configurable dates and intervals.';
+                    a href='/devbook/timeseries' x-dynamic > 'Explore timeseries';
+                }
+            }
             UiPanel title='UI components' {
                 @content {
                     p > 'Buttons, fields, panels, dialogs, labels, and their states.';

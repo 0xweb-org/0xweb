@@ -166,6 +166,36 @@ export function CContract() {
                 }
             },
             {
+                command: 'timeline',
+                mcp: { additionalProperties: true },
+                description: [
+                    'Read a contract function over a historical block or date range. Historical state requires an archive RPC.',
+                    'Both endpoints are included. Interval spacing uses average block time; maximum 240 points.',
+                    'Timestamps are sampled/interpolated by default; use --timestamp-sample-every 1 for exact timestamps.',
+                    'Supply ABI arguments by name or argN, just as for contract read.',
+                ],
+                example: '0xweb contract timeline USDC totalSupply --from 2026-12-01T00:00:00Z --to 2026-12-08T00:00:00Z --interval 2h --json',
+                arguments: [
+                    { name: 'NameOrAddress', description: 'Contract address or installed contract name', required: true },
+                    { name: 'MethodOrAbi', description: 'Read function name or full ABI signature', required: true },
+                ],
+                params: {
+                    '-c, --chain': { description: "Chain to use. Defaults to the installed contract's chain" },
+                    '--from': { description: 'Starting block number or ISO date', required: true },
+                    '--to': { description: 'Ending block number, ISO date, or latest', default: 'latest' },
+                    '--step, --interval': { description: 'Positive interval in seconds or duration such as 2h or 1d', required: true },
+                    '--timestamp-sample-every': { description: 'Load a timestamp every N points; 1 loads exact timestamps', type: 'number' },
+                    '--address': { description: 'Override the contract address', type: 'address' },
+                    '--account': { description: 'Account name or address to use as the caller' },
+                    '--abi': { description: 'Explicit function ABI, including read mutability and outputs' },
+                    '--json': { description: 'Print timeline points as JSON' },
+                },
+                api: {},
+                async process(args, params, app) {
+                    return di.resolve(ContractService, app).timeline(args[0], args[1], params);
+                }
+            },
+            {
                 command: 'write',
                 mcp: { additionalProperties: true },
                 description: ['Send a contract transaction. Supply method arguments as CLI flags or enter them when prompted'],

@@ -1,0 +1,6 @@
+import './UiInlineSelect.less';
+import UiInlineSelectCtr from './UiInlineSelectCtr.ts';
+
+define UiInlineSelect extends UiInlineSelectCtr {
+    select .ui-inline-select @[...attr] x-signal='change: selectValue' > @placeholder;
+}

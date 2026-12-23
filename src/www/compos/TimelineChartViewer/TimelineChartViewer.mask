@@ -1,0 +1,65 @@
+import './TimelineChartViewer.less';
+import TimelineChartViewerCtr from './TimelineChartViewerCtr.ts';
+import TimelineChart from '../TimelineChart/TimelineChart';
+import UiPanel from '@controls/ui/UiPanel';
+import UiButton from '@controls/ui/UiButton';
+import UiField from '@controls/ui/UiField';
+import UiIcon from '@controls/ui/UiIcon';
+
+define TimelineChartViewer extends TimelineChartViewerCtr {
+    .timeline-viewer > UiPanel title='Timeline' description='Historical contract values. Dates use your local time zone.' {
+        @status {
+            UiButton .timeline-refresh variant='secondary' busy='~[bind: busy]' busyText='Loading timeline…' x-tap='refresh' {
+                UiIcon name='refresh';
+                span > 'Refresh';
+            }
+        }
+        @content {
+            if (inputs.length) {
+                .timeline-arguments {
+                    for (input of inputs) {
+                        UiField label='~[input.name]' type='~[input.type]' {
+                            input .timeline-argument.ui-input type='text' > dualbind value='input.value';
+                        }
+                    }
+                }
+            }
+            .timeline-controls {
+                UiField label='From' {
+                    input .timeline-from.ui-input type='datetime-local' step='60' > dualbind value='fromTimestamp';
+                }
+                UiField label='To' hint='~[bind: timeline.formatTimespan(fromTimestamp, toTimestamp)]' {
+                    input .timeline-to.ui-input type='datetime-local' step='60' > dualbind value='toTimestamp';
+                }
+                UiField label='Interval' hint='30m, 6h, 1d, or 1month (31-day sampling)' {
+                    input .timeline-interval.ui-input type='text' > dualbind value='interval';
+                }
+            }
+            +if (error) {
+                .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+            }
+            +if (points != null && points.length === 0) {
+                p role='status' > 'No samples returned for this range.';
+            }
+            TimelineChart;
+            +if (points != null && points.length > 0) {
+                if (snapshots) {
+                    p .timeline-note > '~[bind: points.length] samples. Hover or click a marker to inspect all fields. Numeric multipliers are configurable and do not imply token units; exact raw values remain available. Chart coordinates are approximate. Values between snapshots are unknown; sample timestamps may be interpolated.';
+                } else {
+                    p .timeline-note > '~[bind: points.length] samples. Raw contract units; hover for exact values. Chart coordinates use approximate floating-point values; sample timestamps may be interpolated.';
+                }
+            }
+            +if (missingTimestamps) {
+                p role='status' > '~[bind: missingTimestamps] samples have no timestamp and cannot be plotted.';
+            }
+            +if (failures.length) {
+                details .timeline-failures {
+                    summary > '~[bind: failures.length] samples failed (shown as gaps)';
+                    ul > +for (failure of failures) {
+                        li > 'Block ~[failure.block]: ~[failure.message]';
+                    }
+                }
+            }
+        }
+    }
+}

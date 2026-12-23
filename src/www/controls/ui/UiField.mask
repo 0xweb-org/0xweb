@@ -7,8 +7,8 @@ define UiField {
             }
         }
         @placeholder;
-        if (this.attr.hint) {
-            span .ui-field-hint > '~[this.attr.hint]'
+        +if (this.attr.hint) {
+            span .ui-field-hint > '~[bind: this.attr.hint]'
         }
         +if (this.attr.error) {
             span .ui-field-error role='alert' > '~[bind: this.attr.error]'

@@ -1,0 +1,92 @@
+.timeline-chart {
+    min-width: 0;
+}
+
+.timeline-scale-caption {
+    display: block;
+    color: #94a3b8;
+    font-size: 11px;
+    margin: 8px 0 6px;
+}
+
+.timeline-scale-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: #64748b;
+    .timeline-scale-control, label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ui-input { width: auto; max-width: 120px; padding: 4px 8px; }
+    [role='alert'] { color: #b91c1c; font-size: 12px; }
+    .timeline-scale-marker { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; }
+}
+
+.timeline-scaled-value { color: #0550ae; font-family: monospace; overflow-wrap: anywhere; margin: 4px 0; }
+
+.timeline-snapshot-tooltip {
+    padding: 10px 12px;
+    box-sizing: border-box;
+    width: max-content;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: min(560px, calc(100vw - 32px));
+    .timeline-tooltip-meta, .timeline-tooltip-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .timeline-tooltip-meta {
+        margin-bottom: 4px;
+        svg { width: 16px; height: 16px; flex: 0 0 16px; }
+    }
+    .timeline-tooltip-label { margin-top: 10px; }
+    .timeline-tooltip-marker {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: 0 0 9px;
+    }
+    .timeline-snapshot-tooltip-value {
+        margin: 4px 0;
+        font-family: monospace;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+    .syntax-number { color: #0550ae; }
+    .syntax-string { color: #22863a; }
+    .syntax-boolean { color: #8250df; }
+    .syntax-unavailable { color: #6b7280; }
+    .timeline-tooltip-address { white-space: nowrap; }
+    @media (max-width: 520px) {
+        .timeline-tooltip-address { white-space: normal; }
+    }
+}
+
+.timeline-snapshot-detail {
+    .timeline-detail-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-bottom: 16px;
+        > span { display: flex; align-items: center; gap: 6px; }
+        svg { width: 16px; height: 16px; }
+    }
+    .timeline-detail-fields { display: grid; gap: 16px; }
+    .timeline-detail-field { min-width: 0; }
+    .timeline-detail-label { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .timeline-detail-marker { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+    .timeline-detail-string { color: #22863a; white-space: pre-wrap; }
+    .ui-number-label { color: #0550ae; }
+    .ui-bigint-label { max-width: 100%; flex-wrap: wrap; }
+    .ui-bigint-value { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+    .ui-address-link { max-width: 100%; }
+    .ui-address-link-address { overflow-wrap: anywhere; white-space: normal; }
+}

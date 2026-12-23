@@ -1,0 +1,21 @@
+import './DevBookTimeseries.less';
+import DevBookTimeseriesCtr from './DevBookTimeseriesCtr.ts';
+import TimelineChartViewer from '../../compos/TimelineChartViewer/TimelineChartViewer';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+
+define DevBookTimeseries extends DevBookTimeseriesCtr {
+    .page {
+        header .page-heading > div {
+            a href='/devbook' x-dynamic > 'Back to DevBook';
+            h1 > 'Timeseries';
+            p > '~[title] on Ethereum. Loads live historical data through the configured RPC.';
+            UiAddressLink address='~[address]' chain='1';
+        }
+        nav .timeseries-examples aria-label='Timeseries examples' {
+            a class='ui-button ui-button-~[example === "supply" ? "primary" : "secondary"]' href='/devbook/timeseries' x-dynamic > 'Total supply';
+            a class='ui-button ui-button-~[example === "pauser" ? "primary" : "secondary"]' href='/devbook/timeseries/pauser' x-dynamic > 'Pauser snapshots';
+            a class='ui-button ui-button-~[example === "balancer" ? "primary" : "secondary"]' href='/devbook/timeseries/balancer' x-dynamic > 'Balancer pool token';
+        }
+        TimelineChartViewer address='~[address]' abi='~[abi]' args='~[args]' chain='eth' auto-load=true from='~[from]' to='~[to]' interval='~[interval]';
+    }
+}

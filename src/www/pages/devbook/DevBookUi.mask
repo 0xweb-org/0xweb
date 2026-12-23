@@ -8,6 +8,7 @@ import UiButton from '@controls/ui/UiButton';
 import UiPanel from '@controls/ui/UiPanel';
 import UiBadge from '@controls/ui/UiBadge';
 import UiField from '@controls/ui/UiField';
+import UiInlineSelect from '@controls/ui/UiInlineSelect';
 import UiIcon from '@controls/ui/UiIcon';
 import UiDialog from '@controls/ui/UiDialog';
 import BlockPicker from '@controls/BlockPicker/BlockPicker';
@@ -148,6 +149,12 @@ define DevBookUi extends DevBookUiCtr {
                                     UiField label='Network' {
                                         select .ui-input { option > 'Ethereum'; option > 'Arbitrum'; }
                                     }
+                                    UiField label='Inline select' hint='A compact picker with a dotted underline.' {
+                                        UiInlineSelect aria-label='Inline network' {
+                                            option value='eth' > 'Ethereum';
+                                            option value='arb' > 'Arbitrum';
+                                        }
+                                    }
                                 }
                                 UiField label='Calldata' type='bytes' {
                                     textarea .ui-input placeholder='0x...' rows='3';
@@ -176,13 +183,13 @@ define DevBookUi extends DevBookUiCtr {
                                 p .text-muted role='status' > 'Recipient: ~[bind: recipient || "No address entered"]'
                                 .ui-stack.devbook-block-picker {
                                     h3 .ui-panel-title > 'Block picker';
-                                    div > BlockPicker {
+                                    div > BlockPicker hint='Block number or local date' {
                                         dualbind value='block' x-signal='dom: blockChanged';
                                     }
                                     p .text-muted > 'Value: ~[bind: block] · Changes: ~[bind: blockChanges]';
                                     div > UiButton variant='secondary' x-tap='resetBlock' > 'Reset block from model';
                                     p .text-muted > 'Accepts latest, a block number, or a Date in local time. Dates serialize to UTC ISO strings for the backend.';
-                                    pre .devbook-code > "BlockPicker { dualbind value='block' x-signal='dom: blockChanged'; }";
+                                    pre .devbook-code > "BlockPicker hint='Block number or local date' { dualbind value='block' x-signal='dom: blockChanged'; }";
                                 }
                                 pre .devbook-code > "UiField label='Recipient' type='address' { input .ui-input; }"
                             }

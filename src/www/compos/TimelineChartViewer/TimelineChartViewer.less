@@ -1,0 +1,29 @@
+.timeline-viewer {
+    min-width: 0;
+    .timeline-refresh > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .timeline-refresh svg {
+        display: block;
+        flex-shrink: 0;
+    }
+    .timeline-arguments {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .timeline-controls {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    .ui-field, .ui-input { min-width: 0; width: 100%; }
+    .timeline-note { color: var(--color-text-muted, #6b7280); font-size: 12px; }
+    .timeline-failures { margin-top: 12px; overflow-wrap: anywhere; }
+    @media (max-width: 700px) {
+        .timeline-controls { grid-template-columns: minmax(0, 1fr); }
+    }
+}

@@ -14,6 +14,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             {type:'function', name:'transfer', stateMutability:'nonpayable', inputs:[{name:'to',type:'address'}], outputs:[]}
         ];
         window.readRequests = [];
+        window.timelineRequests = [];
         window.fetch = (input, options) => {
             const url = new URL(input, location.href);
             let result;
@@ -25,6 +26,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                 result = abi;
             } else if (url.pathname === '/api/abi/get') {
                 result = {[address]: abi};
+            } else if (url.pathname.startsWith('/api/c/timeline/')) {
+                window.timelineRequests.push({path:decodeURIComponent(url.pathname),params:Object.fromEntries(url.searchParams)});
+                result = [{block:{number:1,timestamp:1797000000},value:'123456789012345678901',error:null}];
             } else if (url.pathname.startsWith('/api/c/read/')) {
                 window.readRequests.push({path:decodeURIComponent(url.pathname),params:Object.fromEntries(url.searchParams)});
                 return new Promise(resolve => {
@@ -61,6 +65,11 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("!!document.querySelector('.contract-result')");
     check(await evaluate("document.querySelector('.contract-result').textContent.includes('123456789012345678901')"), 'large output remains exact');
     check(await evaluate("document.querySelector('.contract-result .ui-bigint-value').textContent === '123456789012345678901'"), 'uint256 output uses BigInt label without precision loss');
+    check(await evaluate("timelineRequests.length === 0 && !!document.querySelector('.timeline-viewer') && document.querySelector('.timeline-argument').value === '0x' + '2'.repeat(40)"), 'view timeline shares read arguments and waits for refresh');
+    check(await evaluate("Boolean(document.querySelector('.contract-result').compareDocumentPosition(document.querySelector('.timeline-viewer')) & Node.DOCUMENT_POSITION_FOLLOWING)"), 'timeline follows result panel');
+    await evaluate("document.querySelector('.timeline-viewer button').click()");
+    await until("timelineRequests.length === 1 && !!document.querySelector('.timeline-viewer .apexcharts-svg')");
+    check(await evaluate("timelineRequests[0].params.chain === 'polygon' && timelineRequests[0].params.arg0 === '0x'+'2'.repeat(40) && timelineRequests[0].path.includes('balanceOf(address owner)')"), 'timeline uses current contract chain ABI and arguments');
     await screenshot('read-result');
     await evaluate("var input = document.querySelector('.contract-argument'); input.value = 'not-an-address'; input.dispatchEvent(new Event('input',{bubbles:true}))");
     check(await evaluate("document.querySelector('.ui-field-error').textContent.includes('valid address') && document.querySelector('.contract-argument').getAttribute('aria-invalid') === 'true'"), 'invalid address shows an inline field error while typing');
@@ -71,9 +80,11 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("JSON.stringify([...document.querySelectorAll('.contract-function-group')].map(group => ({name:group.querySelector('h2').textContent, functions:[...group.querySelectorAll('.contract-function span')].map(x => x.textContent)}))) === JSON.stringify([{name:'Read',functions:['balanceOf','balanceOf','check','name','owner','sizes']},{name:'Write',functions:['transfer']}])"), 'read and write groups sorted by function name');
     await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function name(')).click()");
     await until('readRequests.length === 2');
+    check(await evaluate("mask.Compo.find(window.app, 'TimelineChartViewer').abi.name === 'name' && !document.querySelector('.timeline-viewer .apexcharts-svg')"), 'switching functions resets the timeline');
     check(await evaluate("readRequests[1].path.includes('name()') && readRequests[1].params.arg0 == null"), 'zero-input functions read automatically on selection');
     await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function transfer(')).click(); finishRead()");
     await delay(100);
+    check(await evaluate("!document.querySelector('.timeline-viewer')"), 'write functions do not show historical timeline');
     await until("document.querySelector('.contract-detail')?.textContent.includes('future update')");
     check(await evaluate("![...document.querySelectorAll('.contract-read-form, .contract-result')].some(x => x.offsetParent) && document.querySelector('.contract-detail').textContent.includes('future update')"), 'writes disabled and stale read discarded');
     await evaluate("var search = document.querySelector('.contract-search'); search.value = 'uint256 id'; search.dispatchEvent(new Event('input',{bubbles:true})); search.dispatchEvent(new Event('change',{bubbles:true}))");
@@ -120,5 +131,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until('readRequests.length === 6');
     check(await evaluate("!('block' in readRequests[5].params)"), 'latest omits the historical block parameter');
     await evaluate('finishRead()');
+    await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function check(')).click()");
+    check(await evaluate("!document.querySelector('.timeline-viewer')"), 'pure functions do not show historical timeline');
     check(errors.length === 0, JSON.stringify(errors));
 };
