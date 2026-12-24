@@ -27,7 +27,7 @@ interface TraceRow {
 }
 
 export class TxTracesCtr {
-    @mask.deco.attr()
+    @mask.deco.attr({ default: null })
     tx: {
         chainId: string | number;
         from: string;
@@ -35,7 +35,7 @@ export class TxTracesCtr {
         data?: string;
         input?: string;
         value?: string | number | bigint;
-    };
+    } | null;
 
     @mask.deco.attr({ type: 'number', default: null })
     block?: number;
@@ -76,18 +76,18 @@ export class TxTracesCtr {
     onRenderStart() {
         this.model.readOnly = this.result != null;
         Object.assign(this.model, {
-            chain: this.tx.chainId, from: this.tx.from, to: this.tx.to,
-            network: Number(this.tx.chainId) === 1 ? 'Ethereum Mainnet' : `Chain ${Number(this.tx.chainId)}`
+            chain: this.tx?.chainId ?? 1, from: this.tx?.from ?? '', to: this.tx?.to ?? '',
+            network: this.tx == null ? 'No transaction selected' : Number(this.tx.chainId) === 1 ? 'Ethereum Mainnet' : `Chain ${Number(this.tx.chainId)}`
         });
         if (this.result != null) {
-            this.model.chain = this.tx.chainId;
+            this.model.chain = this.tx?.chainId ?? 1;
             this.showResult(this.result);
         }
     }
 
     @mask.deco.slotPrivate()
     async trace() {
-        if (this.result != null || this.model.busy || this.abort.signal.aborted) {
+        if (!this.tx || this.result != null || this.model.busy || this.abort.signal.aborted) {
             return;
         }
         Object.assign(this.model, {

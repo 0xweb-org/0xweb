@@ -15,7 +15,7 @@ define TxTraces extends TxTracesCtr {
             @status {
                 UiBadge tone='~[bind: tone]' > '~[bind: status]';
                 if (!readOnly) {
-                    UiButton .tx-traces-run variant='secondary' busy='~[bind: busy]' busyText='Loading and decoding traces...' x-tap='trace' > '~[bind: completed ? "Run again" : "Run trace"]';
+                    UiButton .tx-traces-run variant='secondary' disabled='~[bind: this.tx == null]' busy='~[bind: busy]' busyText='Loading and decoding traces...' x-tap='trace' > '~[bind: completed ? "Run again" : "Run trace"]';
                 }
                 +if (completed && !busy) {
                     UiButton .tx-traces-ask-ai variant='secondary' x-tap='askAi' {
@@ -37,7 +37,11 @@ define TxTraces extends TxTracesCtr {
                     }
                     .tx-traces-participant {
                         span > 'To';
-                        UiAddressLink address='~[to]' chain='~[chain]' short;
+                        if (to) {
+                            UiAddressLink address='~[to]' chain='~[chain]' short;
+                        } else {
+                            span > 'Unavailable';
+                        }
                     }
                 }
                 +if (error) {

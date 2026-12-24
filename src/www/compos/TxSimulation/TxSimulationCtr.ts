@@ -2,7 +2,7 @@ import { SimulationClient } from '../../clients/SimulationClient';
 import type { TEth } from '@dequanto/models/TEth';
 
 export class TxSimulationCtr {
-    @mask.deco.attr()
+    @mask.deco.attr({ default: null })
     tx: {
         chainId: string | number;
         from: string;
@@ -10,7 +10,7 @@ export class TxSimulationCtr {
         data?: string;
         input?: string;
         value?: string | number | bigint
-    };
+    } | null;
 
     @mask.deco.attr({ type: 'number', default: null })
     block?: number;
@@ -28,7 +28,7 @@ export class TxSimulationCtr {
 
     @mask.deco.slotPrivate()
     async simulate() {
-        if (this.model.busy || this.abort.signal.aborted) {
+        if (!this.tx || this.model.busy || this.abort.signal.aborted) {
             return;
         }
         Object.assign(this.model, { busy: true, completed: false, success: false, error: '', receipt: null, status: 'Loading simulation data...' });

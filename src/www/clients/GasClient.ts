@@ -8,6 +8,7 @@ export interface GasTransaction {
     from: string;
     to: string;
     data: string;
+    value?: string;
 }
 
 export interface GasPrice {

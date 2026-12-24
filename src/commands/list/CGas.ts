@@ -46,6 +46,7 @@ export function CGas(): ICommand {
                     '--from': { description: 'Sender address', type: 'address', required: true },
                     '--to': { description: 'Target address', type: 'address', required: true },
                     '--data': { description: 'Hex-encoded calldata; use 0x for an empty payload', type: 'hex', required: true },
+                    '--value': { description: 'Native currency value in wei', type: 'string' },
                 },
                 async process(args, params, app) {
                     const result = await new GasService(app).estimate(params);

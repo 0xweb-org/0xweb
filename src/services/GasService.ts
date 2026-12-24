@@ -21,13 +21,19 @@ export class GasService extends BaseService {
         };
     }
 
-    async estimate(params: { from: string; to: string; data: string }) {
+    async estimate(params: { from: string; to: string; data: string; value?: string }) {
         const from = $require.Address(params.from, 'Invalid sender address');
         const to = $require.Address(params.to, 'Invalid target address');
         $require.True(typeof params.data === 'string' && /^0x([0-9a-fA-F]{2})*$/.test(params.data), 'Data must be a hex-encoded byte string');
         const data = params.data as TEth.Hex;
         const client = $require.notNull(this.app?.chain, 'Chain not initialized').client;
-        const gas = await client.getGasEstimation(from, { to, data });
+        let value: bigint;
+        if (params.value != null) {
+            $require.True(/^\d+$/.test(params.value), 'Value must be a non-negative integer in wei');
+            value = BigInt(params.value);
+            $require.True(value < 2n ** 256n, 'Value exceeds uint256');
+        }
+        const gas = await client.getGasEstimation(from, { to, data, ...(value != null ? { value } : {}) });
         return { chain: client.platform, gas: gas.toString() };
     }
 }

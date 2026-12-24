@@ -1,0 +1,27 @@
+.contract-writer {
+    min-width: 0;
+    container-type: inline-size;
+    .writer-overview {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) ~"max(20%, 300px)";
+        align-items: start;
+        gap: 24px;
+    }
+    .writer-form, .writer-checks, .writer-check > div { min-width: 0; }
+    .writer-form .ui-input { width: 100%; min-width: 0; }
+    .writer-checks .ui-button { max-width: 100%; }
+    .writer-check { display: flex; align-items: flex-start; gap: 10px; }
+    .writer-check svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .writer-check-icon { display: inline-flex; flex-shrink: 0; }
+    .writer-check-icon.is-success { color: #15945e; }
+    .writer-check-icon.is-warning { color: #b7791f; }
+    .writer-check small { display: block; color: var(--text-muted); overflow-wrap: anywhere; }
+    .writer-gas { width: 100%; font-size: 13px; }
+    .writer-gas th { text-align: left; font-weight: normal; }
+    .writer-gas td { text-align: right; }
+    pre, code { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+@container (max-width: 640px) {
+    .contract-writer .writer-overview { grid-template-columns: minmax(0, 1fr); }
+}

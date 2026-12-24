@@ -1,0 +1,127 @@
+import './Writer.less';
+import WriterCtr from './WriterCtr.ts';
+import UiPanel from '@controls/ui/UiPanel';
+import UiField from '@controls/ui/UiField';
+import UiButton from '@controls/ui/UiButton';
+import UiIcon from '@controls/ui/UiIcon';
+import UiNumberLabel from '@controls/ui/UiNumberLabel';
+import UiDialog from '@controls/ui/UiDialog';
+import UiSpinner from '@controls/ui/UiSpinner';
+import ConnectButton from '@controls/ConnectButton/ConnectButton';
+import TxSimulation from '../../compos/TxSimulation/TxSimulation';
+import TxTraces from '../../compos/TxTraces/TxTraces';
+import TxReceipt from '../../compos/TxReceipt/TxReceipt';
+
+define Writer extends WriterCtr {
+    .contract-writer.ui-stack {
+        .writer-overview {
+            form .writer-form.ui-stack x-signal='submit: review' {
+                for (input of inputs) {
+                    UiField label='~[input.name]' type='~[input.abi.type]' hint='~[input.hint]' error='~[bind: input.error]' {
+                        input .ui-input.writer-argument type='text' disabled='~[bind: submitting || hash ? true : null]' aria-invalid='~[bind: input.error ? "true" : "false"]' {
+                            dualbind value='input.value' x-signal='dom: edit';
+                        }
+                    }
+                }
+                if (!inputs.length) {
+                    p .text-muted > 'This function has no inputs.';
+                }
+                if (payable) {
+                    UiField label='Native value' type='wei' hint='Amount of native currency to send, in wei.' {
+                        input .ui-input.writer-value type='text' inputmode='numeric' disabled='~[bind: submitting || hash ? true : null]' >
+                            dualbind value='value' x-signal='dom: edit';
+                    }
+                }
+                +if (error) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+                }
+                div > UiButton type='submit' busy='~[bind: reviewing]' busyText='Preparing review...' disabled='~[bind: submitting || hash]' > 'Review transaction';
+            }
+            aside .writer-checks {
+                UiPanel title='Submission checks' {
+                    @content > .ui-stack {
+                        .writer-check {
+                            span .writer-check-icon class='~[bind: wallet ? "is-success" : "is-warning"]' {
+                                +if (wallet) {
+                                    UiIcon name='check';
+                                } else {
+                                    UiIcon name='warning';
+                                }
+                            }
+                            div {
+                                span > '~[bind: walletStatus]';
+                                small > '~[bind: wallet]';
+                            }
+                        }
+                        .writer-check {
+                            span .writer-check-icon class='~[bind: chainMatches ? "is-success" : "is-warning"]' {
+                                +if (chainMatches) {
+                                    UiIcon name='check';
+                                } else {
+                                    UiIcon name='warning';
+                                }
+                            }
+                            span > '~[bind: networkStatus]';
+                        }
+                        ConnectButton;
+                        +if (tx) {
+                            +if (gasBusy) {
+                                UiSpinner label='Estimating gas...';
+                            }
+                            +if (gasError) {
+                                .ui-notice.ui-notice-error role='alert' > '~[bind: gasError]';
+                            }
+                            +if (priceError) {
+                                .ui-notice.ui-notice-error role='alert' > '~[bind: priceError]';
+                            }
+                            table .writer-gas > tbody {
+                                tr {
+                                    th scope='row' > 'Estimated gas';
+                                    td > UiNumberLabel value='~[bind: gas]';
+                                }
+                                tr {
+                                    th scope='row' > 'Gas price';
+                                    td > UiNumberLabel value='~[bind: gasPrice]' type='gwei';
+                                }
+                            }
+                            UiButton variant='secondary' busy='~[bind: gasBusy]' disabled='~[bind: submitting || hash]' x-tap='checkGas' > 'Refresh estimate';
+                            details {
+                                summary > 'Calldata';
+                                pre > '~[bind: tx.data]';
+                            }
+                            .writer-submit > UiButton busy='~[bind: submitting]' busyText='Submitting...' disabled='~[bind: !wallet || !chainMatches || gasBusy || gasError || gas == null || hash]' x-tap='submit' > 'Submit transaction';
+                        }
+                        +if (status) {
+                            p role='status' > '~[bind: status]';
+                            UiButton variant='secondary' x-tap='showProgress' > 'View progress';
+                        }
+                    }
+                }
+            }
+        }
+
+        +with (tx) {
+            TxSimulation tx='~[writer.tx]';
+            TxTraces tx='~[writer.tx]';
+        }
+
+        +if (receipt) {
+            TxReceipt tx='~[tx]' receipt='~[receipt]';
+        }
+        UiDialog id='writer-progress' title='Transaction progress' {
+            .ui-stack {
+                +if (submitting) {
+                    UiSpinner label='~[bind: status]';
+                } else {
+                    p role='status' > '~[bind: status]';
+                }
+                +if (hash) {
+                    code > '~[bind: hash]';
+                }
+                +if (submissionError) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: submissionError]';
+                }
+            }
+        }
+    }
+}

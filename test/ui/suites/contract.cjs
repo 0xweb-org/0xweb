@@ -85,8 +85,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function transfer(')).click(); finishRead()");
     await delay(100);
     check(await evaluate("!document.querySelector('.timeline-viewer')"), 'write functions do not show historical timeline');
-    await until("document.querySelector('.contract-detail')?.textContent.includes('future update')");
-    check(await evaluate("![...document.querySelectorAll('.contract-read-form, .contract-result')].some(x => x.offsetParent) && document.querySelector('.contract-detail').textContent.includes('future update')"), 'writes disabled and stale read discarded');
+    await until("!!document.querySelector('.contract-writer')");
+    check(await evaluate("![...document.querySelectorAll('.contract-read-form, .contract-result')].some(x => x.offsetParent) && !!document.querySelector('.contract-writer')"), 'writer displayed and stale read discarded');
     await evaluate("var search = document.querySelector('.contract-search'); search.value = 'uint256 id'; search.dispatchEvent(new Event('input',{bubbles:true})); search.dispatchEvent(new Event('change',{bubbles:true}))");
     await until("document.querySelectorAll('.contract-function').length === 1");
     check(await evaluate("document.querySelectorAll('.contract-function-group').length === 1 && document.querySelector('.contract-function-group-title').textContent === 'Read'"), 'search hides empty groups');

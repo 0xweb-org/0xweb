@@ -9,6 +9,7 @@ import UiField from '@controls/ui/UiField';
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
 import BlockPicker from '@controls/BlockPicker/BlockPicker';
 import TimelineChartViewer from '../../compos/TimelineChartViewer/TimelineChartViewer';
+import Writer from './Writer';
 
 define ContractPage extends ContractPageCtr {
     .page.contract-page {
@@ -80,7 +81,7 @@ define ContractPage extends ContractPageCtr {
                                             div > UiButton type='submit' busy='~[bind: page.reading]' busyText='Reading...' > 'Read';
                                         }
                                     } else {
-                                        .ui-notice > 'Write functions will be available in a future update.';
+                                        Writer abi='~[abi]' address='~[page.address]' chain-id='~[page.chainId]';
                                     }
                                 }
                             }

@@ -14,6 +14,7 @@ define TxSimulation extends TxSimulationCtr {
             UiBadge tone='~[bind: success ? "success" : "info"]' > '~[bind: status]';
             UiButton
                 variant='secondary'
+                disabled='~[bind: this.tx == null]'
                 busy='~[bind: busy]'
                 busyText='Loading simulation data...'
                 x-tap='simulate' > '~[bind: completed ? "Run again" : "Run simulation"]';
