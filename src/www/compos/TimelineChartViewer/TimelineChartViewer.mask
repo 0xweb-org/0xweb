@@ -15,7 +15,7 @@ define TimelineChartViewer extends TimelineChartViewerCtr {
             }
         }
         @content {
-            if (inputs.length) {
+            if (inputs.length && this.argumentInputs == null) {
                 .timeline-arguments {
                     for (input of inputs) {
                         UiField label='~[input.name]' type='~[input.type]' {

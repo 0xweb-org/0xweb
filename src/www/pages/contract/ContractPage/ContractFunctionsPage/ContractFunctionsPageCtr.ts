@@ -1,9 +1,9 @@
-import { ContractsClient } from '../../clients/ContractsClient';
+import { ContractsClient } from '@www/clients/ContractsClient';
 import { FunctionFragment } from '@dequanto/abi/fragments';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
 import { $config } from '@dequanto/utils/$config';
 import type { TAbiItem, TAbiInput } from '@dequanto/types/TAbi';
-import type { BlockPickerValue } from '../../controls/BlockPicker/BlockPickerCtr';
+import type { BlockPickerValue } from '@controls/BlockPicker/BlockPickerCtr';
 
 interface ContractInput {
     name: string;
@@ -32,7 +32,7 @@ interface ContractOutput {
     integerBits: number;
 }
 
-export class ContractPageCtr {
+export class ContractFunctionsPageCtr {
     model = {
         busy: true, error: '', name: '', address: '', chain: '', chainId: 1,
         block: 'latest' as BlockPickerValue,
@@ -79,7 +79,12 @@ export class ContractPageCtr {
                 }))
             }));
             this.filter();
-            this.select(null, this.model.functions.find(item => item.read)?.id ?? this.model.functions[0]?.id);
+            const requested = new URLSearchParams(location.search).get('fn');
+            const functions = this.model.groups.flatMap(group => group.functions);
+            const selected = functions.find(item => FunctionFragment.from(item.abi).format('sighash') === requested)
+                || functions.find(item => item.name === requested)
+                || functions[0];
+            this.select(null, selected?.id);
         } catch (error) {
             if (!this.abort.signal.aborted) {
                 this.model.error = error.message;
@@ -116,9 +121,25 @@ export class ContractPageCtr {
         this.model.hasResult = false;
         this.model.result = '';
         this.model.outputs = [];
+        this.updateFunctionQuery();
         if (this.model.selected?.read && this.model.selected.inputs.length === 0) {
             void this.read();
         }
+    }
+
+    private updateFunctionQuery() {
+        const selected = this.model.selected;
+        const url = new URL(location.href);
+        if (selected) {
+            const overloaded = this.model.functions.filter(item => item.name === selected.name).length > 1;
+            url.searchParams.set('fn', overloaded
+                ? FunctionFragment.from(selected.abi).format('sighash')
+                : selected.name);
+        } else {
+            url.searchParams.delete('fn');
+        }
+        ruta.navigate(url.pathname + url.search + url.hash, { replace: true, silent: true });
+        mask.Compo.signal.emitOut(this, 'functionSelected', this, [url.search]);
     }
 
     @mask.deco.slotPrivate()

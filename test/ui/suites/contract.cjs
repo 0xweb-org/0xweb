@@ -5,8 +5,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         const previousFetch = window.fetch;
         const address = '0x' + '1'.repeat(40);
         const abi = [
-            {type:'function', name:'balanceOf', stateMutability:'view', inputs:[{name:'owner',type:'address'}], outputs:[{type:'uint256'}]},
             {type:'function', name:'name', stateMutability:'view', inputs:[], outputs:[{type:'string'}]},
+            {type:'function', name:'balanceOf', stateMutability:'view', inputs:[{name:'owner',type:'address'}], outputs:[{type:'uint256'}]},
             {type:'function', name:'sizes', stateMutability:'view', inputs:[], outputs:[{name:'small',type:'uint32'},{name:'medium',type:'uint64'},{name:'large',type:'uint128'}]},
             {type:'function', name:'owner', stateMutability:'view', inputs:[], outputs:[{type:'address'}]},
             {type:'function', name:'check', stateMutability:'pure', inputs:[{name:'enabled',type:'bool'}], outputs:[{type:'bool'}]},
@@ -53,6 +53,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(true, 'installed contract links include network');
     await evaluate("document.querySelector('a[href=\"/contract/Token?chain=polygon\"]').click()");
     await until("document.querySelectorAll('.contract-function').length === 7");
+    check(await evaluate("document.querySelector('.contract-function').classList.contains('active') && document.querySelectorAll('.contract-function.active').length === 1"), 'initial selection follows sorted display order rather than ABI order');
     check(await evaluate("document.querySelector('.contract-page h1').textContent === 'Token' && document.querySelector('.contract-page').textContent.includes('polygon')"), 'name route loads installed network and ABI');
     await evaluate("document.querySelector('.contract-read-form').requestSubmit()");
     await until("document.querySelector('.contract-detail').textContent.includes('Enter a value')");
@@ -65,7 +66,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("!!document.querySelector('.contract-result')");
     check(await evaluate("document.querySelector('.contract-result').textContent.includes('123456789012345678901')"), 'large output remains exact');
     check(await evaluate("document.querySelector('.contract-result .ui-bigint-value').textContent === '123456789012345678901'"), 'uint256 output uses BigInt label without precision loss');
-    check(await evaluate("timelineRequests.length === 0 && !!document.querySelector('.timeline-viewer') && document.querySelector('.timeline-argument').value === '0x' + '2'.repeat(40)"), 'view timeline shares read arguments and waits for refresh');
+    check(await evaluate("timelineRequests.length === 0 && !!document.querySelector('.timeline-viewer') && !document.querySelector('.timeline-argument') && mask.Compo.find(window.app, 'TimelineChartViewer').model.inputs === mask.Compo.find(window.app, 'ContractFunctionsPage').model.selected.inputs"), 'embedded timeline reuses read arguments without duplicate fields and waits for refresh');
     check(await evaluate("Boolean(document.querySelector('.contract-result').compareDocumentPosition(document.querySelector('.timeline-viewer')) & Node.DOCUMENT_POSITION_FOLLOWING)"), 'timeline follows result panel');
     await evaluate("document.querySelector('.timeline-viewer button').click()");
     await until("timelineRequests.length === 1 && !!document.querySelector('.timeline-viewer .apexcharts-svg')");
@@ -133,5 +134,67 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate('finishRead()');
     await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function check(')).click()");
     check(await evaluate("!document.querySelector('.timeline-viewer')"), 'pure functions do not show historical timeline');
+    await evaluate("window.routingMarker = {}; window.functionsInstance = mask.Compo.find(window.app, 'ContractFunctionsPage'); document.querySelector('.contract-tabs a[href*=events]').click()");
+    await until("!!document.querySelector('.contract-events-page')");
+    check(await evaluate("location.pathname.endsWith('/events') && new URLSearchParams(location.search).get('chain') === 'eth' && !!window.routingMarker && document.querySelector('.contract-tabs .active').textContent === 'Events'"), 'events tab navigates without reload and preserves chain');
+    await evaluate("document.querySelector('.contract-tabs a[href*=code]').click()");
+    await until("!!document.querySelector('.contract-code-page')");
+    check(await evaluate("document.querySelector('.contract-tabs .active').textContent === 'Code'"), 'code tab selects nested view');
+    await evaluate('history.back()');
+    await until("!!document.querySelector('.contract-events-page')");
+    check(await evaluate("location.pathname.endsWith('/events') && document.querySelector('.contract-tabs .active').textContent === 'Events'"), 'browser back restores nested view');
+    await evaluate("document.querySelector('.contract-tabs a[href*=functions]').click()");
+    await until("!!document.querySelector('.contract-search')");
+    check(await evaluate("mask.Compo.find(window.app, 'ContractFunctionsPage') === window.functionsInstance"), 'returning to functions retains function state');
+    await evaluate("ruta.navigate('/contract/Other/functions?chain=polygon'); void 0");
+    await until("document.querySelector('.contract-page h1')?.textContent === 'Other' && document.querySelectorAll('.contract-function').length === 7");
+    check(await evaluate("mask.Compo.find(window.app, 'ContractFunctionsPage') !== window.functionsInstance && document.querySelector('.contract-tabs a').getAttribute('href').startsWith('/contract/Other/functions?chain=polygon&fn=')"), 'changing contract recreates cached functions and updates links');
+    await evaluate("ruta.navigate('/contracts'); void 0");
+    await until("!!document.querySelector('a[href*=Token]')");
+    await evaluate("ruta.navigate('/contract/Other/code?chain=eth'); void 0");
+    await until("!!document.querySelector('.contract-code-page')");
+    check(await evaluate("document.querySelector('.contract-code-page').textContent.includes('Other') && document.querySelector('.contract-tabs a').getAttribute('href').endsWith('?chain=eth')"), 'returning from another root view updates contract context');
+    for (const section of ['functions', 'events', 'code']) {
+        await send('Page.navigate', {url:baseUrl + '/contract/Token/' + section + '?chain=polygon'});
+        await ready();
+        await until(section === 'functions' ? "document.querySelectorAll('.contract-function').length === 7" : "!!document.querySelector('.contract-" + section + "-page')");
+        check(await evaluate("document.querySelector('.contract-tabs .active').textContent.toLowerCase() === " + JSON.stringify(section)), 'direct URL loads ' + section);
+        await until("document.querySelector('.contract-shell > header .ui-address-link') != null");
+        check(await evaluate(`(() => {
+            var shell = document.querySelector('.contract-shell');
+            var header = shell.querySelector(':scope > header');
+            var tabs = shell.querySelector('.contract-tabs');
+            var bounds = tabs.getBoundingClientRect();
+            var style = getComputedStyle(shell);
+            return header.getBoundingClientRect().bottom <= bounds.top
+                && bounds.left >= shell.getBoundingClientRect().left + parseFloat(style.paddingLeft) - 1
+                && bounds.right <= shell.getBoundingClientRect().right - parseFloat(style.paddingRight) + 1
+                && document.querySelectorAll('.contract-shell .page').length === 0;
+        })()`), 'shared header precedes page-width tabs on ' + section);
+        if (section === 'functions') {
+            check(await evaluate(`(() => {
+                var tabs = document.querySelector('.contract-tabs').getBoundingClientRect();
+                var picker = document.querySelector('.contract-header-status').getBoundingClientRect();
+                return picker.top >= tabs.bottom && Math.abs(picker.right - tabs.right) <= 1;
+            })()`), 'Functions block picker remains aligned at top right');
+            await screenshot('shared-header');
+        }
+
+    }
+    await send('Page.navigate', {url:baseUrl + '/contract/Token/functions?chain=polygon&fn=balanceOf(uint256)&extra=keep'});
+    await ready();
+    await until("window.mask?.Compo.find(window.app, 'ContractFunctionsPage')?.model.selected?.signature.includes('uint256 id')");
+    check(await evaluate("new URLSearchParams(location.search).get('fn') === 'balanceOf(uint256)' && new URLSearchParams(location.search).get('extra') === 'keep'"), 'canonical signature restores an overloaded function and preserves query parameters');
+    await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function transfer(')).click()");
+    check(await evaluate("new URLSearchParams(location.search).get('fn') === 'transfer' && new URLSearchParams(location.search).get('chain') === 'polygon'"), 'selection updates fn without losing chain');
+    await evaluate('window.beforeReload = true');
+    await send('Page.reload');
+    await ready();
+    await until("!window.beforeReload && window.mask?.Compo.find(window.app, 'ContractFunctionsPage')?.model.selected?.name === 'transfer'");
+    check(true, 'refresh restores selected write function');
+    await send('Page.navigate', {url:baseUrl + '/contract/Token/functions?chain=polygon&fn=missing'});
+    await ready();
+    await until("document.querySelector('.contract-function.active') != null");
+    check(await evaluate("document.querySelector('.contract-function').classList.contains('active') && new URLSearchParams(location.search).get('fn') === 'balanceOf(address)'"), 'unknown fn falls back to first sorted function and normalizes URL');
     check(errors.length === 0, JSON.stringify(errors));
 };

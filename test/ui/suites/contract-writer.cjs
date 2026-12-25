@@ -35,6 +35,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.navigate', {url:baseUrl+'/contract/Token'});
     await ready();
     await until("!!document.querySelector('.contract-writer')");
+    check(await evaluate("document.querySelector('.contract-function').classList.contains('active') && mask.Compo.find(window.app,'Writer').abi.name === 'configure'"), 'write-only contracts initially select the first sorted function');
+    await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function transfer(')).click()");
     await evaluate("window.w = mask.Compo.find(window.app,'Writer'); void 0");
     check(await evaluate("!!mask.Compo.find(w,'TxSimulation') && !!mask.Compo.find(w,'TxTraces') && document.querySelector('.tx-traces-run').disabled && [...document.querySelectorAll('.contract-writer button')].find(x=>x.textContent.trim()==='Run simulation').disabled"), 'empty transaction keeps simulation and trace panels visible with disabled buttons: ' + await evaluate("JSON.stringify({sim:!!mask.Compo.find(w,'TxSimulation'),trace:!!mask.Compo.find(w,'TxTraces'),tx:w.model.tx,buttons:[...document.querySelectorAll('.contract-writer button')].map(x=>[x.textContent.trim(),x.disabled])})"));
     await evaluate("mask.Compo.find(w,'TxSimulation').simulate(); mask.Compo.find(w,'TxTraces').trace(); void 0");

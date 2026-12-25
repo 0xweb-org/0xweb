@@ -38,8 +38,8 @@ define App extends AppCtr {
                     import IntentsPage from '@www/pages/intents/IntentsPage';
                     IntentsPage;
                 }
-                View route='contract/:addressOrName' {
-                    import ContractPage from '@www/pages/contract/ContractPage';
+                View route='^contract/:addressOrName' {
+                    import ContractPage from '@www/pages/contract/ContractPage/ContractPage';
                     ContractPage;
                 }
                 View route='intent/:key' {

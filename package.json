@@ -34,7 +34,7 @@
         "release": "atma bump && npm run build && git add -A && git commit -am 'bump' && git push && git push origin master:release",
         "test": "atma --openssl-legacy-provider test",
         "test:ui": "node test/ui/run.cjs",
-        "server-dev": "atma run index-dev.ts server start --dev",
+        "server-dev": "atma run index-dev.ts server start --dev --global",
         "server": "node index server start"
     },
     "dependencies": {

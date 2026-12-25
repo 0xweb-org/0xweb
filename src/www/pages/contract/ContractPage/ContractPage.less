@@ -1,0 +1,23 @@
+.contract-shell {
+    min-width: 0;
+
+    .contract-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border-rule);
+
+        a {
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+
+            &:hover, &.active {
+                color: inherit;
+                border-bottom-color: #2584ff;
+            }
+        }
+    }
+}

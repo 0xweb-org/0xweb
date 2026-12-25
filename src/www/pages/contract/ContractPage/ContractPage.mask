@@ -1,0 +1,47 @@
+import './ContractPage.less';
+import ContractPageCtr from './ContractPageCtr.ts';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+
+define ContractPage extends ContractPageCtr {
+    .page.contract-page.contract-shell {
+        header .page-heading {
+            div {
+                a .page-eyebrow href='/contracts' x-dynamic > 'Contracts';
+                h1 > '~[bind: name]';
+                +if (address) {
+                    UiAddressLink address='~[address]' chain='~[chainId]';
+                }
+                +if (headerError) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: headerError]';
+                }
+            }
+        }
+        nav .contract-tabs aria-label='Contract sections' {
+            a class="~[bind: section === 'functions' ? 'active' : '']" aria-current="~[bind: section === 'functions' ? 'page' : null]" href='~[bind: contractRoute.base + "/functions" + contractRoute.query]' x-dynamic > 'Functions';
+            a class="~[bind: section === 'events' ? 'active' : '']" aria-current="~[bind: section === 'events' ? 'page' : null]" href='~[bind: contractRoute.base + "/events" + contractRoute.query]' x-dynamic > 'Events';
+            a class="~[bind: section === 'code' ? 'active' : '']" aria-current="~[bind: section === 'code' ? 'page' : null]" href='~[bind: contractRoute.base + "/code" + contractRoute.query]' x-dynamic > 'Code';
+        }
+        +with (contractRoute) {
+            ViewManager {
+                View route='contract/:addressOrName/?functions' {
+                    import ContractFunctionsPage from './ContractFunctionsPage/ContractFunctionsPage';
+                    ContractFunctionsPage;
+                }
+                View route='contract/:addressOrName/events' {
+                    .contract-events-page {
+                        h2 > 'Contract events';
+                        p > '~addressOrName';
+                        .ui-empty > 'Event browsing is not available yet.';
+                    }
+                }
+                View route='contract/:addressOrName/code' {
+                    .contract-code-page {
+                        h2 > 'Contract code';
+                        p > '~addressOrName';
+                        .ui-empty > 'Source code browsing is not available yet.';
+                    }
+                }
+            }
+        }
+    }
+}

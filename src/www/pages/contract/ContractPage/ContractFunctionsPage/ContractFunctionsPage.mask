@@ -1,5 +1,5 @@
-import './ContractPage.less';
-import ContractPageCtr from './ContractPageCtr.ts';
+import './ContractFunctionsPage.less';
+import ContractFunctionsPageCtr from './ContractFunctionsPageCtr.ts';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
 import UiBadge from '@controls/ui/UiBadge';
@@ -8,19 +8,12 @@ import UiAddressLink from '@controls/ui/UiAddressLink';
 import UiField from '@controls/ui/UiField';
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
 import BlockPicker from '@controls/BlockPicker/BlockPicker';
-import TimelineChartViewer from '../../compos/TimelineChartViewer/TimelineChartViewer';
-import Writer from './Writer';
+import TimelineChartViewer from '@www/compos/TimelineChartViewer/TimelineChartViewer';
+import Writer from '../../Writer';
 
-define ContractPage extends ContractPageCtr {
-    .page.contract-page {
-        header .page-heading {
-            div {
-                a .page-eyebrow href='/contracts' > 'Contracts';
-                h1 > '~[bind: name]';
-                +if (address && !busy) {
-                    UiAddressLink address='~[address]' chain='~[chainId]';
-                }
-            }
+define ContractFunctionsPage extends ContractFunctionsPageCtr {
+    .contract-functions-page {
+        header .contract-functions-toolbar {
             +if (!busy && !error) {
                 .contract-header-status {
                     UiBadge tone='info' > '~[bind: chain]';
@@ -122,7 +115,11 @@ define ContractPage extends ContractPageCtr {
                         }
                         +with (selected) {
                             if (abi.stateMutability === 'view') {
-                                TimelineChartViewer address='~[page.address || page.name]' chain='~[page.chain]' abi='~[abi]' argument-inputs='~[inputs]';
+                                TimelineChartViewer
+                                    address='~[page.address || page.name]'
+                                    chain='~[page.chain]'
+                                    abi='~[abi]'
+                                    argument-inputs='~[inputs]';
                             }
                         }
                     } else {
