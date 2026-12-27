@@ -9,7 +9,10 @@ import { CommandTiming, CommandTimingResult } from './CommandTiming';
 
 /** Shared, non-interactive execution for HTTP API and MCP commands. */
 export class ServerCommandExecutor {
-    static async execute(command: ICommand, cliArgs: any[], cliParams: Record<string, any>, appFromCli: App, process = command.process, onTiming?: (result: CommandTimingResult) => void) {
+    static async execute(command: ICommand, cliArgs: any[], cliParams: Record<string, any>, appFromCli: App, process = command.process, onTiming?: (result: CommandTimingResult) => void, stream?: {
+        signal: AbortSignal;
+        send: (items: AsyncIterable<unknown>) => Promise<void>;
+    }) {
         const timing = new CommandTiming(command.command, onTiming);
         let success = false;
         try {
@@ -34,7 +37,11 @@ export class ServerCommandExecutor {
             $validate.args(command, cliArgs);
             $validate.params(command, command.params ?? {}, cliParams);
             let app = new App();
-            app.chain = appFromCli.chain;
+            // ensureChain only initializes an empty chain. Reuse startup overrides
+            // (including custom endpoints) only for the same platform.
+            app.chain = cliParams.chain && cliParams.chain !== appFromCli.chain?.platform
+                ? undefined
+                : appFromCli.chain;
             timing.start('config');
             app.config = await Config.fetch(cliParams);
             app.config.env = 'api';
@@ -43,7 +50,16 @@ export class ServerCommandExecutor {
                 await app.ensureChain(cliParams.chain);
             }
             timing.start('process');
-            const result = await process(cliArgs, cliParams, app, command);
+            stream?.signal.throwIfAborted();
+            const result = await process(cliArgs, cliParams, app, command, stream?.signal);
+            if (typeof result?.[Symbol.asyncIterator] === 'function') {
+                if (!stream) {
+                    throw new Error('Streaming requires the HTTP API or CLI. Omit --stream for a JSON response.');
+                }
+                await stream.send(result);
+                success = !stream.signal.aborted;
+                return;
+            }
             success = true;
             return result;
         } finally {

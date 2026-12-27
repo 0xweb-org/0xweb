@@ -19,6 +19,7 @@ define ContractPage extends ContractPageCtr {
         nav .contract-tabs aria-label='Contract sections' {
             a class="~[bind: section === 'functions' ? 'active' : '']" aria-current="~[bind: section === 'functions' ? 'page' : null]" href='~[bind: contractRoute.base + "/functions" + contractRoute.query]' x-dynamic > 'Functions';
             a class="~[bind: section === 'events' ? 'active' : '']" aria-current="~[bind: section === 'events' ? 'page' : null]" href='~[bind: contractRoute.base + "/events" + contractRoute.query]' x-dynamic > 'Events';
+            a class="~[bind: section === 'live' ? 'active' : '']" aria-current="~[bind: section === 'live' ? 'page' : null]" href='~[bind: contractRoute.base + "/live" + contractRoute.query]' x-dynamic > 'Live';
             a class="~[bind: section === 'code' ? 'active' : '']" aria-current="~[bind: section === 'code' ? 'page' : null]" href='~[bind: contractRoute.base + "/code" + contractRoute.query]' x-dynamic > 'Code';
         }
         +with (contractRoute) {
@@ -28,11 +29,12 @@ define ContractPage extends ContractPageCtr {
                     ContractFunctionsPage;
                 }
                 View route='contract/:addressOrName/events' {
-                    .contract-events-page {
-                        h2 > 'Contract events';
-                        p > '~addressOrName';
-                        .ui-empty > 'Event browsing is not available yet.';
-                    }
+                    import ContractEventsPage from './ContractEventsPage/ContractEventsPage';
+                    ContractEventsPage;
+                }
+                View route='contract/:addressOrName/live' {
+                    import ContractEventsPage from './ContractEventsPage/ContractEventsPage';
+                    ContractEventsPage streaming='true';
                 }
                 View route='contract/:addressOrName/code' {
                     .contract-code-page {

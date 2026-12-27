@@ -136,9 +136,11 @@ export function CConfig() {
                 return json ?? null;
             }
             if (params.view) {
-                $console.log('Current configuration:');
                 let json = getJson();
-                $console.result(json);
+                if ($console.isJsonOnly() === false) {
+                    $console.log('Current configuration:');
+                    $console.result(json);
+                }
                 return json;
             }
 

@@ -67,7 +67,12 @@ export class OpenApiFactory {
                 responses: {
                     '200': {
                         description: 'Command result. Large integers are serialized as strings.',
-                        content: { 'application/json': { schema: {} } },
+                        content: {
+                            'application/json': { schema: {} },
+                            ...(command.params?.['--stream'] ? {
+                                'application/x-ndjson': { schema: { type: 'string', description: 'One JSON object per line when stream is enabled.' } }
+                            } : {})
+                        },
                     },
                     default: { description: 'Command validation or execution error' },
                 },

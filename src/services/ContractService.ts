@@ -19,6 +19,7 @@ import { $account } from '@dequanto/utils/$account';
 import { EoAccount } from '@dequanto/models/TAccount';
 import { $is } from '@dequanto/utils/$is';
 import { ITxLogItem } from '@dequanto/txs/receipt/ITxLogItem';
+import { BlockDateResolver } from '@dequanto/blocks/BlockDateResolver';
 import { Web3Client } from '@dequanto/clients/Web3Client';
 import { $abiParser } from '@dequanto/utils/$abiParser';
 import { SlotsStorage } from '@dequanto/solidity/SlotsStorage';
@@ -356,7 +357,7 @@ export class ContractService extends BaseService {
         });
         this.printLog(`Loaded bold<${logs.length}> ${eventName} Events`);
 
-        let blockDates = await BlockDateLoader.load(this.chain.client, logs, message => this.printLog(message));
+        let blockDates = await BlockDateLoader.load(this.chain.client, logs);
 
         function formatFromOutput(path?: string): string | null {
             if (path == null || path === 'std') {
@@ -739,57 +740,30 @@ export class ContractService extends BaseService {
 
 
 namespace BlockDateLoader {
-    export async function load(client: Web3Client, logs: ITxLogItem[], printLog: (message: string) => void) {
-        let blockNrs = alot(logs).map(x => x.blockNumber).distinct().toArray();
-        let min = alot(blockNrs).min(x => x);
-        let max = alot(blockNrs).max(x => x);
-        let MAX_REQ = 50;
-        let MIN_STEP = 100;
-        let step = Math.max(MIN_STEP, Math.floor((max - min) / MAX_REQ));
-
-        let nrs = alot
-            .fromRange(0, MAX_REQ)
-            .map(i => min + (step * i))
-            .filter(x => x < max)
-            .toArray();
-
-        nrs.push(max);
-
-        let blocks = await client.getBlocks(nrs);
-        printLog(`Loaded bold<${blockNrs.length}> block dates by approx ${nrs.length}`);
-
-
-        let knownDates = alot(blocks).map(block => [block.number, Number(block.timestamp)] as const).toArray();
-
-        let dates = alot(blockNrs).map(nr => {
-            let a: (typeof knownDates[0]);
-            let b: (typeof knownDates[0]);
-            for (let i = 0; i < knownDates.length - 1; i++) {
-                a = knownDates[i];
-                b = knownDates[i + 1];
-                let [aNr, aTime] = a;
-                let [bNr, bTime] = b;
-                if (aNr >= nr && nr <= bNr) {
-                    break;
-                }
+    export async function load(client: Web3Client, logs: ITxLogItem[]) {
+        const dates: Record<number, Date> = {};
+        const missing = new Set<number>();
+        for (const log of logs) {
+            if (dates[log.blockNumber] != null) {
+                continue;
             }
-            let [aNr, aTime] = a!;
-            let [bNr, bTime] = b!;
-            let avg = (bTime - aTime) / (bNr - aNr);
-
-            let startTime = aTime;
-            let rangeTime = (nr - aNr) * avg;
-            let time = startTime + rangeTime;
-
-            return [nr, time];
-        })
-            .toDictionary(x => x[0], x => new Date(Number(x[1]) * 1000))
-
+            if (log.blockTimestamp == null) {
+                missing.add(log.blockNumber);
+            } else {
+                dates[log.blockNumber] = new Date(log.blockTimestamp * 1_000);
+                missing.delete(log.blockNumber);
+            }
+        }
+        if (missing.size > 0) {
+            const resolver = new BlockDateResolver(client);
+            const blocks = await resolver.getTimestamps([...missing], { sampleEvery: 20 });
+            for (const block of blocks) {
+                dates[block.number] = new Date(block.timestamp * 1_000);
+            }
+        }
         return dates;
     }
 }
-
-
 
 interface IJsonArtifact {
     abi: TAbiItem[]

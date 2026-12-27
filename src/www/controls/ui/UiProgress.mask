@@ -1,0 +1,5 @@
+import './UiProgress.less';
+
+define UiProgress {
+    progress .ui-progress max='100' @[...attr];
+}

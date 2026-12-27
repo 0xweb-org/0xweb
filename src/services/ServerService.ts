@@ -30,6 +30,7 @@ import { McpFactory } from './McpFactory';
 import { OpenApiFactory } from './OpenApiFactory';
 import type { THttpServiceDefinition } from 'atma-server/HttpService/types';
 import { createServer } from 'net';
+import type { ServerResponse } from 'http';
 import { $console } from '@core/utils/$console';
 
 
@@ -205,7 +206,7 @@ namespace ServerCommands {
         appFromCli: App,
         command: ICommand
     ) {
-        return async function (req: { body?: Record<string, any> }, res: unknown, params: Record<string, any>) {
+        return async function (req: { body?: Record<string, any> }, res: ServerResponse, params: Record<string, any>) {
 
             let cliArgs = [];
             let cliParams = { ...params };
@@ -227,12 +228,58 @@ namespace ServerCommands {
                 }
             }
 
-            let result = await ServerCommandExecutor.execute(command, cliArgs, cliParams, appFromCli, process);
+            const controller = new AbortController();
+            const abort = () => controller.abort();
+            res.once('close', abort);
+            let result;
+            try {
+                result = await ServerCommandExecutor.execute(command, cliArgs, cliParams, appFromCli, process, undefined, {
+                    signal: controller.signal,
+                    send: async items => {
+                        // This request owns the response. Skip atma-server's buffered send.
+                        this.send = () => {};
+                        await sendStream(res, items, controller.signal);
+                    }
+                });
+            } catch (error) {
+                if (controller.signal.aborted) {
+                    this.send = () => {};
+                    return;
+                }
+                if (!res.headersSent) {
+                    throw error;
+                }
+                res.end(JSON.stringify({ type: 'error', message: error.message }) + '\n');
+                return;
+            } finally {
+                res.off('close', abort);
+            }
+            if (res.writableEnded) {
+                return;
+            }
             return new HttpResponse({
                 content: JSON.stringify(result, (_key, value) => typeof value === 'bigint' ? value.toString() : value),
                 mimeType: 'application/json; charset=utf-8'
             });
         }
+    }
+
+    async function sendStream(res: ServerResponse, items: AsyncIterable<unknown>, signal: AbortSignal) {
+        res.writeHead(200, {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-store, no-transform',
+            'X-Accel-Buffering': 'no',
+            'Access-Control-Allow-Origin': '*'
+        });
+        res.flushHeaders();
+        for await (const item of items) {
+            signal.throwIfAborted();
+            const line = JSON.stringify(item, (_, value) => typeof value === 'bigint' ? value.toString() : value);
+            await new Promise<void>((resolve, reject) => {
+                res.write(line + '\n', error => error ? reject(error) : resolve());
+            });
+        }
+        res.end();
     }
 
     function getRoutes(path: string, command: ICommand, parentArguments: ICommand['arguments'] = []): { path: string, command: ICommand }[] {

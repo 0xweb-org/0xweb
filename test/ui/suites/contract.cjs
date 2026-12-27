@@ -24,6 +24,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                 result = [{name:'Token',address,platform:'polygon'}];
             } else if (url.pathname.startsWith('/api/c/abi/')) {
                 result = abi;
+            } else if (url.pathname.startsWith('/api/c/events/')) {
+                result = {logs:[],next:null,scanned:null};
             } else if (url.pathname === '/api/abi/get') {
                 result = {[address]: abi};
             } else if (url.pathname.startsWith('/api/c/timeline/')) {

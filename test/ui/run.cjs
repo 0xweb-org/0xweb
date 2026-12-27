@@ -8,6 +8,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const root = path.resolve(__dirname, '../..');
 const suites = ['devbook', 'loading', 'spinner', 'form-fields', 'wallet', 'intent', 'intent-icons', 'intents-list', 'tx-receipt', 'tx-traces', 'tx-traces-layout', 'ai-assistant', 'panels'];
 suites.push('contract');
+suites.push('contract-events');
 suites.push('contract-writer');
 suites.push('block-picker');
 suites.push('timeseries');

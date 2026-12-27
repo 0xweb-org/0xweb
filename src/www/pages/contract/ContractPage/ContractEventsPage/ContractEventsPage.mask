@@ -1,0 +1,229 @@
+import './ContractEventsPage.less';
+import ContractEventsPageCtr from './ContractEventsPageCtr.ts';
+import UiButton from '@controls/ui/UiButton';
+import UiInlineSelect from '@controls/ui/UiInlineSelect';
+import UiField from '@controls/ui/UiField';
+import UiSpinner from '@controls/ui/UiSpinner';
+import UiProgress from '@controls/ui/UiProgress';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+
+define ContractEventsPage extends ContractEventsPageCtr {
+    .contract-events-page {
+        +if (initializing) {
+            UiSpinner label='Loading contract events…';
+        } else {
+            .events-filters {
+                .events-filter-row class='~[streaming ? "is-live" : ""]' {
+                    UiField label='Event' hint='Clear for all events' {
+                        input .ui-input.events-selector type='search' list='contract-event-options' placeholder='All events' {
+                            dualbind value='event' x-signal='dom: eventChanged';
+                        }
+                        datalist #contract-event-options > for (item of events) {
+                            option value='~[item.key]' > '~[item.label]';
+                        }
+                    }
+                    if (!streaming) {
+                        UiField label='From' hint='Local time' {
+                            input .ui-input.events-from type='datetime-local' step='60' > dualbind value='from';
+                        }
+                        UiField label='To' {
+                            input .ui-input.events-to type='datetime-local' step='60' > dualbind value='to';
+                        }
+                    }
+                    .events-filter-actions {
+                        UiButton .events-load busy='~[bind: busy]' busyText='Loading?' x-tap='load' > 'Apply filters';
+                        UiButton variant='secondary' x-tap='reset' > 'Reset';
+                    }
+                }
+                +if (filters.length) {
+                    .events-parameters > +each (filters) {
+                        UiField label='~[name]' type='~[abi.type]' error='~[bind: error]' hint='~[hashed ? "Indexed · RPC · enter topic hash" : abi.indexed ? "Indexed · RPC" : "Local filter"]' {
+                            input .ui-input.events-parameter placeholder='Any value' > dualbind value='value';
+                        }
+                    }
+                }
+            }
+            if (!streaming) {
+                .events-activity {
+                    .events-heading {
+                        h2 > 'Event activity';
+                        span > '~[bind: activity]';
+                        small {
+                            'Interval '
+                            UiInlineSelect .events-interval aria-label='Activity interval' {
+                                option value='auto' > 'Auto';
+                                option value='1m' > '1 minute';
+                                option value='10m' > '10 minutes';
+                                option value='1h' > '1 hour';
+                                option value='4h' > '4 hours';
+                                option value='1d' > '1 day';
+                                option value='1w' > '1 week';
+                                dualbind value='interval' x-signal='dom: changeInterval';
+                            }
+                        }
+                        +if (indexing) {
+                            UiButton .events-cancel variant='secondary' x-tap='cancelIndexing' > 'Cancel';
+                        } else {
+                            UiButton .events-range variant='secondary' disabled='~[bind: busy]' x-tap='refreshSummary' > 'Refresh';
+                        }
+                    }
+                    +if (indexing) {
+                        .events-progress {
+                            UiProgress value='~[bind: percent]' aria-label='Event indexing progress';
+                            .events-note > '~[bind: progressText]';
+                        }
+                    }
+                    .events-history-chart;
+                    +if (activityNote) {
+                        p .events-note role='status' > '~[bind: activityNote]';
+                    }
+                    +if (activity) {
+                        .heat-footer {
+                            span > 'Select a cell to filter the logs · Local time';
+                            .heat-scale {
+                                'Fewer'
+                                for (level of [1,2,3,4,5]) > i data-level='~[level]';
+                                'More'
+                            }
+                        }
+                    }
+                }
+            }
+            .events-heading {
+                if (streaming) {
+                    h2 > 'Live events';
+                    .events-live-badge data-status='~[bind: live]' {
+                        span .events-live role='status' > '~[bind: live]';
+                        +if (liveNote) {
+                            button .events-live-info type='button' aria-label='Live event status details' aria-describedby='events-live-description' > 'i';
+                            span #events-live-description role='tooltip' > '~[bind: liveNote]';
+                        }
+                    }
+                    small {
+                        'Last '
+                        UiInlineSelect aria-label='Live chart range' {
+                            option value='60' > '60 seconds';
+                            option value='300' > '5 minutes';
+                            option value='600' > '10 minutes';
+                            dualbind value='rangeSeconds' x-signal='dom: changeRange';
+                        }
+                        ' · Select a dot to filter the list'
+                    }
+                } else {
+                    h2 > 'Event logs';
+                    small > '~[bind: rows.length] shown · ~[bind: coverage]';
+                }
+            }
+            +if (copiedTx) {
+                p .events-note role='status' > 'Transaction hash copied.';
+            }
+            +if (error) {
+                .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+            }
+            if (streaming) {
+                .events-chart;
+                +if (snapshotTime) {
+                    .events-note.events-snapshot {
+                        span > 'Snapshot at ~[bind: snapshotTime] · ~[bind: rows.length] shown';
+                        UiButton .events-show-all variant='secondary' x-tap='showAllEvents' > 'Show all events';
+                    }
+                } else {
+                    p .events-note > 'Latest ~[bind: rows.length] of up to ~[liveLimit] events · Local arrival time';
+                }
+            } else {
+                +if (bucketTitle) {
+                    .events-note.events-snapshot {
+                        span > '~[bind: bucketTitle]';
+                        UiButton .events-all variant='secondary' x-tap='clearBucket' > 'Show full range';
+                    }
+                }
+            }
+            .events-list {
+                .events-columns {
+                    span > 'Event / Parameters';
+                    span > 'Time';
+                    span > 'Block';
+                    span > 'Transaction';
+                }
+                +if (rows.length) {
+                    +each (rows) {
+                        details .events-entry data-event-key='~[key]' open='~[bind: expanded ? "open" : null]' x-signal='toggle: rememberExpanded' {
+                            summary .events-summary data-arrival='~[arrival]' style='~[color ? "background-color:" + color + "1a" : ""]' {
+                                .events-name {
+                                    strong > '~[name]';
+                                    small title='~[preview]' > '~[preview]';
+                                }
+                                span > '~[time]';
+                                code > '~[block]';
+                                code title='~[tx]' > '~[txShort]';
+                            }
+                            .events-detail {
+                                code .events-signature > '~[signature]';
+                                +if (error) {
+                                    p > '~[error]';
+                                }
+                                .ui-table-wrap > table .ui-table {
+                                    thead > tr {
+                                        th > 'Parameter';
+                                        th > 'Type';
+                                        th > 'Value';
+                                    }
+                                    tbody > for (arg of args) {
+                                        tr {
+                                            td > '~[arg.name]';
+                                            td .events-type > '~[arg.type]';
+                                            td {
+                                                if (arg.address) {
+                                                    UiAddressLink address='~[arg.value]' chain='~[$scope.eventChain]';
+                                                } else if (arg.numeric) {
+                                                    UiBigIntLabel value='~[arg.value]';
+                                                } else {
+                                                    code .events-value > '~[arg.value]';
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                p .events-tx {
+                                    span > 'Transaction: ';
+                                    if (txUrl) {
+                                        a href='~[txUrl]' target='_blank' rel='noopener noreferrer' > '~[tx]';
+                                    } else {
+                                        code > '~[tx]';
+                                    }
+                                    button type='button' x-tap='copyTransaction(tx)' title='Copy transaction hash' > 'Copy';
+                                }
+                                small > 'Block ~[block] · Log index ~[index]';
+                                if (raw) > details {
+                                    summary > 'Raw topics and data';
+                                    pre > '~[raw]';
+                                }
+                            }
+                        }
+                    }
+                }
+                +if (streaming && snapshotTime && rows.length === 0) {
+                    .events-footer > 'The selected events were removed from the chain.';
+                }
+                +if (streaming && !snapshotTime && rows.length === 0) {
+                    .ui-empty > 'No live events received yet.';
+                }
+                +if (rows.length === 0 && loaded && !busy) {
+                    .ui-empty > 'No matching events in the searched blocks.';
+                }
+            }
+            .events-footer {
+                +if (newer) {
+                    UiButton .events-newer variant='secondary' disabled='~[bind: busy]' x-tap='newer' > 'Newer events';
+                }
+                +if (cursor) {
+                    UiButton .events-previous variant='secondary' disabled='~[bind: busy]' x-tap='previous' > 'Older events';
+                }
+                +if (!cursor && loaded && !busy) {
+                    span > 'No more events in the selected date range.';
+                }
+            }
+        }
+    }
+}

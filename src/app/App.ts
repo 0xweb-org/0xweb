@@ -75,7 +75,7 @@ export class App {
             $cli.setParams(argv);
         }
 
-        const jsonOnly = $cli.getParamValue('--json');
+        const jsonOnly = $cli.getParamValue('--json') || $cli.getParamValue('--stream');
 
         if ($cli.getParamValue('--color') === 'none' || jsonOnly) {
             $color_options({ type: 'none' });
@@ -166,6 +166,15 @@ export class App {
         $console.toast(`Process command gray<${ command.command }>`);
 
         let result = await command.process(args, params, this);
+        if (typeof result?.[Symbol.asyncIterator] === 'function') {
+            for await (const item of result) {
+                const line = JSON.stringify(item, (_, value) => typeof value === 'bigint' ? value.toString() : value);
+                if (!process.stdout.write(line + '\n')) {
+                    await new Promise<void>(resolve => process.stdout.once('drain', resolve));
+                }
+            }
+            return;
+        }
         if (jsonOnly) {
             $console.json(result);
         }

@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0xweb — USD Coin (USDC) · Events</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Grounds */
+      --bg-page: #ffffff;
+      --bg-stage: #fafafa;
+      --bg-active: #f5f5f5;
+      --bg-chip: #f6f6f6;
+      --bg-address: #f0f0f0;
+      --bg-selected: #eef5ff;
+
+      /* Hairlines */
+      --border-card: #e5e5e5;
+      --border-rule: #eeeeee;
+      --border-table: #dddddd;
+
+      /* Ink */
+      --ink-strong: #080808;
+      --ink-primary: #111111;
+      --ink-label: #222222;
+      --ink-body: #626262;
+      --ink-secondary: #777777;
+      --ink-muted: #888888;
+      --ink-faint: #999999;
+
+      /* Actions */
+      --action-dark: #161616;
+      --action-dark-hover: #2a2a2a;
+      --action-blue: #0070f3;
+      --action-blue-hover: #005cc5;
+
+      /* States */
+      --state-mainnet-bg: #e8f2ff;
+      --state-mainnet-ink: #1878c5;
+      --state-valid-bg: #e8f6ee;
+      --state-valid-ink: #1f8555;
+      --state-error-bg: #fff2f2;
+      --state-error-ink: #c34141;
+      --state-warn-bg: #fff8eb;
+      --state-warn-ink: #b26a00;
+      --accent-green: #16c77d;
+
+      /* Syntax accents */
+      --syn-type: #6f42c1;
+      --syn-num: #005cc5;
+      --syn-str: #1f8555;
+      --syn-bool: #b26a00;
+      --syn-hex: #4a5568;
+
+      /* Radii */
+      --r-panel: 12px;
+      --r-btn: 10px;
+      --r-input: 8px;
+      --r-row: 7px;
+      --r-pill: 5px;
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg-page);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--action-blue);
+      outline-offset: -2px;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    .icon-sm {
+      width: 13px;
+      height: 13px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       TOPBAR (SHARED SHELL)
+       ===================================================================== */
+    .topbar {
+      height: 56px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--bg-page);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      text-decoration: none;
+      color: var(--ink-strong);
+      font-weight: 700;
+      font-size: 21px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand span {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-body);
+      cursor: pointer;
+      position: relative;
+      transition: color 150ms ease;
+    }
+
+    .nav-btn:hover { color: var(--ink-strong); }
+    .nav-btn.active { color: var(--ink-primary); }
+    .nav-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -16px;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .network-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+    }
+
+    .dot-mainnet {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: inset 0 0 0 1.5px #ffffff;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .wallet-btn:hover {
+      border-color: #cccccc;
+      background: var(--bg-stage);
+    }
+
+    /* =====================================================================
+       PAGE CONTAINER (CONSTRAINED CONTENT WIDTH)
+       ===================================================================== */
+    .page-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 24px 64px;
+    }
+
+    /* Shared Primitives */
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+      text-decoration: none;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--ink-strong);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-input);
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--action-dark);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--action-dark-hover); }
+
+    .btn-secondary {
+      background: var(--bg-page);
+      border-color: var(--border-card);
+      color: var(--ink-label);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-stage);
+      border-color: #d4d4d4;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 0 8px;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-active);
+      color: var(--ink-strong);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 16px;
+      white-space: nowrap;
+    }
+
+    .pill-live { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+    .pill-connecting { background: var(--bg-chip); color: var(--ink-secondary); }
+    .pill-reconnecting { background: var(--state-warn-bg); color: var(--state-warn-ink); }
+    .pill-unavailable { background: var(--bg-chip); color: var(--ink-muted); }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-green { background: var(--accent-green); }
+    .dot-amber { background: #d98200; }
+    .dot-grey { background: #a0a0a0; }
+
+    .spinner-xs {
+      width: 11px;
+      height: 11px;
+      border: 1.5px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .addr-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      max-width: 100%;
+    }
+
+    .addr-box {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--bg-address);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 16px;
+      word-break: break-all;
+    }
+
+    .copied-tag {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--state-valid-ink);
+      background: var(--state-valid-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 3px;
+    }
+
+    /* =====================================================================
+       SHARED CONTRACT HEADER & TABS
+       ===================================================================== */
+    .contract-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .contract-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .contract-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.02em;
+    }
+
+    .contract-meta-pill {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+      background: var(--bg-chip);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-rule);
+    }
+
+    .state-switcher {
+      height: 28px;
+      padding: 0 26px 0 9px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-row);
+      background: var(--bg-stage);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-label);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23777777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+
+    .contract-tabs {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border-bottom: 1px solid var(--border-rule);
+      margin-bottom: 18px;
+    }
+
+    .contract-tab {
+      background: none;
+      border: none;
+      padding: 9px 2px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      position: relative;
+      transition: color 140ms ease;
+    }
+
+    .contract-tab:hover { color: var(--ink-strong); }
+    .contract-tab.active { color: var(--ink-strong); }
+    .contract-tab.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    /* =====================================================================
+       FILTER PANEL
+       ===================================================================== */
+    .filter-panel {
+      background: var(--bg-stage);
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-panel);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.35fr) minmax(175px, 1fr) minmax(175px, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-label-sub {
+      font-weight: 400;
+      color: var(--ink-muted);
+      font-size: 10.5px;
+    }
+
+    .input-ctrl {
+      height: 32px;
+      width: 100%;
+      padding: 0 10px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-input);
+      background: var(--bg-page);
+      font-size: 12px;
+      color: var(--ink-primary);
+      transition: border-color 140ms ease;
+    }
+
+    .input-ctrl:focus {
+      border-color: var(--action-blue);
+      outline: none;
+    }
+
+    .input-ctrl.invalid {
+      border-color: var(--state-error-ink);
+      background: #fffafa;
+    }
+
+    .field-error {
+      font-size: 11px;
+      color: var(--state-error-ink);
+      line-height: 14px;
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Searchable Event Combobox */
+    .event-combo {
+      position: relative;
+    }
+
+    .combo-trigger {
+      height: 32px;
+      width: 100%;
+      padding: 0 28px 0 10px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-input);
+      background: var(--bg-page);
+      font-size: 12px;
+      color: var(--ink-primary);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      position: relative;
+    }
+
+    .combo-trigger:hover { border-color: #cccccc; }
+
+    .combo-chev {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .combo-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      min-width: 300px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-btn);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      z-index: 40;
+      display: none;
+      overflow: hidden;
+    }
+
+    .combo-menu.open { display: block; }
+
+    .combo-search-wrap {
+      padding: 8px;
+      border-bottom: 1px solid var(--border-rule);
+    }
+
+    .combo-search {
+      width: 100%;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--border-card);
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--bg-stage);
+    }
+
+    .combo-list {
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .combo-opt {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .combo-opt:hover { background: var(--bg-stage); }
+    .combo-opt.selected { background: var(--bg-selected); }
+
+    .combo-opt-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+
+    .combo-opt-sig {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Parameter Filters Drawer */
+    .param-filters {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-rule);
+    }
+
+    .param-filters-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .param-sig-preview {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .param-tag {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .param-tag-rpc {
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+    }
+
+    .param-tag-local {
+      background: var(--bg-address);
+      color: var(--ink-secondary);
+    }
+
+    .param-type-inline {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--syn-type);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    /* =====================================================================
+       RESULTS HEADER & LIVE BANNER
+       ===================================================================== */
+    .results-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .results-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .results-heading {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.01em;
+    }
+
+    .live-note {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .coverage-text {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .new-events-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border-radius: var(--r-input);
+      background: var(--bg-selected);
+      border: 1px solid #cfe2ff;
+      color: var(--ink-primary);
+      font-size: 12px;
+    }
+
+    .new-events-banner.outside-range {
+      background: var(--bg-stage);
+      border-color: var(--border-card);
+      color: var(--ink-secondary);
+    }
+
+    .banner-link {
+      background: none;
+      border: none;
+      color: var(--action-blue);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .banner-link:hover { text-decoration: underline; }
+
+    /* =====================================================================
+       EVENTS TABLE & EXPANDABLE ROWS
+       ===================================================================== */
+    .events-panel {
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-panel);
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+
+    .events-head,
+    .event-row-main {
+      display: grid;
+      grid-template-columns: 24px 128px minmax(240px, 1.8fr) 128px 92px 148px;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+    }
+
+    .events-head {
+      height: 32px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-card);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      user-select: none;
+    }
+
+    .event-item {
+      border-bottom: 1px solid var(--border-rule);
+    }
+    .event-item:last-child { border-bottom: none; }
+
+    .event-row-main {
+      min-height: 38px;
+      padding-top: 6px;
+      padding-bottom: 6px;
+      cursor: pointer;
+      transition: background 90ms ease;
+    }
+
+    .event-row-main:hover { background: #f8f9fb; }
+    .event-item.expanded .event-row-main { background: var(--bg-selected); }
+
+    .chev-btn {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .chev-btn svg {
+      width: 12px;
+      height: 12px;
+      transition: transform 130ms ease;
+    }
+
+    .event-item.expanded .chev-btn svg {
+      transform: rotate(90deg);
+      color: var(--ink-strong);
+    }
+
+    .ev-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ev-name.undecoded {
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .ev-preview {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-body);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ev-k { color: var(--ink-muted); }
+    .ev-addr { color: var(--ink-primary); }
+    .ev-num { color: var(--syn-num); }
+    .ev-str { color: var(--syn-str); }
+    .ev-hex { color: var(--syn-hex); }
+
+    .ev-time {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .ev-block {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .ev-tx {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 2px;
+    }
+
+    .tx-short {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      margin-right: 2px;
+    }
+
+    /* Expanded Event Detail */
+    .event-detail {
+      display: none;
+      padding: 14px 16px 16px 48px;
+      background: var(--bg-stage);
+      border-top: 1px solid var(--border-rule);
+    }
+
+    .event-item.expanded .event-detail { display: block; }
+
+    .detail-sig {
+      padding: 7px 10px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+
+    .sig-kw { color: var(--syn-type); }
+    .sig-fn { color: var(--ink-strong); font-weight: 600; }
+
+    .detail-meta-strip {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+    }
+
+    .meta-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-k {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .params-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-page);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 11.5px;
+      margin-bottom: 10px;
+    }
+
+    .params-table th {
+      text-align: left;
+      padding: 6px 10px;
+      background: #f5f5f5;
+      border-bottom: 1px solid var(--border-rule);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .params-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-rule);
+      vertical-align: top;
+    }
+
+    .params-table tr:last-child td { border-bottom: none; }
+
+    .p-type {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--syn-type);
+      background: #f7f4fc;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .p-idx {
+      font-size: 10px;
+      color: var(--state-mainnet-ink);
+      background: var(--state-mainnet-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 5px;
+    }
+
+    .p-val {
+      font-family: var(--font-mono);
+      word-break: break-all;
+      line-height: 17px;
+      color: var(--ink-primary);
+    }
+
+    .p-val-sub {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Collapsible Raw Log */
+    .raw-coll {
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+
+    .raw-coll-head {
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--bg-page);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .raw-coll-head:hover { background: var(--bg-stage); color: var(--ink-strong); }
+
+    .raw-coll-body {
+      display: none;
+      padding: 8px 10px;
+      border-top: 1px solid var(--border-rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 17px;
+      color: var(--syn-hex);
+      word-break: break-all;
+      background: #fcfcfc;
+    }
+
+    .raw-coll.open .raw-coll-body { display: block; }
+    .raw-coll.open .raw-chev { transform: rotate(90deg); }
+
+    /* =====================================================================
+       FOOTER / LOAD OLDER EVENTS & STATES
+       ===================================================================== */
+    .list-footer {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .state-box {
+      padding: 40px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .state-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+
+    .state-desc {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      max-width: 420px;
+    }
+
+    .error-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-top: 12px;
+      border-radius: var(--r-input);
+      background: var(--state-error-bg);
+      border: 1px solid #f5d0d0;
+      color: var(--state-error-ink);
+      font-size: 12px;
+    }
+
+    /* =====================================================================
+       RESPONSIVE / MOBILE
+       ===================================================================== */
+    @media (max-width: 900px) {
+      .filter-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .param-grid {
+        grid-template-columns: 1fr;
+      }
+      .events-head { display: none; }
+      .event-row-main {
+        grid-template-columns: 20px 1fr auto;
+        grid-template-areas:
+          "chev name time"
+          "chev preview preview"
+          "chev block tx";
+        row-gap: 4px;
+        padding: 10px 12px;
+      }
+      .chev-btn { grid-area: chev; align-self: start; margin-top: 1px; }
+      .ev-name { grid-area: name; }
+      .ev-time { grid-area: time; text-align: right; }
+      .ev-preview { grid-area: preview; }
+      .ev-block { grid-area: block; }
+      .ev-tx { grid-area: tx; justify-content: flex-end; }
+      .event-detail { padding: 12px; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0 14px; }
+      .page-container { padding: 16px 14px 48px; }
+      .filter-row { grid-template-columns: 1fr; }
+      .filter-actions { justify-content: flex-start; }
+      .nav { gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Shared Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="#" class="brand" aria-label="0xweb home">0x<span>web</span></a>
+      <nav class="nav" aria-label="Primary">
+        <button type="button" class="nav-btn active">Contracts</button>
+        <button type="button" class="nav-btn">Intents</button>
+        <button type="button" class="nav-btn">DevBook</button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="network-pill" title="Active network">
+        <span class="dot-mainnet"></span>
+        <span>Mainnet</span>
+      </button>
+      <button type="button" class="wallet-btn">Connect Wallet</button>
+    </div>
+  </header>
+
+  <!-- Main Constrained Content -->
+  <main class="page-container">
+    <!-- Shared Contract Header -->
+    <section class="contract-header" aria-label="Contract details">
+      <div>
+        <div class="contract-title-row">
+          <h1 class="contract-name">USD Coin (USDC)</h1>
+          <span class="contract-meta-pill">ERC-20 · Proxy</span>
+        </div>
+        <div class="addr-group">
+          <span class="addr-box">0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48</span>
+          <button type="button" class="icon-btn" data-copy="0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" title="Copy contract address" aria-label="Copy contract address">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <a class="icon-btn" href="https://etherscan.io/address/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" target="_blank" rel="noopener noreferrer" title="View on Etherscan" aria-label="View on Etherscan">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- View State Switcher (for inspecting all required states) -->
+      <select class="state-switcher" id="stateSwitcher" aria-label="Preview state">
+        <option value="all">State: All events (Live)</option>
+        <option value="transfer">State: Transfer + param filters</option>
+        <option value="loading">State: Loading events</option>
+        <option value="loading-older">State: Loading older events</option>
+        <option value="empty-interval">State: Empty interval</option>
+        <option value="rpc-error">State: Recoverable RPC error</option>
+        <option value="live-reconnecting">State: Live reconnecting</option>
+        <option value="live-unavailable">State: Live unavailable</option>
+      </select>
+    </section>
+
+    <!-- Contract Navigation Tabs -->
+    <div class="contract-tabs" role="tablist">
+      <button type="button" class="contract-tab" role="tab" aria-selected="false">Functions</button>
+      <button type="button" class="contract-tab active" role="tab" aria-selected="true">Events</button>
+      <button type="button" class="contract-tab" role="tab" aria-selected="false">Code</button>
+    </div>
+
+    <!-- Compact Event Filter Panel -->
+    <section class="filter-panel" aria-label="Event filters">
+      <div class="filter-row">
+        <!-- Event Selector -->
+        <div class="field">
+          <label class="field-label" for="eventComboBtn">Event</label>
+          <div class="event-combo" id="eventCombo">
+            <button type="button" class="combo-trigger" id="eventComboBtn" aria-expanded="false">
+              <span id="eventComboLabel">All events</span>
+              <svg class="icon-sm combo-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="combo-menu" id="eventComboMenu">
+              <div class="combo-search-wrap">
+                <input type="text" class="combo-search" id="eventSearchInput" placeholder="Search ABI events…" aria-label="Search ABI events">
+              </div>
+              <div class="combo-list" id="eventComboList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- From Date/Time -->
+        <div class="field">
+          <label class="field-label" for="fromDate">
+            <span>From</span>
+            <span class="field-label-sub" id="tzLabel">Local</span>
+          </label>
+          <input type="datetime-local" class="input-ctrl" id="fromDate" value="2025-12-18T00:00">
+        </div>
+
+        <!-- To Date/Time -->
+        <div class="field">
+          <label class="field-label" for="toDate">To</label>
+          <input type="datetime-local" class="input-ctrl" id="toDate" value="2025-12-25T23:59">
+        </div>
+
+        <!-- Actions -->
+        <div class="filter-actions">
+          <button type="button" class="btn btn-primary" id="loadEventsBtn">Load events</button>
+          <button type="button" class="btn btn-ghost" id="resetFiltersBtn">Reset</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Parameter Filters (revealed when a single event is selected) -->
+      <div class="param-filters" id="paramFilters" style="display:none"></div>
+    </section>
+
+    <!-- Results Header + Live Status -->
+    <div class="results-bar">
+      <div class="results-left">
+        <h2 class="results-heading">Events</h2>
+        <span id="liveBadge"></span>
+        <span class="live-note" id="liveNote" style="display:none"></span>
+      </div>
+      <div class="coverage-text" id="coverageText"></div>
+    </div>
+
+    <!-- Non-disruptive Incoming Live Events Banner -->
+    <div id="liveBannerWrap"></div>
+
+    <!-- Events Table Container -->
+    <section class="events-panel" id="eventsPanel" aria-label="Contract events list"></section>
+
+    <!-- Recoverable Error Banner (when loading older fails) -->
+    <div id="olderErrorWrap"></div>
+
+    <!-- Load Older Events Footer -->
+    <div class="list-footer" id="listFooter"></div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // ICONS
+    // =========================================================================
+    const SVG_COPY = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const SVG_EXT = '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+    const SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+
+    // =========================================================================
+    // ABI EVENTS DEFINITION (including overloaded Transfer signature)
+    // =========================================================================
+    const ABI_EVENTS = [
+      {
+        id: 'all',
+        name: 'All events',
+        signature: 'All contract ABI events'
+      },
+      {
+        id: 'Transfer(address,address,uint256)',
+        name: 'Transfer',
+        signature: 'event Transfer(address indexed from, address indexed to, uint256 value)',
+        params: [
+          { name: 'from', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'to', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'value', type: 'uint256', indexed: false, placeholder: 'e.g. 25000000000' }
+        ]
+      },
+      {
+        id: 'Transfer(address,address,uint256,bytes)',
+        name: 'Transfer',
+        signature: 'event Transfer(address indexed from, address indexed to, uint256 value, bytes data)',
+        params: [
+          { name: 'from', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'to', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'value', type: 'uint256', indexed: false, placeholder: 'uint256' },
+          { name: 'data', type: 'bytes', indexed: false, placeholder: '0x…' }
+        ]
+      },
+      {
+        id: 'Approval(address,address,uint256)',
+        name: 'Approval',
+        signature: 'event Approval(address indexed owner, address indexed spender, uint256 value)',
+        params: [
+          { name: 'owner', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'spender', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'value', type: 'uint256', indexed: false, placeholder: 'uint256' }
+        ]
+      },
+      {
+        id: 'AuthorizationUsed(address,bytes32)',
+        name: 'AuthorizationUsed',
+        signature: 'event AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce)',
+        params: [
+          { name: 'authorizer', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'nonce', type: 'bytes32', indexed: true, placeholder: '0x… (32 bytes)' }
+        ]
+      },
+      {
+        id: 'Mint(address,address,uint256)',
+        name: 'Mint',
+        signature: 'event Mint(address indexed minter, address indexed to, uint256 amount)',
+        params: [
+          { name: 'minter', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'to', type: 'address', indexed: true, placeholder: '0x…' },
+          { name: 'amount', type: 'uint256', indexed: false, placeholder: 'uint256' }
+        ]
+      },
+      {
+        id: 'Blacklisted(address)',
+        name: 'Blacklisted',
+        signature: 'event Blacklisted(address indexed _account)',
+        params: [
+          { name: '_account', type: 'address', indexed: true, placeholder: '0x…' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // SAMPLE EVENTS DATA (Newest First)
+    // =========================================================================
+    const BASE_EVENTS = [
+      {
+        id: 'ev-1',
+        eventId: 'Transfer(address,address,uint256)',
+        name: 'Transfer',
+        signature: 'event Transfer(address indexed from, address indexed to, uint256 value)',
+        time: '25 Dec, 14:32:11',
+        block: 21478912,
+        logIndex: 142,
+        txHash: '0x9f4a81c2e7b30d5a1c4e9b2f8d0a7e6c5b4a3e81920c4d7e1a2b3c4d5e6f3e81',
+        decoded: true,
+        params: [
+          { name: 'from', type: 'address', indexed: true, value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' },
+          { name: 'to', type: 'address', indexed: true, value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640', sub: 'Uniswap V3: USDC/WETH 0.05%' },
+          { name: 'value', type: 'uint256', indexed: false, value: '25000000000', sub: '25,000.00 USDC' }
+        ],
+        topics: [
+          '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+          '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+          '0x00000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640'
+        ],
+        data: '0x00000000000000000000000000000000000000000000000000000005d21dba00'
+      },
+      {
+        id: 'ev-2',
+        eventId: 'Approval(address,address,uint256)',
+        name: 'Approval',
+        signature: 'event Approval(address indexed owner, address indexed spender, uint256 value)',
+        time: '25 Dec, 14:31:47',
+        block: 21478910,
+        logIndex: 88,
+        txHash: '0x3b12c4d9e8f7a6051234567890abcdef1234567890abcdef1234567890ab71c4',
+        decoded: true,
+        params: [
+          { name: 'owner', type: 'address', indexed: true, value: '0x4a19dF82E0c713B4a6e59B10f2C3D81E4a90b771' },
+          { name: 'spender', type: 'address', indexed: true, value: '0x000000000022D473030F116dDEE9F6B43aC78BA3', sub: 'Permit2' },
+          { name: 'value', type: 'uint256', indexed: false, value: '115792089237316195423570985008687907853269984665640564039457584007913129639935', sub: 'Max uint256 (unlimited)' }
+        ],
+        topics: [
+          '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925',
+          '0x0000000000000000000000004a19df82e0c713b4a6e59b10f2c3d81e4a90b771',
+          '0x000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba3'
+        ],
+        data: '0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff'
+      },
+      {
+        id: 'ev-3',
+        eventId: 'Transfer(address,address,uint256)',
+        name: 'Transfer',
+        signature: 'event Transfer(address indexed from, address indexed to, uint256 value)',
+        time: '25 Dec, 14:29:59',
+        block: 21478901,
+        logIndex: 204,
+        txHash: '0x8d4e1f90a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b90e2',
+        decoded: true,
+        params: [
+          { name: 'from', type: 'address', indexed: true, value: '0x28C6c06298d514Db089934071355E5743bf21d60', sub: 'Binance 14' },
+          { name: 'to', type: 'address', indexed: true, value: '0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB', sub: 'SteakhouseVault' },
+          { name: 'value', type: 'uint256', indexed: false, value: '148500000000', sub: '148,500.00 USDC' }
+        ],
+        topics: [
+          '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+          '0x00000000000000000000000028c6c06298d514db089934071355e5743bf21d60',
+          '0x000000000000000000000000beef01735c132ada46aa9aa4c54623caa92a64cb'
+        ],
+        data: '0x000000000000000000000000000000000000000000000000000000229368dc00'
+      },
+      {
+        id: 'ev-4',
+        eventId: 'AuthorizationUsed(address,bytes32)',
+        name: 'AuthorizationUsed',
+        signature: 'event AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce)',
+        time: '25 Dec, 14:28:11',
+        block: 21478892,
+        logIndex: 51,
+        txHash: '0x5c21a8e0f1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e41a0',
+        decoded: true,
+        params: [
+          { name: 'authorizer', type: 'address', indexed: true, value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' },
+          { name: 'nonce', type: 'bytes32', indexed: true, value: '0x7a9c4e1b8f203d65a1c8e4b90d3f72a61c5e8b40a2d9f1c3e7b5a804d2f6c19e' }
+        ],
+        topics: [
+          '0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5',
+          '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+          '0x7a9c4e1b8f203d65a1c8e4b90d3f72a61c5e8b40a2d9f1c3e7b5a804d2f6c19e'
+        ],
+        data: '0x'
+      },
+      {
+        id: 'ev-5',
+        eventId: 'Mint(address,address,uint256)',
+        name: 'Mint',
+        signature: 'event Mint(address indexed minter, address indexed to, uint256 amount)',
+        time: '25 Dec, 14:21:35',
+        block: 21478859,
+        logIndex: 14,
+        txHash: '0x1e9f0a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d11f9',
+        decoded: true,
+        params: [
+          { name: 'minter', type: 'address', indexed: true, value: '0x55FE002aefF02F77364de339a1292923A15844B8', sub: 'Circle Treasury' },
+          { name: 'to', type: 'address', indexed: true, value: '0x55FE002aefF02F77364de339a1292923A15844B8', sub: 'Circle Treasury' },
+          { name: 'amount', type: 'uint256', indexed: false, value: '5000000000000', sub: '5,000,000.00 USDC' }
+        ],
+        topics: [
+          '0xab8530f87dc9b59234c4623bf917212bb2536d647574c8e7e5da92c2ede0c9f8',
+          '0x00000000000000000000000055fe002aeff02f77364de339a1292923a15844b8',
+          '0x00000000000000000000000055fe002aeff02f77364de339a1292923a15844b8'
+        ],
+        data: '0x0000000000000000000000000000000000000000000000000000048c27395000'
+      },
+      {
+        id: 'ev-6',
+        eventId: 'undecoded',
+        name: '0x4c209b5f…',
+        signature: null,
+        time: '25 Dec, 14:15:23',
+        block: 21478828,
+        logIndex: 77,
+        txHash: '0x7a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f62b1',
+        decoded: false,
+        params: [],
+        topics: [
+          '0x4c209b5fc8ad50758f13e2e1088ba56a560dff690a1c6fef26394f4c03821c4f',
+          '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45'
+        ],
+        data: '0x00000000000000000000000000000000000000000000000000000000000186a0'
+      }
+    ];
+
+    const OLDER_BATCH = [
+      {
+        id: 'ev-7',
+        eventId: 'Transfer(address,address,uint256)',
+        name: 'Transfer',
+        signature: 'event Transfer(address indexed from, address indexed to, uint256 value)',
+        time: '23 Dec, 19:04:12',
+        block: 21465110,
+        logIndex: 33,
+        txHash: '0x2d4e6f8a0b1c3d5e7f9a1b3c5d7e9f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8c10d4',
+        decoded: true,
+        params: [
+          { name: 'from', type: 'address', indexed: true, value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', sub: 'DeFiRouter' },
+          { name: 'to', type: 'address', indexed: true, value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' },
+          { name: 'value', type: 'uint256', indexed: false, value: '4120500000', sub: '4,120.50 USDC' }
+        ],
+        topics: [
+          '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+          '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+          '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9'
+        ],
+        data: '0x00000000000000000000000000000000000000000000000000000000f5990620'
+      },
+      {
+        id: 'ev-8',
+        eventId: 'Approval(address,address,uint256)',
+        name: 'Approval',
+        signature: 'event Approval(address indexed owner, address indexed spender, uint256 value)',
+        time: '22 Dec, 08:42:55',
+        block: 21454902,
+        logIndex: 119,
+        txHash: '0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f88a2',
+        decoded: true,
+        params: [
+          { name: 'owner', type: 'address', indexed: true, value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' },
+          { name: 'spender', type: 'address', indexed: true, value: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45', sub: 'DeFiRouter' },
+          { name: 'value', type: 'uint256', indexed: false, value: '50000000000', sub: '50,000.00 USDC' }
+        ],
+        topics: [
+          '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925',
+          '0x0000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+          '0x00000000000000000000000068b3465833fb72a70ecdf485e0e4c7bd8665fc45'
+        ],
+        data: '0x0000000000000000000000000000000000000000000000000000000ba43b7400'
+      }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      selectedEventId: 'all',
+      paramValues: {},
+      paramErrors: {},
+      events: [...BASE_EVENTS],
+      expandedIds: new Set(['ev-1']),
+      loading: false,
+      loadingOlder: false,
+      olderLoaded: false,
+      endOfRange: false,
+      emptyMode: null, // null | 'interval' | 'end'
+      rpcError: null,
+      liveStatus: 'live', // 'live' | 'connecting' | 'reconnecting' | 'unavailable'
+      pendingLiveCount: 5,
+      fixedHistoricalRange: false,
+      searchedLabel: '18–25 December'
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function shortHex(h) {
+      if (!h || h.length < 14) return h;
+      return h.slice(0, 6) + '…' + h.slice(-4);
+    }
+
+    function formatSig(sig) {
+      if (!sig) return '';
+      return esc(sig)
+        .replace(/^event\s+/, '<span class="sig-kw">event</span> ')
+        .replace(/^(<span class="sig-kw">event<\/span>\s+)([A-Za-z0-9_]+)/, '$1<span class="sig-fn">$2</span>')
+        .replace(/\b(indexed)\b/g, '<span class="sig-kw">$1</span>');
+    }
+
+    function renderParamPreview(ev) {
+      if (!ev.decoded) {
+        return `<span class="ev-hex">Undecoded log · ${ev.topics.length} topics</span>`;
+      }
+      return ev.params.map(p => {
+        let valHtml = '';
+        if (p.type === 'address') {
+          valHtml = `<span class="ev-addr">${esc(shortHex(p.value))}</span>`;
+        } else if (p.type.includes('int')) {
+          valHtml = `<span class="ev-num">${esc(p.sub || p.value)}</span>`;
+        } else {
+          valHtml = `<span class="ev-hex">${esc(shortHex(p.value))}</span>`;
+        }
+        return `<span class="ev-k">${esc(p.name)}=</span>${valHtml}`;
+      }).join('<span class="ev-k">, </span>');
+    }
+
+    // =========================================================================
+    // RENDER: EVENT COMBOBOX & PARAMETER FILTERS
+    // =========================================================================
+    function renderEventCombo(query = '') {
+      const q = query.trim().toLowerCase();
+      const filtered = ABI_EVENTS.filter(ev =>
+        ev.name.toLowerCase().includes(q) || ev.signature.toLowerCase().includes(q)
+      );
+
+      const selected = ABI_EVENTS.find(e => e.id === state.selectedEventId) || ABI_EVENTS[0];
+      document.getElementById('eventComboLabel').textContent =
+        selected.id === 'all' ? 'All events' : `${selected.name} (${selected.params.map(p => p.type).join(', ')})`;
+
+      document.getElementById('eventComboList').innerHTML = filtered.map(ev => `
+        <button type="button" class="combo-opt ${ev.id === state.selectedEventId ? 'selected' : ''}" data-select-event="${esc(ev.id)}">
+          <span class="combo-opt-name">${esc(ev.name)}</span>
+          <span class="combo-opt-sig">${esc(ev.signature)}</span>
+        </button>
+      `).join('') || `<div style="padding:10px;font-size:12px;color:var(--ink-muted);text-align:center;">No matching ABI events</div>`;
+    }
+
+    function renderParamFilters() {
+      const wrap = document.getElementById('paramFilters');
+      const ev = ABI_EVENTS.find(e => e.id === state.selectedEventId);
+      if (!ev || !ev.params) {
+        wrap.style.display = 'none';
+        wrap.innerHTML = '';
+        return;
+      }
+
+      wrap.style.display = 'block';
+      wrap.innerHTML = `
+        <div class="param-filters-head">
+          <span class="param-sig-preview">${formatSig(ev.signature)}</span>
+        </div>
+        <div class="param-grid">
+          ${ev.params.map(p => {
+            const val = state.paramValues[p.name] || '';
+            const err = state.paramErrors[p.name] || '';
+            return `
+              <div class="field">
+                <label class="field-label" for="param-${esc(p.name)}">
+                  <span>
+                    <span class="mono" style="color:var(--ink-primary)">${esc(p.name)}</span>
+                    <span class="param-type-inline">${esc(p.type)}</span>
+                  </span>
+                  <span class="param-tag ${p.indexed ? 'param-tag-rpc' : 'param-tag-local'}" title="${p.indexed ? 'Filtered directly by RPC node' : 'Filtered client-side on fetched results'}">
+                    ${p.indexed ? 'Indexed · RPC' : 'Local filter'}
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  id="param-${esc(p.name)}"
+                  class="input-ctrl mono ${err ? 'invalid' : ''}"
+                  data-param-input="${esc(p.name)}"
+                  data-param-type="${esc(p.type)}"
+                  value="${esc(val)}"
+                  placeholder="${esc(p.placeholder)}"
+                >
+                ${err ? `<span class="field-error">${esc(err)}</span>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function validateParam(name, type, value) {
+      const v = value.trim();
+      if (!v) return '';
+      if (type === 'address' && !/^0x[a-fA-F0-9]{40}$/.test(v)) {
+        return 'Enter a valid 42-character 0x address.';
+      }
+      if (type.includes('uint') && !/^\d+$/.test(v)) {
+        return 'Enter an unsigned integer value.';
+      }
+      if (type === 'bytes32' && !/^0x[a-fA-F0-9]{64}$/.test(v)) {
+        return 'Enter a 32-byte hex string (0x + 64 hex chars).';
+      }
+      return '';
+    }
+
+    // =========================================================================
+    // RENDER: LIVE STATUS, BANNER, TABLE & FOOTER
+    // =========================================================================
+    function renderLiveHeader() {
+      const badge = document.getElementById('liveBadge');
+      const note = document.getElementById('liveNote');
+      const bannerWrap = document.getElementById('liveBannerWrap');
+
+      if (state.liveStatus === 'live') {
+        badge.innerHTML = `<span class="pill pill-live"><span class="status-dot dot-green"></span>Live</span>`;
+        note.style.display = 'none';
+      } else if (state.liveStatus === 'connecting') {
+        badge.innerHTML = `<span class="pill pill-connecting"><span class="spinner-xs"></span>Connecting</span>`;
+        note.style.display = 'none';
+      } else if (state.liveStatus === 'reconnecting') {
+        badge.innerHTML = `<span class="pill pill-reconnecting"><span class="status-dot dot-amber"></span>Reconnecting</span>`;
+        note.style.display = 'none';
+      } else {
+        badge.innerHTML = `<span class="pill pill-unavailable"><span class="status-dot dot-grey"></span>Live unavailable</span>`;
+        note.style.display = 'inline';
+        note.textContent = 'No WebSocket RPC configured for this network.';
+      }
+
+      if (state.liveStatus === 'live' && state.pendingLiveCount > 0 && !state.loading && !state.rpcError) {
+        if (state.fixedHistoricalRange) {
+          bannerWrap.innerHTML = `
+            <div class="new-events-banner outside-range">
+              <span>${state.pendingLiveCount} new live events arrived outside your selected date range.</span>
+              <button type="button" class="banner-link" id="jumpToLiveBtn">Switch to latest</button>
+            </div>
+          `;
+        } else {
+          bannerWrap.innerHTML = `
+            <div class="new-events-banner">
+              <span><strong>${state.pendingLiveCount} new events</strong> matching current filters.</span>
+              <button type="button" class="banner-link" id="showNewEventsBtn">Show</button>
+            </div>
+          `;
+        }
+      } else {
+        bannerWrap.innerHTML = '';
+      }
+    }
+
+    function getFilteredEvents() {
+      let list = state.events;
+      if (state.selectedEventId !== 'all') {
+        list = list.filter(e => e.eventId === state.selectedEventId);
+      }
+      return list;
+    }
+
+    function renderEventsList() {
+      const panel = document.getElementById('eventsPanel');
+      const coverage = document.getElementById('coverageText');
+      const footer = document.getElementById('listFooter');
+      const olderErr = document.getElementById('olderErrorWrap');
+      const loadBtn = document.getElementById('loadEventsBtn');
+
+      loadBtn.disabled = state.loading;
+      loadBtn.innerHTML = state.loading
+        ? `<span class="spinner-xs"></span>Loading…`
+        : 'Load events';
+
+      olderErr.innerHTML = '';
+
+      if (state.loading) {
+        coverage.textContent = `Searching ${state.searchedLabel}…`;
+        panel.innerHTML = `
+          <div class="state-box">
+            <span class="spinner-xs" style="width:20px;height:20px;border-width:2px;color:var(--ink-strong)"></span>
+            <div class="state-title">Loading contract events…</div>
+            <div class="state-desc">Querying logs for ${esc(state.searchedLabel)}.</div>
+          </div>
+        `;
+        footer.innerHTML = '';
+        return;
+      }
+
+      if (state.rpcError) {
+        coverage.textContent = `Searched ${state.searchedLabel}`;
+        panel.innerHTML = `
+          <div class="state-box">
+            <div class="state-title">Unable to fetch events</div>
+            <div class="state-desc">${esc(state.rpcError)}</div>
+            <button type="button" class="btn btn-primary" id="retryLoadBtn">Retry</button>
+          </div>
+        `;
+        footer.innerHTML = '';
+        return;
+      }
+
+      const items = state.emptyMode ? [] : getFilteredEvents();
+      coverage.textContent = `Showing ${items.length} events · Searched ${state.searchedLabel}`;
+
+      if (!items.length) {
+        const isEnd = state.emptyMode === 'end';
+        panel.innerHTML = `
+          <div class="state-box">
+            <div class="state-title">${isEnd ? 'No more events in the selected date range' : 'No events in this searched interval'}</div>
+            <div class="state-desc">${isEnd ? 'The entire selected range has been searched.' : 'Try loading an earlier window or widening your date range.'}</div>
+            ${!isEnd ? `<button type="button" class="btn btn-secondary" id="searchEarlierBtn">Search earlier interval</button>` : ''}
+          </div>
+        `;
+        footer.innerHTML = '';
+        return;
+      }
+
+      panel.innerHTML = `
+        <div class="events-head">
+          <span></span>
+          <span>Event</span>
+          <span>Parameters</span>
+          <span>Timestamp</span>
+          <span>Block</span>
+          <span style="text-align:right">Transaction</span>
+        </div>
+        ${items.map(ev => {
+          const isOpen = state.expandedIds.has(ev.id);
+          return `
+            <div class="event-item ${isOpen ? 'expanded' : ''}" data-ev-item="${ev.id}">
+              <div class="event-row-main" data-toggle-ev="${ev.id}">
+                <button type="button" class="chev-btn" aria-label="Expand event" aria-expanded="${isOpen}">${SVG_CHEV}</button>
+                <span class="ev-name ${ev.decoded ? '' : 'undecoded'}" title="${esc(ev.name)}">${esc(ev.name)}</span>
+                <span class="ev-preview">${renderParamPreview(ev)}</span>
+                <span class="ev-time">${esc(ev.time)}</span>
+                <span class="ev-block">#${ev.block.toLocaleString()}</span>
+                <div class="ev-tx" onclick="event.stopPropagation()">
+                  <span class="tx-short">${esc(shortHex(ev.txHash))}</span>
+                  <button type="button" class="icon-btn" data-copy="${esc(ev.txHash)}" title="Copy transaction hash" aria-label="Copy transaction hash">${SVG_COPY}</button>
+                  <a class="icon-btn" href="https://etherscan.io/tx/${esc(ev.txHash)}" target="_blank" rel="noopener noreferrer" title="View transaction on Etherscan" aria-label="View transaction on Etherscan">${SVG_EXT}</a>
+                </div>
+              </div>
+              <div class="event-detail">
+                ${ev.decoded && ev.signature
+                  ? `<div class="detail-sig">${formatSig(ev.signature)}</div>`
+                  : `<div class="detail-sig" style="color:var(--ink-secondary)">Undecoded event log — topic0 <span class="mono">${esc(ev.topics[0])}</span> not in ABI.</div>`
+                }
+                <div class="detail-meta-strip">
+                  <span class="meta-pair">
+                    <span class="meta-k">Tx</span>
+                    <span class="addr-group">
+                      <span class="addr-box">${esc(shortHex(ev.txHash))}</span>
+                      <button type="button" class="icon-btn" data-copy="${esc(ev.txHash)}" title="Copy tx hash">${SVG_COPY}</button>
+                      <a class="icon-btn" href="https://etherscan.io/tx/${esc(ev.txHash)}" target="_blank" rel="noopener noreferrer" title="View on Etherscan">${SVG_EXT}</a>
+                    </span>
+                  </span>
+                  <span class="meta-pair"><span class="meta-k">Block</span><span class="mono" style="color:var(--ink-primary)">${ev.block.toLocaleString()}</span></span>
+                  <span class="meta-pair"><span class="meta-k">Log index</span><span class="mono" style="color:var(--ink-primary)">${ev.logIndex}</span></span>
+                </div>
+
+                ${ev.decoded ? `
+                  <table class="params-table">
+                    <thead><tr><th>Parameter</th><th>Type</th><th>Value</th></tr></thead>
+                    <tbody>
+                      ${ev.params.map(p => `
+                        <tr>
+                          <td class="mono" style="font-weight:500;color:var(--ink-primary);white-space:nowrap">
+                            ${esc(p.name)}${p.indexed ? '<span class="p-idx">indexed</span>' : ''}
+                          </td>
+                          <td><span class="p-type">${esc(p.type)}</span></td>
+                          <td class="p-val">
+                            ${p.type === 'address' ? `
+                              <span class="addr-group">
+                                <span class="addr-box">${esc(p.value)}</span>
+                                <button type="button" class="icon-btn" data-copy="${esc(p.value)}" title="Copy address">${SVG_COPY}</button>
+                                <a class="icon-btn" href="https://etherscan.io/address/${esc(p.value)}" target="_blank" rel="noopener noreferrer" title="View on Etherscan">${SVG_EXT}</a>
+                              </span>
+                            ` : `<span class="${p.type.includes('int') ? 'ev-num' : ''}">${esc(p.value)}</span>`}
+                            ${p.sub ? `<span class="p-val-sub">${esc(p.sub)}</span>` : ''}
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                ` : ''}
+
+                <div class="raw-coll">
+                  <button type="button" class="raw-coll-head" data-raw-toggle>
+                    <span>Raw topics (${ev.topics.length}) &amp; data</span>
+                    <svg class="icon-sm raw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                  <div class="raw-coll-body">
+                    <div><strong>Topics:</strong></div>
+                    ${ev.topics.map((t, i) => `<div>[${i}] ${esc(t)}</div>`).join('')}
+                    <div style="margin-top:6px"><strong>Data:</strong></div>
+                    <div>${esc(ev.data)}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      // Footer: Load Older Events
+      if (state.endOfRange) {
+        footer.innerHTML = `
+          <span class="coverage-text">No more events in the selected date range.</span>
+          <span class="coverage-text">Searched ${esc(state.searchedLabel)}</span>
+        `;
+      } else {
+        footer.innerHTML = `
+          <button type="button" class="btn btn-secondary" id="prevEventsBtn" ${state.loadingOlder ? 'disabled' : ''}>
+            ${state.loadingOlder ? '<span class="spinner-xs"></span>Loading older events…' : 'Previous events'}
+          </button>
+          <span class="coverage-text">Showing ${items.length} events · Searched ${esc(state.searchedLabel)}</span>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderEventCombo(document.getElementById('eventSearchInput').value);
+      renderParamFilters();
+      renderLiveHeader();
+      renderEventsList();
+    }
+
+    // =========================================================================
+    // INTERACTIONS & STATE SWITCHER
+    // =========================================================================
+    // Timezone label
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz) document.getElementById('tzLabel').textContent = tz.split('/').pop().replace('_', ' ');
+    } catch {}
+
+    // Combobox open/close
+    const comboBtn = document.getElementById('eventComboBtn');
+    const comboMenu = document.getElementById('eventComboMenu');
+    comboBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = comboMenu.classList.toggle('open');
+      comboBtn.setAttribute('aria-expanded', String(open));
+      if (open) document.getElementById('eventSearchInput').focus();
+    });
+
+    document.getElementById('eventSearchInput').addEventListener('input', e => {
+      renderEventCombo(e.target.value);
+    });
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#eventCombo')) {
+        comboMenu.classList.remove('open');
+        comboBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      const selEv = e.target.closest('[data-select-event]');
+      if (selEv) {
+        state.selectedEventId = selEv.dataset.selectEvent;
+        state.paramValues = {};
+        state.paramErrors = {};
+        comboMenu.classList.remove('open');
+        renderAll();
+        return;
+      }
+
+      const toggleEv = e.target.closest('[data-toggle-ev]');
+      if (toggleEv) {
+        const id = toggleEv.dataset.toggleEv;
+        if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+        else state.expandedIds.add(id);
+        renderEventsList();
+        return;
+      }
+
+      const rawToggle = e.target.closest('[data-raw-toggle]');
+      if (rawToggle) {
+        rawToggle.parentElement.classList.toggle('open');
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-copy]');
+      if (copyBtn) {
+        e.stopPropagation();
+        navigator.clipboard?.writeText(copyBtn.dataset.copy).catch(() => {});
+        const group = copyBtn.closest('.addr-group') || copyBtn.parentElement;
+        if (group && !group.querySelector('.copied-tag')) {
+          const tag = document.createElement('span');
+          tag.className = 'copied-tag';
+          tag.textContent = 'Copied';
+          group.appendChild(tag);
+          setTimeout(() => tag.remove(), 1300);
+        }
+        return;
+      }
+
+      if (e.target.id === 'showNewEventsBtn') {
+        state.pendingLiveCount = 0;
+        renderLiveHeader();
+        return;
+      }
+
+      if (e.target.id === 'prevEventsBtn') {
+        state.loadingOlder = true;
+        renderEventsList();
+        setTimeout(() => {
+          state.loadingOlder = false;
+          if (!state.olderLoaded) {
+            state.events = [...state.events, ...OLDER_BATCH];
+            state.olderLoaded = true;
+            state.searchedLabel = '18–25 December';
+          } else {
+            state.endOfRange = true;
+          }
+          renderEventsList();
+        }, 500);
+        return;
+      }
+
+      if (e.target.id === 'retryLoadBtn' || e.target.id === 'searchEarlierBtn') {
+        state.rpcError = null;
+        state.emptyMode = null;
+        document.getElementById('stateSwitcher').value = 'all';
+        renderAll();
+      }
+    });
+
+    // Parameter input validation
+    document.addEventListener('input', e => {
+      const inp = e.target.closest('[data-param-input]');
+      if (!inp) return;
+      const name = inp.dataset.paramInput;
+      const type = inp.dataset.paramType;
+      state.paramValues[name] = inp.value;
+      state.paramErrors[name] = validateParam(name, type, inp.value);
+      inp.classList.toggle('invalid', Boolean(state.paramErrors[name]));
+      const field = inp.closest('.field');
+      let errEl = field.querySelector('.field-error');
+      if (state.paramErrors[name]) {
+        if (!errEl) {
+          errEl = document.createElement('span');
+          errEl.className = 'field-error';
+          field.appendChild(errEl);
+        }
+        errEl.textContent = state.paramErrors[name];
+      } else if (errEl) {
+        errEl.remove();
+      }
+    });
+
+    // Load & Reset buttons
+    document.getElementById('loadEventsBtn').addEventListener('click', () => {
+      state.loading = true;
+      state.rpcError = null;
+      state.emptyMode = null;
+      renderAll();
+      setTimeout(() => {
+        state.loading = false;
+        renderAll();
+      }, 500);
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      state.selectedEventId = 'all';
+      state.paramValues = {};
+      state.paramErrors = {};
+      state.rpcError = null;
+      state.emptyMode = null;
+      state.fixedHistoricalRange = false;
+      document.getElementById('stateSwitcher').value = 'all';
+      renderAll();
+    });
+
+    // State Switcher for inspecting all required states
+    document.getElementById('stateSwitcher').addEventListener('change', e => {
+      const v = e.target.value;
+      state.loading = false;
+      state.loadingOlder = false;
+      state.rpcError = null;
+      state.emptyMode = null;
+      state.liveStatus = 'live';
+      state.pendingLiveCount = 5;
+      state.fixedHistoricalRange = false;
+
+      if (v === 'all') {
+        state.selectedEventId = 'all';
+        state.paramValues = {};
+        state.paramErrors = {};
+      } else if (v === 'transfer') {
+        state.selectedEventId = 'Transfer(address,address,uint256)';
+        state.paramValues = { from: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9', to: '0xinvalid', value: '25000000000' };
+        state.paramErrors = { to: 'Enter a valid 42-character 0x address.' };
+        state.fixedHistoricalRange = true;
+      } else if (v === 'loading') {
+        state.loading = true;
+      } else if (v === 'loading-older') {
+        state.selectedEventId = 'all';
+        state.loadingOlder = true;
+      } else if (v === 'empty-interval') {
+        state.emptyMode = 'interval';
+        state.pendingLiveCount = 0;
+      } else if (v === 'rpc-error') {
+        state.rpcError = 'eth_getLogs exceeded block range limit (10,000 blocks). Narrow the date range or retry.';
+      } else if (v === 'live-reconnecting') {
+        state.liveStatus = 'reconnecting';
+      } else if (v === 'live-unavailable') {
+        state.liveStatus = 'unavailable';
+      }
+      renderAll();
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>

@@ -5,8 +5,15 @@ import { $console } from '@core/utils/$console';
 import { Parameters } from '@core/utils/Parameters';
 import { $require } from '@dequanto/utils/$require';
 import { CInstall } from './CInstall';
+import { ContractEventsService } from '@core/services/ContractEventsService';
 
 export function CContract() {
+    const eventParams: ICommand['params'] = {
+        ...Parameters.chain(),
+        '--from': { description: 'Inclusive ISO start date', required: true },
+        '--to': { description: 'Inclusive ISO end date', required: true },
+        '--cursor': { description: 'Opaque next cursor from a previous response' }
+    };
     return <ICommand>{
         command: 'c, contract',
 
@@ -15,6 +22,82 @@ export function CContract() {
         ],
 
         subcommands: [
+            {
+                command: 'events',
+                description: ['Load a bounded, newest-first window of raw contract events with an opaque older-events cursor'],
+                api: { method: 'get' },
+                arguments: [{ name: 'Address', required: true, description: 'Contract address' }],
+                params: {
+                    ...eventParams,
+                    '--topics': { description: 'JSON array of event topics and null wildcards' }
+                },
+                async process(args, params, app) {
+                    return di.resolve(ContractEventsService, app).load(args[0], params);
+                }
+            },
+            {
+                command: 'events-summary',
+                description: ['Count contract events by signature and time interval across the requested range'],
+                api: { method: 'post' },
+                arguments: [{ name: 'Address', required: true, description: 'Contract address' }],
+                params: {
+                    ...Parameters.chain({ required: false }),
+                    '--from': eventParams['--from'],
+                    '--to': eventParams['--to'],
+                    '--event': { description: 'Canonical event signature or *', default: '*' },
+                    '--abi': { description: 'JSON array of event ABI items' },
+                    '--params': { description: 'Decoded indexed argument filters' },
+                    '--values': { type: 'object', description: 'Non-indexed argument filters keyed by input position' },
+                    '--interval': { description: 'auto or a duration such as 10m, 1h, 1d, 1w (max 500 buckets)', default: 'auto' },
+                    '--stream': { type: 'boolean', description: 'Stream cumulative counts as NDJSON' }
+                },
+                async process(args, params, app, command, signal) {
+                    const service = di.resolve(ContractEventsService, app);
+                    const stream = service.summary(args[0], params, signal);
+                    if (params.stream) {
+                        return stream;
+                    }
+                    for await (const chunk of stream) {
+                        if (chunk.type === 'completed') {
+                            if (app.config.env !== 'api' && !$console.isJsonOnly()) {
+                                $console.json(chunk.summary);
+                            }
+                            return chunk.summary;
+                        }
+                    }
+                }
+            },
+            {
+                command: 'events-parsed',
+                description: ['Load the entire date range of decoded events by signature or * for all events, including unknown logs'],
+                api: { method: 'post' },
+                arguments: [{ name: 'Address', required: true, description: 'Contract address' }],
+                params: {
+                    ...eventParams,
+                    ...Parameters.chain({ required: false }),
+                    '--event': { description: 'Canonical event signature, e.g. Updated(address,uint256), or *', default: '*' },
+                    '--stream': { type: 'boolean', description: 'Stream the entire date range as NDJSON with progress (HTTP or CLI)' },
+                    '--max': { type: 'object', description: 'API only. Optional page limits { blocks?: number, logs?: number }. Stop at the first limit reached, newest first.' },
+                    '--json': { description: 'Print the complete result as JSON on the CLI' },
+                    '-o, --output': { description: 'CLI output file (.json or .csv), or std for stdout' },
+                    '--format': { description: 'CLI export format. Defaults to the output extension or JSON', oneOf: ['csv', 'json'] },
+                    '--params': { description: 'JSON dictionary of decoded indexed arguments' },
+                    '--abi': { description: 'JSON array of event ABI items. Defaults to the installed contract or explorer ABI.' },
+                },
+                async process(args, params, app, command, signal) {
+                    const service = di.resolve(ContractEventsService, app);
+                    const api = app.config.env === 'api';
+                    $require.True(api || params.max == null && !params.cursor, 'max and cursor are API-only options');
+                    $require.True(!api && !params.stream || params.output == null && params.format == null, 'File and format options require a non-streaming CLI command');
+                    if (params.stream) {
+                        return service.loadParsedStream(args[0], params, signal);
+                    }
+                    if (api) {
+                        return service.loadParsed(args[0], params, signal);
+                    }
+                    return service.exportParsed(args[0], params);
+                }
+            },
             {
                 command: 'info',
                 description: [

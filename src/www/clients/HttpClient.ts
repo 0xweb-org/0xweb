@@ -29,13 +29,52 @@ export class HttpClient {
     }
 
     post<T>({ url, params, body, signal }: HttpPostOptions): Promise<T> {
-        return this.request<T>(url, params, {
+        return this.request<T>(url, params, this.postOptions(body, signal));
+    }
+
+    async *postStream<T>({ url, params, body, signal }: HttpPostOptions): AsyncGenerator<T> {
+        const response = await this.fetcher(this.resolveUrl(url, params), this.postOptions(body, signal));
+        if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('application/x-ndjson')) {
+            await this.readJson(response);
+            throw new Error('Expected an NDJSON stream. Check the server version.');
+        }
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let pending = '';
+        try {
+            while (true) {
+                const { value, done } = await reader.read();
+                const lines = (pending + (value ?? '')).split('\n');
+                pending = done ? '' : lines.pop();
+                for (const line of lines) {
+                    if (!line.trim()) {
+                        continue;
+                    }
+                    const item = JSON.parse(line);
+                    if (item.type === 'error') {
+                        throw new Error(item.message || 'Stream failed');
+                    }
+                    yield item;
+                }
+                if (done) {
+                    return;
+                }
+            }
+        } finally {
+            // A terminal record can arrive before the transport finishes closing.
+            void reader.cancel().catch(() => {});
+            reader.releaseLock();
+        }
+    }
+
+    private postOptions(body: unknown, signal?: AbortSignal): RequestInit {
+        return {
+            cache: 'no-store',
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body, (_key, value) =>
                 typeof value === 'bigint' ? '0x' + value.toString(16) : value),
             signal
-        });
+        };
     }
 
     private resolveUrl(url: string, params?: HttpParams): string {
@@ -61,6 +100,10 @@ export class HttpClient {
 
     private async request<T>(url: string, params: HttpParams | undefined, options: RequestInit): Promise<T> {
         const response = await this.fetcher(this.resolveUrl(url, params), { cache: 'no-store', ...options });
+        return this.readJson(response);
+    }
+
+    private async readJson(response: Response) {
         const text = await response.text();
         let data;
         try { data = text ? JSON.parse(text) : null; } catch {
