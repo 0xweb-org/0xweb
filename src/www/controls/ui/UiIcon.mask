@@ -67,6 +67,12 @@ define UiIcon as span {
                 path d='m6 6 12 12M6 18 18 6';
             }
         }
+        case ('folder') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
+            }
+        }
         case ('code') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
                 stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {

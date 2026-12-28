@@ -24,8 +24,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                 result = {
                     contractName: 'Vault', implementation: '0x' + '2'.repeat(40),
                     files: [
-                        {path:'lib/Base.sol',content:'// <b>Base</b>'},
-                        {path:'src/Vault.sol',content:'contract Vault is Base {}'}
+                        {path:'./0xc/eth/Contract/Contract/lib/Base.sol',content:'// <b>Base</b>'},
+                        {path:'./0xc/eth/Contract/Contract/contracts/src/Vault.sol',content:'contract Vault is Base {}'}
                     ]
                 };
             } else if (url.pathname === '/api/c/list') {
@@ -88,7 +88,13 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate('readRequests.length === 1'), 'invalid draft cannot submit a previous valid address');
     await evaluate("var input = document.querySelector('.contract-argument'); input.value = '0x' + '2'.repeat(40); input.dispatchEvent(new Event('input',{bubbles:true}))");
     check(await evaluate("document.querySelector('.contract-argument').getAttribute('aria-invalid') === 'false' && ![...document.querySelectorAll('.ui-field-error')].some(x => x.offsetParent)"), 'correcting input clears the inline error');
-    check(await evaluate("JSON.stringify([...document.querySelectorAll('.contract-function-group')].map(group => ({name:group.querySelector('h2').textContent, functions:[...group.querySelectorAll('.contract-function span')].map(x => x.textContent)}))) === JSON.stringify([{name:'Read',functions:['balanceOf','balanceOf','check','name','owner','sizes']},{name:'Write',functions:['transfer']}])"), 'read and write groups sorted by function name');
+    check(await evaluate("JSON.stringify([...document.querySelectorAll('.contract-function-group')].map(group => ({name:group.querySelector('h2').textContent, functions:[...group.querySelectorAll('.contract-function-name')].map(x => x.textContent)}))) === JSON.stringify([{name:'Read',functions:['balanceOf','balanceOf','check','name','owner','sizes']},{name:'Write',functions:['transfer']}])"), 'read and write groups sorted by function name');
+    check(await evaluate(`(() => {
+        const read = document.querySelector('.contract-function .ui-badge-info');
+        const write = document.querySelector('.contract-function .ui-badge-warning');
+        return read?.textContent === 'Read' && write?.textContent === 'Write'
+            && getComputedStyle(read).backgroundColor !== getComputedStyle(write).backgroundColor;
+    })()`), 'read and write tags have distinct colors');
     await evaluate("[...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function name(')).click()");
     await until('readRequests.length === 2');
     check(await evaluate("mask.Compo.find(window.app, 'TimelineChartViewer').abi.name === 'name' && !document.querySelector('.timeline-viewer .apexcharts-svg')"), 'switching functions resets the timeline');
@@ -211,10 +217,33 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.navigate', {url:baseUrl + '/contract/0x' + '1'.repeat(40) + '/code?chain=eth'});
     await ready();
     await until("document.querySelector('.contract-source')?.textContent.includes('contract Vault')");
+    check(await evaluate("document.querySelector('pre.ui-prism.contract-source > code .token.keyword')?.textContent === 'contract' && !document.querySelector('.contract-source').hasAttribute('content')"), 'Prism renders Solidity in a single styled pre without duplicating source in attributes');
     check(await evaluate("document.querySelector('.contract-title h1').textContent === 'Vault' && document.querySelector('.contract-title .contract-proxy').textContent === 'Proxy'"), 'address route shows name and proxy badge');
-    check(await evaluate("document.querySelector('.contract-source-file').value === 'src/Vault.sol' && document.querySelector('.contract-implementation .ui-address-link')"), 'implementation and main source file are selected');
-    await evaluate("var file=document.querySelector('.contract-source-file'); file.value='lib/Base.sol'; file.dispatchEvent(new Event('change',{bubbles:true}))");
-    check(await evaluate("document.querySelector('.contract-source').textContent.includes('<b>Base</b>') && !document.querySelector('.contract-source b')"), 'source switch renders plain text');
+    check(await evaluate(`(() => {
+        const file = document.querySelector('.contract-source-file[aria-current=true]');
+        return file?.title === 'contracts/src/Vault.sol' && file.offsetHeight > 0
+            && document.querySelectorAll('.source-folder[open]').length === 2
+            && !document.querySelector('.contract-sources').textContent.includes('0xc/')
+            && document.querySelector('.contract-implementation .ui-address-link');
+    })()`), 'tree removes the common prefix and opens the entry file path');
+    check(await evaluate("document.querySelector('.source-tree').getBoundingClientRect().bottom <= document.querySelector('.source-editor').getBoundingClientRect().top"), 'mobile stacks source files above the code');
+    await send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    check(await evaluate("document.querySelector('.source-tree').getBoundingClientRect().right <= document.querySelector('.source-editor').getBoundingClientRect().left"), 'desktop shows the file tree beside the code');
+    await screenshot('source-tree');
+    const filterSources = query => evaluate(`(() => {
+        const input = document.querySelector('.source-filter');
+        input.value = ${JSON.stringify(query)};
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await filterSources('LIB/ba');
+    check(await evaluate("document.querySelectorAll('.contract-source-file').length === 1 && document.querySelector('.contract-source-file').offsetHeight > 0 && document.querySelector('.contract-source-file').title === 'lib/Base.sol'"), 'case-insensitive path match opens nested files');
+    await filterSources('missing');
+    check(await evaluate("document.querySelector('.source-empty')?.offsetHeight && document.querySelector('.contract-source').textContent.includes('contract Vault')"), 'empty search results keep the open source');
+    await filterSources('');
+    check(await evaluate("document.querySelectorAll('.contract-source-file').length === 2 && document.querySelector('.contract-source-file[aria-current=true]').offsetHeight > 0"), 'clearing search restores the selected path');
+    await evaluate("var file=document.querySelector('.contract-source-file[title=\"lib/Base.sol\"]'); file.closest('details').querySelector('summary').click(); file.click()");
+    check(await evaluate("file.getAttribute('aria-current') === 'true' && document.querySelectorAll('.contract-source-file[aria-current=true]').length === 1 && document.querySelector('.source-path').textContent === 'lib/Base.sol'"), 'tree changes the selected file and relative path');
+    check(await evaluate("document.querySelector('.contract-source').textContent.includes('<b>Base</b>') && !document.querySelector('.contract-source b') && !!document.querySelector('.contract-source .token.comment') && !document.querySelector('.contract-source .token.keyword')"), 'source switch updates highlighting and escapes HTML');
     await evaluate(`Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
         availability: async () => 'available',
         create: async options => {

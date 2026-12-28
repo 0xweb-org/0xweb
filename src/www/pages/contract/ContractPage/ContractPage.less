@@ -17,16 +17,103 @@
         min-width: 0;
         h2 { font-size: 18px; margin: 0 0 16px; }
         .contract-implementation { margin-bottom: 16px; color: var(--ink-muted); }
-        .contract-source {
-            margin-top: 12px;
-            padding: 18px;
+        .contract-sources {
+            display: grid;
+            grid-template-columns: clamp(210px, 24%, 320px) minmax(0, 1fr);
             border: 1px solid var(--border-rule);
             border-radius: 12px;
             background: var(--bg-panel);
-            font: 13px/1.6 var(--font-mono);
+            overflow: hidden;
+        }
+        .source-explorer {
+            min-width: 0;
+            border-right: 1px solid var(--border-rule);
+        }
+        .source-path, .source-heading {
+            margin: 0;
+            padding: 0 16px;
+            background: var(--bg-stage);
+            border-bottom: 1px solid var(--border-rule);
+            color: var(--ink-secondary);
+            font: 12px/38px var(--font-mono);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .source-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-right: 8px;
+        }
+        .source-filter {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            height: 28px;
+            padding: 4px 8px;
+        }
+        .source-empty { padding: 8px; color: var(--ink-muted); }
+        .source-heading h3 {
+            margin: 0;
+            font: inherit;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+        .source-tree {
+            padding: 8px;
+            max-height: 85vh;
             overflow: auto;
-            max-height: 65vh;
-            tab-size: 4;
+            font-size: 13px;
+            color: var(--ink-body);
+        }
+        .source-children {
+            margin-left: 12px;
+            padding-left: 4px;
+            border-left: 1px solid var(--border-rule);
+        }
+        .source-folder > summary, .contract-source-file {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            width: 100%;
+            border: 0;
+            border-radius: 5px;
+            padding: 6px 8px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            list-style: none;
+            &:hover { background: var(--bg-stage); }
+            > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .ui-icon { display: block; width: 15px; height: 15px; }
+        }
+        .source-folder > summary::-webkit-details-marker { display: none; }
+        .source-folder > summary::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            border: solid var(--ink-muted);
+            border-width: 0 1.5px 1.5px 0;
+            transform: rotate(-45deg);
+            flex: none;
+        }
+        .source-folder[open] > summary::before { transform: rotate(45deg); }
+        .contract-source-file {
+            padding-left: 20px;
+            font: 12px/18px var(--font-mono);
+            &[aria-current='true'] {
+                color: var(--state-mainnet-ink);
+                background: var(--state-mainnet-bg);
+            }
+        }
+        .contract-source { max-height: 85vh; border: 0; border-radius: 0; }
+        @media (max-width: 700px) {
+            .contract-sources { grid-template-columns: minmax(0, 1fr); }
+            .source-explorer { border-right: 0; border-bottom: 1px solid var(--border-rule); }
+            .source-tree { max-height: 200px; }
         }
     }
 

@@ -2,8 +2,28 @@ import './ContractPage.less';
 import ContractPageCtr from './ContractPageCtr.ts';
 import UiButton from '@controls/ui/UiButton';
 import UiIcon from '@controls/ui/UiIcon';
+import UiPrism from '@controls/ui/UiPrism';
 import UiSpinner from '@controls/ui/UiSpinner';
 import UiAddressLink from '@controls/ui/UiAddressLink';
+
+define ContractSourceTree {
+    for (node of this.attr.entries) {
+        if (node.children) {
+            details .source-folder [open]='~[node.expanded ? true : null]' {
+                summary {
+                    UiIcon name='folder';
+                    span > '~[node.name]';
+                }
+                .source-children > ContractSourceTree entries='~[node.children]';
+            }
+        } else {
+            button .contract-source-file type='button' title='~[node.path]' aria-current='~[bind: contractDetails.relativePath === node.path ? "true" : "false"]' x-tap='selectSource(node.index)' {
+                UiIcon name='code';
+                span > '~[node.name]';
+            }
+        }
+    }
+}
 
 define ContractPage extends ContractPageCtr {
     .page.contract-page.contract-shell {
@@ -65,13 +85,27 @@ define ContractPage extends ContractPageCtr {
                                         UiAddressLink address='~[implementation]' chain='~[chainId]';
                                     }
                                 }
-                                select .ui-input.contract-source-file aria-label='Source file' {
-                                    for (file of files) {
-                                        option value='~[file.path]' > '~[file.path]';
+                                .contract-sources {
+                                    aside .source-explorer aria-label='Contract source files' {
+                                        .source-heading {
+                                            h3 > 'Files';
+                                            input .ui-input.source-filter type='search' placeholder='Filter by path' aria-label='Filter files by path' {
+                                                dualbind value='tree.query' x-signal='dom: filterSources';
+                                            }
+                                        }
+                                        .source-tree > +with (tree.view) {
+                                            if (entries.length) {
+                                                ContractSourceTree entries='~[entries]';
+                                            } else {
+                                                .source-empty role='status' > 'No matching files';
+                                            }
+                                        }
                                     }
-                                    dualbind value='path' x-signal='dom: selectSource';
+                                    .source-editor {
+                                        .source-path title='~[bind: relativePath]' > '~[bind: relativePath]';
+                                        UiPrism .contract-source content='~[bind: content]';
+                                    }
                                 }
-                                pre .contract-source > code > '~[bind: content]';
                             } else {
                                 .ui-empty > 'No verified source available for ~[bind: target].';
                             }

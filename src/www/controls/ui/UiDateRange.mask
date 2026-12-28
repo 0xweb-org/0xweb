@@ -1,0 +1,25 @@
+import './UiDateRange.less';
+import UiDateRangeCtr from './UiDateRangeCtr.ts';
+import UiField from './UiField';
+import './UiInlineSelect.less';
+
+define UiDateRange extends UiDateRangeCtr {
+    .ui-date-range {
+        UiField label='From' hint='@[attr.hint]' {
+            input .ui-input.ui-date-range-from type='datetime-local' step='60' > dualbind value='dateRange.from' x-signal='dom: fromChanged';
+        }
+        .ui-date-range-end {
+            UiField label='To' hint='~[bind: dateRange.duration]' {
+                input .ui-input.ui-date-range-to type='datetime-local' step='60' > dualbind value='dateRange.to' x-signal='dom: toChanged';
+            }
+            select .ui-inline-select.ui-date-range-preset aria-label='Range ending at To' {
+                option value='' disabled > 'Custom';
+                for (item of dateRange.options) {
+                    option value='~[item.value]' > '~[item.label]';
+                }
+                dualbind value='dateRange.preset' x-signal='dom: presetChanged';
+            }
+        }
+        @placeholder;
+    }
+}

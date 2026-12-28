@@ -42,8 +42,8 @@ define ContractFunctionsPage extends ContractFunctionsPageCtr {
                                 h2 .contract-function-group-title > '~name';
                                 for (fn of functions) {
                                     button .contract-function type='button' class='~[bind: fn.active ? "active" : ""]' title='~fn.signature' x-tap='select(fn.id)' {
-                                        span > '~fn.name';
-                                        small > '~[fn.read ? "Read" : "Write"]';
+                                        span .contract-function-name > '~fn.name';
+                                        UiBadge tone='~[fn.read ? "info" : "warning"]' > '~[fn.read ? "Read" : "Write"]';
                                     }
                                 }
                             }
@@ -57,7 +57,7 @@ define ContractFunctionsPage extends ContractFunctionsPageCtr {
                     +if (selected) {
                         +with (selected) {
                             UiPanel title='~name' description='~signature' {
-                                @status > UiBadge tone='info' > '~[read ? "Read" : "Write"]';
+                                @status > UiBadge tone='~[read ? "info" : "warning"]' > '~[read ? "Read" : "Write"]';
                                 @content {
                                     +if (read) {
                                         form .ui-stack.contract-read-form x-signal='submit: read' {

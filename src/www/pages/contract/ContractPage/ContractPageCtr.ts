@@ -1,3 +1,4 @@
+import { ContractSourceTree } from './ContractSourceTree';
 import { ContractsClient, type ContractInfo } from '../../../clients/ContractsClient';
 import type { AiAssistantCtr } from '../../../compos/AiAssistant/AiAssistantCtr';
 import { $config } from '@dequanto/utils/$config';
@@ -10,7 +11,8 @@ export class ContractPageCtr {
     scope = {
         contractDetails: {
             target: '', busy: false, error: '', implementation: '', chainId: 1,
-            files: [] as ContractInfo['files'], path: '', content: ''
+            files: [] as ContractInfo['files'], path: '', content: '',
+            tree: null as ReturnType<typeof ContractSourceTree.create>, relativePath: ''
         }
     };
     private headerRequest: AbortController;
@@ -50,7 +52,7 @@ export class ContractPageCtr {
         this.headerRequest?.abort();
         const request = this.headerRequest = new AbortController();
         const details = this.scope.contractDetails;
-        Object.assign(details, { target, busy: true, error: '', implementation: '', files: [], path: '', content: '' });
+        Object.assign(details, { target, busy: true, error: '', implementation: '', files: [], path: '', content: '', tree: null, relativePath: '' });
         this.model.name = target;
         this.model.address = '';
         this.model.headerError = '';
@@ -78,10 +80,11 @@ export class ContractPageCtr {
                 this.model.name = info.contractName;
             }
             details.implementation = info.implementation || '';
-            const main = info.files.find(file => file.path.split('/').pop() === info.contractName + '.sol');
             details.files = info.files;
-            details.path = (main ?? info.files[0])?.path ?? '';
-            this.selectSource();
+            if (info.files.length) {
+                details.tree = ContractSourceTree.create(info.files, info.contractName || this.model.name);
+                this.selectSource(null, details.tree.selected);
+            }
         } catch (error) {
             if (!request.signal.aborted) {
                 details.error = 'Could not load contract source from the explorer.';
@@ -97,9 +100,20 @@ export class ContractPageCtr {
     }
 
     @mask.deco.slotPrivate()
-    selectSource() {
+    filterSources() {
+        const { tree, relativePath } = this.scope.contractDetails;
+        ContractSourceTree.filter(tree, relativePath);
+    }
+
+    @mask.deco.slotPrivate()
+    selectSource(event: Event, index: number) {
         const details = this.scope.contractDetails;
-        details.content = details.files.find(file => file.path === details.path)?.content ?? '';
+        const file = details.files[index];
+        details.path = file.path;
+        details.relativePath = details.tree.paths[index];
+        details.content = file.content;
+        const code = (event?.currentTarget as HTMLElement)?.closest('.contract-sources')?.querySelector('.contract-source');
+        code?.scrollTo(0, 0);
     }
 
     @mask.deco.slotPrivate()

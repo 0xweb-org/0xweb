@@ -8,8 +8,8 @@
     .contract-function-list { max-height: 65vh; overflow-y: auto; }
     .contract-function-group-title { margin: 0; padding: 10px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); background: var(--bg-stage); border-bottom: 1px solid var(--border-rule); }
     .contract-function { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--border-rule); text-align: left; background: transparent; cursor: pointer; }
-    .contract-function span { overflow: hidden; text-overflow: ellipsis; font-family: monospace; }
-    .contract-function small { color: var(--text-muted); }
+    .contract-function-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: monospace; }
+    .contract-function .ui-badge { flex: none; padding: 1px 7px; line-height: 16px; }
     .contract-function:hover, .contract-function.active { background: var(--bg-stage); }
     .contract-function.active { box-shadow: inset 3px 0 #2584ff; }
     .contract-detail { display: grid; gap: 20px; min-width: 0; }

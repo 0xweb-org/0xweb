@@ -3,6 +3,7 @@ import TimelineChartViewerCtr from './TimelineChartViewerCtr.ts';
 import TimelineChart from '../TimelineChart/TimelineChart';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
+import UiDateRange from '@controls/ui/UiDateRange';
 import UiField from '@controls/ui/UiField';
 import UiIcon from '@controls/ui/UiIcon';
 
@@ -25,12 +26,7 @@ define TimelineChartViewer extends TimelineChartViewerCtr {
                 }
             }
             .timeline-controls {
-                UiField label='From' {
-                    input .timeline-from.ui-input type='datetime-local' step='60' > dualbind value='fromTimestamp';
-                }
-                UiField label='To' hint='~[bind: timeline.formatTimespan(fromTimestamp, toTimestamp)]' {
-                    input .timeline-to.ui-input type='datetime-local' step='60' > dualbind value='toTimestamp';
-                }
+                UiDateRange presets='7d,30d,3months' > dualbind value='range';
                 UiField label='Interval' hint='30m, 6h, 1d, or 1month (31-day sampling)' {
                     input .timeline-interval.ui-input type='text' > dualbind value='interval';
                 }

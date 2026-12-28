@@ -3,7 +3,7 @@ import { EventBucket, HistoryEventsChart } from './HistoryEventsChart';
 import type { EventSummary } from '../../../../../services/ContractEventSummary';
 import { ContractsClient } from '../../../../clients/ContractsClient';
 import { EventsClient } from '../../../../clients/EventsClient';
-import { $date } from '@dequanto/utils/$date';
+import { UiDateRangeData } from '../../../../controls/ui/UiDateRangeData';
 import { $config } from '@dequanto/utils/$config';
 import { EventFragment } from '@dequanto/abi/fragments';
 import { ContractEventsData, EventFilter } from './ContractEventsData';
@@ -26,11 +26,11 @@ export class ContractEventsPageCtr {
     model = {
         indexing: false, percent: 0, progressText: '', newer: false,
         interval: 'auto', activity: '', activityNote: '', bucketTitle: '',
-        preset: '7', duration: '', snapshotTime: '',
+        range: UiDateRangeData.create(), snapshotTime: '',
         liveLimit: 1_000,
         rangeSeconds: '60',
         initializing: true, busy: false, error: '', event: '', events: [] as { key: string; label: string; abi: TAbiItem }[],
-        filters: [] as EventFilter[], from: '', to: '', rows: [] as ReturnType<typeof ContractEventsData.row>[], streaming: false, cursor: null as string,
+        filters: [] as EventFilter[], rows: [] as ReturnType<typeof ContractEventsData.row>[], streaming: false, cursor: null as string,
         loaded: false, coverage: '', live: 'Connecting', liveNote: '', chainId: 1, copiedTx: ''
     };
     private address: string;
@@ -52,57 +52,11 @@ export class ContractEventsPageCtr {
     onRenderStart(model, ctx) {
         this.model.streaming = this.streaming;
         this.routePath = location.pathname;
-        this.setDates();
         void this.initialize(ctx.params.addressOrName);
     }
 
     onRenderEnd(elements: HTMLElement[]) {
         this.root = elements[0];
-    }
-
-    private setDates() {
-        this.model.to = this.localDate(new Date());
-        this.model.preset = '7';
-        this.presetChanged();
-    }
-
-    private localDate(date: Date, days = 0) {
-        const shifted = new Date(date.getTime() + days * 86_400_000);
-        return new Date(shifted.getTime() - shifted.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-    }
-
-    @mask.deco.slotPrivate()
-    presetChanged() {
-        const to = new Date(this.model.to);
-        if (Number.isFinite(+to) && this.model.preset) {
-            this.model.from = this.localDate(to, -Number(this.model.preset));
-        }
-        this.updateDuration();
-    }
-
-    @mask.deco.slotPrivate()
-    fromChanged() {
-        const from = new Date(this.model.from);
-        if (from > new Date(this.model.to)) {
-            this.model.to = this.localDate(from, 1);
-        }
-        this.updateDuration();
-    }
-
-    @mask.deco.slotPrivate()
-    toChanged() {
-        const to = new Date(this.model.to);
-        if (to < new Date(this.model.from)) {
-            this.model.from = this.localDate(to, -1);
-        }
-        this.updateDuration();
-    }
-
-    private updateDuration() {
-        const ms = +new Date(this.model.to) - +new Date(this.model.from);
-        const days = ms / 86_400_000;
-        this.model.preset = [1, 7, 30].includes(days) ? String(days) : '';
-        this.model.duration = Number.isFinite(ms) ? ($date.formatTimespan(ms) || '0s') : '';
     }
 
     private async initialize(target: string) {
@@ -153,7 +107,7 @@ export class ContractEventsPageCtr {
     reset() {
         this.model.event = '';
         this.eventChanged();
-        this.setDates();
+        this.model.range = UiDateRangeData.create();
         void this.load();
     }
 
@@ -168,7 +122,7 @@ export class ContractEventsPageCtr {
             if (this.model.event && !selected) {
                 throw new Error('Choose an event from the contract ABI, or clear the event field for all events.');
             }
-            const from = new Date(this.model.from), to = new Date(this.model.to);
+            const from = new Date(this.model.range.from), to = new Date(this.model.range.to);
             if (!this.streaming && (!Number.isFinite(+from) || !Number.isFinite(+to) || from > to || +to > Date.now())) {
                 throw new Error('Select valid dates: From must precede To, and To cannot be in the future.');
             }

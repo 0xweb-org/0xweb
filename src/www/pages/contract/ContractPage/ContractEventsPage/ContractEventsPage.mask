@@ -2,6 +2,7 @@ import './ContractEventsPage.less';
 import ContractEventsPageCtr from './ContractEventsPageCtr.ts';
 import UiButton from '@controls/ui/UiButton';
 import UiInlineSelect from '@controls/ui/UiInlineSelect';
+import UiDateRange from '@controls/ui/UiDateRange';
 import UiField from '@controls/ui/UiField';
 import UiSpinner from '@controls/ui/UiSpinner';
 import UiProgress from '@controls/ui/UiProgress';
@@ -24,21 +25,7 @@ define ContractEventsPage extends ContractEventsPageCtr {
                         }
                     }
                     if (!streaming) {
-                        UiField label='From' hint='Local time' {
-                            input .ui-input.events-from type='datetime-local' step='60' > dualbind value='from' x-signal='dom: fromChanged';
-                        }
-                        .events-end {
-                            UiField label='To' hint='~[bind: duration]' {
-                                input .ui-input.events-to type='datetime-local' step='60' > dualbind value='to' x-signal='dom: toChanged';
-                            }
-                            UiInlineSelect .events-preset aria-label='Range ending at To' {
-                                option value='' disabled > 'Custom';
-                                option value='1' > '1 day';
-                                option value='7' > '7 days';
-                                option value='30' > '30 days';
-                                dualbind value='preset' x-signal='dom: presetChanged';
-                            }
-                        }
+                        UiDateRange presets='1d,7d,30d' hint='Local time' > dualbind value='range';
                     }
                     .events-filter-actions {
                         UiButton .events-load busy='~[bind: busy]' busyText='Loading…' x-tap='load' > 'Apply filters';

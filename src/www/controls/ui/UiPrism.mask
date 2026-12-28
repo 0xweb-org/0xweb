@@ -1,0 +1,6 @@
+import './UiPrism.less';
+import UiPrismCtr from './UiPrismCtr.ts';
+
+define UiPrism as (pre .ui-prism) extends UiPrismCtr {
+    code;
+}

@@ -137,18 +137,18 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until('calls.length===4 && !mask.Compo.find(window.app,"ContractEventsPage").model.busy');
     check(await evaluate("document.querySelectorAll('.events-entry').length===0 && !!document.querySelector('.events-previous') && Object.keys(calls[3].params).join(',')==='from'"),'non-indexed parameter filters decoded results locally without exhausting cursor');
     check(await evaluate("summaryArgs.values[2]==='99'"),'summary applies the same non-indexed value filter');
-    check(await evaluate("document.querySelector('.events-preset').value==='7' && document.querySelector('.events-end .ui-field-hint').innerText==='7d'"), 'default week shows preset and duration');
-    await edit('.events-to','2000-01-01T00:00');
-    check(await evaluate("document.querySelector('.events-from').value==='1999-12-31T00:00' && document.querySelector('.events-preset').value==='1'"), 'earlier end moves start back one day');
-    await edit('.events-from','2000-02-01T12:34');
-    check(await evaluate("document.querySelector('.events-to').value==='2000-02-02T12:34'"), 'later start moves end forward one day');
+    check(await evaluate("document.querySelector('.ui-date-range-preset').value==='7d' && document.querySelector('.ui-date-range-end .ui-field-hint').innerText==='7d'"), 'default week shows preset and duration');
+    await edit('.ui-date-range-to','2000-01-01T00:00');
+    check(await evaluate("document.querySelector('.ui-date-range-from').value==='1999-12-31T00:00' && document.querySelector('.ui-date-range-preset').value==='1d'"), 'earlier end moves start back one day');
+    await edit('.ui-date-range-from','2000-02-01T12:34');
+    check(await evaluate("document.querySelector('.ui-date-range-to').value==='2000-02-02T12:34'"), 'later start moves end forward one day');
     for (const [days, date] of [['30','2000-01-03'],['7','2000-01-26'],['1','2000-02-01']]) {
-        await edit('.events-preset', days);
-        check(await evaluate(`document.querySelector('.events-from').value==='${date}T12:34' && document.querySelector('.events-to').value==='2000-02-02T12:34'`), days + ' day preset preserves end');
+        await edit('.ui-date-range-preset', days + 'd');
+        check(await evaluate(`mask.Compo.find(window.app,'ContractEventsPage').model.range.from==='${date}T12:34' && document.querySelector('.ui-date-range-from').value==='${date}T12:34' && document.querySelector('.ui-date-range-to').value==='2000-02-02T12:34'`), days + ' day preset preserves end');
     }
-    await edit('.events-to','2000-02-03T12:34');
-    check(await evaluate("document.querySelector('.events-preset').value==='' && document.querySelector('.events-end .ui-field-hint').innerText==='2d'"), 'custom duration follows edits');
-    await edit('.events-to','2099-01-01T00:00');
+    await edit('.ui-date-range-to','2000-02-03T12:34');
+    check(await evaluate("document.querySelector('.ui-date-range-preset').value==='' && document.querySelector('.ui-date-range-end .ui-field-hint').innerText==='2d'"), 'custom duration follows edits');
+    await edit('.ui-date-range-to','2099-01-01T00:00');
     await evaluate("document.querySelector('.events-load button, button.events-load').click()");
     check(await evaluate("calls.length===4 && document.querySelector('.contract-events-page').textContent.includes('Select valid dates')"),'future date range is rejected');
     await evaluate("window.unknownHistory=true; document.querySelector('.events-filter-actions button:last-child').click()");
@@ -185,7 +185,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("summaryArgs.interval==='1d' && document.querySelectorAll('.heat-cell').length<=14");
     await evaluate("document.querySelector('.contract-tabs a[href*=live]').click()");
     await until("document.querySelector('.events-live')?.textContent==='Live' && !!document.querySelector('.events-chart svg')");
-    check(await evaluate("!document.querySelector('.events-from') && calls.length===10 && sockets.at(-1).last.params.length===2"), 'live tab only subscribes');
+    check(await evaluate("!document.querySelector('.ui-date-range-from') && calls.length===10 && sockets.at(-1).last.params.length===2"), 'live tab only subscribes');
     await edit('.events-selector','Transfer(address,address,uint256)');
     await until("document.querySelectorAll('.events-parameter').length===3");
     await edit('.events-parameter','0x'+'2'.repeat(40));

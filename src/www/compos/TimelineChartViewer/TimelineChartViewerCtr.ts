@@ -3,19 +3,9 @@ import type { TimelineChartCtr } from '../TimelineChart/TimelineChartCtr';
 import type { TAbiItem } from '@dequanto/types/TAbi';
 import type { ContractTimelinePoint } from '../../clients/ContractsClient';
 import { $config } from '@dequanto/utils/$config';
-import { $date } from '@dequanto/utils/$date';
+import { UiDateRangeData } from '../../controls/ui/UiDateRangeData';
 
 export class TimelineChartViewerCtr {
-    scope = { timeline: this };
-
-    formatTimespan(from: string, to: string): string {
-        const duration = new Date(to).getTime() - new Date(from).getTime();
-        if (!Number.isFinite(duration) || duration < 0) {
-            return '';
-        }
-        return $date.formatTimespan(duration) || '0s';
-    }
-
     @mask.deco.attr()
     address: string;
 
@@ -47,7 +37,7 @@ export class TimelineChartViewerCtr {
     chart: TimelineChartCtr;
 
     model = {
-        fromTimestamp: '', toTimestamp: '', interval: '6h', busy: false, error: '',
+        range: { from: '', to: '' }, interval: '6h', busy: false, error: '',
         points: null as ContractTimelinePoint[], failures: [] as { block: number; message: string }[], missingTimestamps: 0,
         snapshots: false, inputs: [] as { name: string; type: string; value: string }[]
     };
@@ -57,9 +47,7 @@ export class TimelineChartViewerCtr {
     private initialized = false;
 
     onRenderStart() {
-        const now = new Date();
-        this.model.toTimestamp = this.formatDate(this.to ?? now);
-        this.model.fromTimestamp = this.formatDate(this.from ?? new Date(now.getTime() - 7 * 24 * 60 * 60 * 1_000));
+        this.model.range = UiDateRangeData.create(this.from, this.to ?? new Date());
         this.model.interval = this.interval;
         this.model.snapshots = this.abi.outputs?.some(output => !/^u?int\d*$/.test(output.type)) ?? false;
         this.model.inputs = this.argumentInputs ?? (this.abi.inputs ?? []).map((input, i) => ({ name: input.name || `arg${i}`, type: input.type, value: this.args?.[i] ?? '' }));
@@ -83,7 +71,7 @@ export class TimelineChartViewerCtr {
             Object.assign(this.model, { busy: true, error: '', points: null, failures: [], missingTimestamps: 0 });
             const points = await this.loader.load({
                 address: this.address, chain: this.chain, abi: this.abi, args: this.model.inputs.map(input => input.value),
-                fromTimestamp: new Date(this.model.fromTimestamp), toTimestamp: new Date(this.model.toTimestamp), interval: this.model.interval
+                fromTimestamp: new Date(this.model.range.from), toTimestamp: new Date(this.model.range.to), interval: this.model.interval
             }, abort.signal);
             if (id !== this.requestId || abort.signal.aborted) {
                 return;
@@ -107,10 +95,5 @@ export class TimelineChartViewerCtr {
     dispose() {
         ++this.requestId;
         this.abort?.abort();
-    }
-
-    private formatDate(date: Date) {
-        const pad = (value: number) => String(value).padStart(2, '0');
-        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 }
