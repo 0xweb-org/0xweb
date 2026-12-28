@@ -167,7 +167,21 @@
     .events-name { min-width: 0; }
     .events-name strong:before { content: '▸'; margin-right: 8px; color: var(--ink-muted); }
     .events-entry[open] .events-name strong:before { content: '▾'; }
-    .events-name small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 5px; color: var(--ink-muted); font-family: monospace; }
+    .events-preview {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        margin-top: 5px;
+        color: var(--ink-muted);
+        font: 11.5px var(--font-mono);
+
+        .events-address { color: var(--ink-primary); }
+        .events-number { color: #005cc5; }
+        .events-string { color: #1f8555; }
+        .events-boolean { color: #b26a00; }
+        .events-hex { color: #4a5568; }
+    }
     .events-detail { border-top: 1px solid var(--border-rule); padding: 20px; background: var(--bg-stage); }
     .events-signature { display: block; margin-bottom: 16px; overflow-wrap: anywhere; }
     .events-type { color: #6f42c1; }

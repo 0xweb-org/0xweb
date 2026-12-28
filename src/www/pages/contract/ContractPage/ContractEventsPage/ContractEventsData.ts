@@ -1,3 +1,4 @@
+import { TimelineChartScale } from '../../../../compos/TimelineChart/TimelineChartScale';
 import { $abi } from '@dequanto/abi/$abi';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
 import { EventFragment } from '@dequanto/abi/fragments';
@@ -81,12 +82,26 @@ export namespace ContractEventsData {
         }
     }
 
+    function previewValue(type: string, value: string) {
+        if (type === 'address' || /^bytes\d*$/.test(type)) {
+            const text = value.length > 12 ? value.slice(0, 6) + '\u2026' + value.slice(-4) : value;
+            return { text, tone: type === 'address' ? 'address' : 'hex' };
+        }
+        if (/^u?int\d*$/.test(type)) {
+            const decimals = type === 'uint256' ? TimelineChartScale.decimals([value], 'auto', '') : 0;
+            const text = TimelineChartScale.format(value, decimals) + TimelineChartScale.suffix(decimals);
+            return { text, tone: 'number' };
+        }
+        return { text: value, tone: type === 'bool' ? 'boolean' : 'string' };
+    }
+
     function formatRow(log: any, abi: TAbiItem, explorer: string, values: ITxLogItem['arguments'] = [], error = '') {
         const args = values.map((arg, i) => {
             const input = abi.inputs[i];
+            const value = stringify(arg.value);
             return {
                 name: input.name || `arg${i}`, type: input.type,
-                value: stringify(arg.value),
+                value, preview: previewValue(input.type, value),
                 numeric: /^u?int\d*$/.test(input.type), address: input.type === 'address'
             };
         });

@@ -164,7 +164,19 @@ define ContractEventsPage extends ContractEventsPageCtr {
                             summary .events-summary data-arrival='~[arrival]' style='~[color ? "background-color:" + color + "1a" : ""]' {
                                 .events-name {
                                     strong > '~[name]';
-                                    small title='~[preview]' > '~[preview]';
+                                    small .events-preview title='~[preview]' {
+                                        if (args.length) {
+                                            for ((arg, i) of args) {
+                                                if (i) {
+                                                    ', '
+                                                }
+                                                span .events-key > '~[arg.name]=';
+                                                span class='events-~[arg.preview.tone]' > '~[arg.preview.text]';
+                                            }
+                                        } else {
+                                            '~[preview]'
+                                        }
+                                    }
                                 }
                                 span > '~[time]';
                                 code > '~[block]';

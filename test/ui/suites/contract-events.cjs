@@ -99,6 +99,12 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("document.querySelectorAll('.events-entry').length===1");
     check(await evaluate("!document.querySelector('.events-live') && !sockets.length"), 'history does not subscribe');
     check(await evaluate("calls.length===1 && calls[0].chain==='eth' && calls[0].from.endsWith('Z') && calls[0].event==='*' && !calls[0].params && !calls[0].topics"),'initial history request uses API and ISO dates');
+    check(await evaluate(`(() => {
+        const preview = document.querySelector('.events-preview');
+        return preview.textContent.includes('from=0x2222…2222, to=0x3333…3333, value=1.234567 ×10⁶')
+            && preview.title.includes('0x' + '2'.repeat(40)) && preview.title.includes('1234567')
+            && getComputedStyle(preview.querySelector('.events-number')).color !== getComputedStyle(preview.querySelector('.events-key')).color;
+    })()`), 'history preview shortens addresses, scales uint256 and retains raw values');
     await evaluate("document.querySelector('.events-summary').click()");
     check(await evaluate("calls[0].method==='POST' && calls[0].max.logs===200 && calls[0].max.blocks===1000 && calls[0].abi.map(x=>x.name).join(',')==='Transfer,Approval'"),'history posts the previously loaded event ABI and page limits');
     check(await evaluate("document.querySelector('.events-entry').textContent.includes('1234567') && document.querySelectorAll('.events-detail .ui-address-link').length===2"),'history uses returned arguments without re-decoding the raw data');
@@ -187,6 +193,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("sockets.at(-1).last?.method==='eth_subscribe' && document.querySelector('.events-live').textContent==='Live'");
     await evaluate("var clockNow = Date.now; var arrival = clockNow(); Date.now=()=>arrival; sockets.at(-1).emit(makeLog(3)); sockets.at(-1).emit(makeLog(4)); sockets.at(-1).emit(makeLog(4))");
     await until("document.querySelectorAll('.events-entry').length===2 && document.querySelectorAll('.events-chart .apexcharts-series-markers .apexcharts-marker').length===1");
+    check(await evaluate("document.querySelector('.events-preview .events-number').textContent.includes('×10⁶') && document.querySelectorAll('.events-preview .events-address').length === 4"), 'live events use the same compact parameter preview');
     check(await evaluate("var summaries=document.querySelectorAll('.events-summary'); summaries[0].dataset.arrival===summaries[1].dataset.arrival && summaries[0].style.backgroundColor===summaries[1].style.backgroundColor && !!summaries[0].style.backgroundColor"), 'one second shares a dot and row tint, duplicates ignored');
     await evaluate("arrival+=10000; sockets.at(-1).emit(makeLog(5))");
     await until("document.querySelectorAll('.events-chart .apexcharts-series-markers .apexcharts-marker').length===2");
