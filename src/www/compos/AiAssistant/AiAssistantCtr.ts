@@ -81,12 +81,11 @@ export class AiAssistantCtr {
             }
             this.session = session;
             session.addEventListener('contextoverflow', () => {
-                this.model.status = 'Earlier chat messages were dropped to make room. Trace context is retained.';
+                this.model.status = 'Earlier chat messages were dropped to make room. The initial context is retained.';
             });
             Object.assign(this.model, { ready: true, status: 'Context loaded. Ask a question.', badge: 'Local AI', tone: 'ready' });
             this.focus();
         } catch (error) {
-            debugger;
             if (!lifetime.signal.aborted) {
                 this.model.error = this.errorText(error);
                 Object.assign(this.model, { badge: 'Error', tone: 'error' });
@@ -130,7 +129,7 @@ export class AiAssistantCtr {
         Object.assign(this.model, { prompt: '', busy: true, error: '', status: 'Thinking...', badge: 'Thinking', tone: 'working' });
         let reader: ReadableStreamDefaultReader<string>;
         try {
-            reader = this.session.promptStreaming(prompt, { signal: request.signal }).getReader();
+            reader = this.session.promptStreaming(this.service.formatPrompt(prompt), { signal: request.signal }).getReader();
             while (true) {
                 const chunk = await reader.read();
                 if (request.signal.aborted || chunk.done) {
@@ -198,7 +197,7 @@ export class AiAssistantCtr {
 
     private errorText(error: Error) {
         return error.name === 'QuotaExceededError'
-            ? 'The trace or conversation exceeds the local model context limit. Try a smaller trace or a shorter question.'
+            ? 'The local model context limit was reached. Try a shorter question or a smaller context.'
             : error.message || String(error);
     }
 

@@ -283,6 +283,11 @@ namespace ServerCommands {
     }
 
     function getRoutes(path: string, command: ICommand, parentArguments: ICommand['arguments'] = []): { path: string, command: ICommand }[] {
+        if (command.api) {
+            // HTTP can expose a narrower set of inputs than the CLI.
+            const { method, process, ...overrides } = command.api;
+            command = { ...command, ...overrides };
+        }
         let aliases = $command.getAliases(command.command);
         let routes = alot(aliases).mapMany(({ name, isFlag }) => {
 

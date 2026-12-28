@@ -54,4 +54,19 @@ assert.equal(unknownOutput.calls.at(-1).gasUsed, null);
 const receipt = { type: 'receipt', id: 'r', data: { logs: [1, 2] }, suggestedQuestions: ['UI only'] };
 assert.deepEqual(JSON.parse(AiContextData.compact(JSON.stringify(receipt))), { type: 'receipt', id: 'r', data: receipt.data });
 assert.equal(JSON.stringify(DevBookTxTracesData.result.call), JSON.stringify(JSON.parse(source).data), 'input unchanged');
+const contract = { type: 'contract', id: 'Vault', data: {
+    address: '0x123', selectedFile: 'Vault.sol', files: [
+        { path: 'Base.sol', content: 'contract Base {}' },
+        { path: 'Vault.sol', content: 'contract Vault is Base {}' }
+    ]
+} };
+const small = AiContextData.prepare(JSON.stringify(contract));
+assert.deepEqual(JSON.parse(small.initial), contract);
+assert.equal(small.prompt('Explain'), 'Explain');
+contract.data.files[0].content += ' '.repeat(60_000) + 'function redeem() external {}';
+const large = AiContextData.prepare(JSON.stringify(contract));
+assert.ok(large.initial.length < 6_000 && large.initial.includes('contract Vault'));
+assert.equal(JSON.parse(large.initial).partial, true);
+const question = large.prompt('How does redeem() work?');
+assert.ok(question.length < 8_000 && question.includes('function redeem() external'));
 console.log(`Context: ${source.length} -> ${output.length} characters (${Math.round((1 - output.length / source.length) * 100)}% smaller); ${compact.calls.length} calls preserved.`);

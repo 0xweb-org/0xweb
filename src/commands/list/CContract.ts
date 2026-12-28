@@ -8,6 +8,13 @@ import { CInstall } from './CInstall';
 import { ContractEventsService } from '@core/services/ContractEventsService';
 
 export function CContract() {
+    const getContractInfo: ICommand['process'] = (args, params, app) => CInstall().process(args, {
+        ...params,
+        save: false,
+        includeContent: true,
+        global: false,
+    }, app);
+
     const eventParams: ICommand['params'] = {
         ...Parameters.chain(),
         '--from': { description: 'Inclusive ISO start date', required: true },
@@ -100,6 +107,23 @@ export function CContract() {
             },
             {
                 command: 'info',
+                api: {
+                    method: 'get',
+                    description: ['Get explorer metadata and verified source files for a deployed contract'],
+                    arguments: [{ name: 'Address', required: true, description: 'Deployed contract address' }],
+                    params: Parameters.chain({ required: false }),
+                    prepare(args, params) {
+                        $require.Address(args[0], 'Provide a contract address');
+                        $require.True(params.source == null, 'Local sources are unavailable over HTTP');
+                        params.chain ??= params.c ?? 'eth';
+                    },
+                    async process(args, params, app) {
+                        const info = await getContractInfo(args, { chain: params.chain, name: 'Contract' }, app);
+                        const { address, contractName, implementation, platform } = info;
+                        const files = (info.files ?? []).filter(file => file.kind === 'source' && file.content?.trim());
+                        return { address, contractName, implementation, platform, files };
+                    }
+                },
                 description: [
                     'Return contract metadata, ABI, sources, and generated binding contents without installing files or package metadata',
                     'Accepts the same address or local file inputs as install. Explorer dependencies may still use caches.',
@@ -140,12 +164,7 @@ export function CContract() {
                     await CInstall().prepare(args, params);
                 },
                 async process(args, params, app) {
-                    let result = await CInstall().process(args, {
-                        ...params,
-                        save: false,
-                        includeContent: true,
-                        global: false,
-                    }, app);
+                    const result = await getContractInfo(args, params, app);
 
                     if (!$console.isJsonOnly()) {
                         $console.json(result);

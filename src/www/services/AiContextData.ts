@@ -1,4 +1,59 @@
 export namespace AiContextData {
+    interface SourceFile {
+        path: string;
+        content: string;
+    }
+
+    /** Leave room for chat history and output in Chrome's local model. */
+    export function prepare(serialized: string) {
+        const { type, id, data } = JSON.parse(serialized);
+        const prompt = (question: string) => question;
+        if (type !== 'contract' || !Array.isArray(data?.files) || !data.files.length || serialized.length <= 12_000) {
+            return { type, initial: compact(serialized), prompt };
+        }
+
+        const { files, ...metadata } = data;
+        const sources: SourceFile[] = files;
+        const selected = sources.find(file => file.path === data.selectedFile) ?? sources[0];
+        const initial = JSON.stringify({
+            type, id, data: metadata, fileCount: sources.length,
+            partial: true,
+            selectedFileStart: selected.content.slice(0, 4_000),
+            note: 'Only excerpts are available. Each question includes matching source passages.'
+        });
+        return {
+            type, initial,
+            prompt(question: string) {
+                const excerpts = findExcerpts(sources, selected, question);
+                return JSON.stringify({ question, excerpts });
+            }
+        };
+    }
+
+    function findExcerpts(files: SourceFile[], selected: SourceFile, question: string) {
+        const words = question.toLowerCase().match(/[a-z_$][\w$]*/g) ?? [];
+        const terms = Array.from(new Set(words)).filter(word => word.length >= 3 && !/^(the|and|how|are|can|what|does|this|which|function|contract)$/.test(word));
+        const matches: { path: string; offset: number; content: string; score: number }[] = [];
+        for (const file of files) {
+            // Overlap passages so declarations near a boundary retain their body.
+            for (let offset = 0; offset < file.content.length; offset += 1_600) {
+                const content = file.content.slice(offset, offset + 2_000);
+                const lower = content.toLowerCase();
+                let score = file === selected && offset >= 3_200 ? 1 : 0;
+                for (const term of terms) {
+                    if (lower.includes(term)) {
+                        score += lower.includes('function ' + term + '(') ? 10 : 2;
+                    }
+                }
+                if (score > 0 || (offset === 0 && file !== selected)) {
+                    matches.push({ path: file.path, offset, content, score });
+                }
+            }
+        }
+        return matches.sort((a, b) => b.score - a.score).slice(0, 3)
+            .map(({ path, offset, content }) => ({ path, offset, content }));
+    }
+
     /** Compact only recognized trace contexts. Never truncate values or drop calls. */
     export function compact(serialized: string): string {
         const context = JSON.parse(serialized);

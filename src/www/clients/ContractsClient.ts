@@ -7,6 +7,13 @@ export interface InstalledContract {
     platform: string;
 }
 
+export interface ContractInfo {
+    address: string;
+    contractName?: string;
+    implementation?: string;
+    files: { path: string; content: string }[];
+}
+
 export interface ContractReadOptions extends HttpOptions {
     block?: number | 'latest' | Date;
 }
@@ -38,6 +45,12 @@ export class ContractsClient {
 
     list(options: HttpOptions = {}) {
         return this.http.get<InstalledContract[]>('/c/list', options);
+    }
+
+    info(address: string, chain: string, options: HttpOptions = {}) {
+        return this.http.get<ContractInfo>('/c/info/' + encodeURIComponent(address), {
+            ...options, params: { chain }
+        });
     }
 
     async abi(nameOrAddress: string, chain: string, options: HttpOptions = {}) {

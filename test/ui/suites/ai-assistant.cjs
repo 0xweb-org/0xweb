@@ -45,9 +45,9 @@ module.exports = async ({ send, evaluate, check, ready, delay, baseUrl, errors, 
     await delay(200);
     check(await evaluate("document.querySelector('.ai-assistant-status').classList.contains('ready') && document.querySelector('.ai-assistant-status').textContent.trim() === 'Local AI'"), 'green Local AI badge');
     await screenshot('welcome');
-    check(await evaluate("aiSessions[0].options.initialPrompts[0].content.includes('269031') && aiSessions[0].options.initialPrompts[0].content.includes('borrow') && aiSessions[0].options.initialPrompts[0].content.includes('abiRef') && aiSessions[0].options.initialPrompts[0].content.length < 14000"), 'compact trace provided as context');
+    check(await evaluate("aiSessions[0].options.initialPrompts[0].content.includes('269031') && aiSessions[0].options.initialPrompts[0].content.includes('borrow') && aiSessions[0].options.initialPrompts[0].content.includes('abiRef') && aiSessions[0].options.initialPrompts[0].content.length < mask.Compo.find(window.app, 'AiAssistant').context.length * 0.75"), 'compact trace provided as context');
     await evaluate("document.querySelector('.ai-assistant-suggestions button').click()");
-    check(await evaluate("document.querySelector('.ai-assistant textarea').value === 'Which function consumed the most gas?'"), 'suggested question fills composer');
+    check(await evaluate("document.querySelector('.ai-assistant textarea').value === document.querySelector('.ai-assistant-suggestions button').textContent.trim()"), 'suggested question fills composer');
     await evaluate("var input = document.querySelector('.ai-assistant textarea'); input.value = 'Which call used the most gas?'; input.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.ai-assistant-send').click()");
     check(await evaluate("getComputedStyle(document.querySelector('.ai-assistant-welcome')).display === 'none' && document.querySelector('.ai-assistant-status').classList.contains('working') && document.querySelector('.ai-assistant-status').textContent.trim() === 'Thinking'"), 'first question hides welcome and shows blue Thinking badge');
     await delay(300);

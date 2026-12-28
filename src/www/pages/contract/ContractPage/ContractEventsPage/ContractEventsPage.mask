@@ -25,14 +25,23 @@ define ContractEventsPage extends ContractEventsPageCtr {
                     }
                     if (!streaming) {
                         UiField label='From' hint='Local time' {
-                            input .ui-input.events-from type='datetime-local' step='60' > dualbind value='from';
+                            input .ui-input.events-from type='datetime-local' step='60' > dualbind value='from' x-signal='dom: fromChanged';
                         }
-                        UiField label='To' {
-                            input .ui-input.events-to type='datetime-local' step='60' > dualbind value='to';
+                        .events-end {
+                            UiField label='To' hint='~[bind: duration]' {
+                                input .ui-input.events-to type='datetime-local' step='60' > dualbind value='to' x-signal='dom: toChanged';
+                            }
+                            UiInlineSelect .events-preset aria-label='Range ending at To' {
+                                option value='' disabled > 'Custom';
+                                option value='1' > '1 day';
+                                option value='7' > '7 days';
+                                option value='30' > '30 days';
+                                dualbind value='preset' x-signal='dom: presetChanged';
+                            }
                         }
                     }
                     .events-filter-actions {
-                        UiButton .events-load busy='~[bind: busy]' busyText='Loading?' x-tap='load' > 'Apply filters';
+                        UiButton .events-load busy='~[bind: busy]' busyText='Loading…' x-tap='load' > 'Apply filters';
                         UiButton variant='secondary' x-tap='reset' > 'Reset';
                     }
                 }
@@ -139,12 +148,15 @@ define ContractEventsPage extends ContractEventsPageCtr {
                     }
                 }
             }
-            .events-list {
+            .events-list aria-busy='~[bind: busy ? "true" : "false"]' {
                 .events-columns {
                     span > 'Event / Parameters';
                     span > 'Time';
                     span > 'Block';
                     span > 'Transaction';
+                }
+                +if (busy) {
+                    .events-loading > UiSpinner label='Loading event logs…';
                 }
                 +if (rows.length) {
                     +each (rows) {

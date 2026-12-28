@@ -13,6 +13,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             apiCalls.push({path:url.pathname,body});
             let result;
             if (url.pathname === '/api/config') { result = {web3:{eth:{chainId:1}},blockchainExplorer:{eth:{url:'https://etherscan.io'}}}; }
+            else if (url.pathname.startsWith('/api/c/info/')) { result = {files:[]}; }
             else if (url.pathname === '/api/c/list') { result = [{name:'Token',address:'0x'+'1'.repeat(40),platform:'eth'}]; }
             else if (url.pathname.startsWith('/api/c/abi/')) { result = contractAbi; }
             else if (url.pathname === '/api/gas/estimate') { result = {gas:'45000'}; }

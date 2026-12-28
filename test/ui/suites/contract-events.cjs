@@ -35,6 +35,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         window.fetch = (input, options) => {
             const url = new URL(input, location.href); let result;
             if(url.pathname==='/api/config') {result={web3:{eth:{chainId:1,endpoints:location.search.includes('noWs')?[]:[{url:'wss://test.invalid'}]}},blockchainExplorer:{eth:{url:'https://etherscan.io'}}};}
+            else if(url.pathname.startsWith('/api/c/info/')) {result={files:[]};}
             else if(url.pathname==='/api/c/list') {result=[{name:'Token',address,platform:'eth'}];}
             else if(url.pathname.startsWith('/api/c/abi/')) {result=['Transfer','Approval'].map(name=>({type:'event',name,anonymous:false,inputs:[{name:'from',type:'address',indexed:true},{name:'to',type:'address',indexed:true},{name:'value',type:'uint256',indexed:false}]}));}
             else if(url.pathname.startsWith('/api/c/events-summary/')) {
@@ -105,9 +106,17 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await screenshot('desktop');
     await until("document.querySelectorAll('.heat-cell').length>200");
     check(await evaluate("summaryArgs.stream && summaryArgs.interval==='auto' && document.querySelectorAll('.events-entry').length===1"), 'millions of events use only aggregate cells and a single detail page');
-    await evaluate("document.querySelector('.events-previous').click()");
+    check(await evaluate(`(() => {
+        document.querySelector('.events-previous').click();
+        const table = document.querySelector('.events-list');
+        const spinner = table.querySelector('.events-loading .ui-loading')?.getBoundingClientRect();
+        const rect = table.getBoundingClientRect();
+        return spinner?.height > 0 && Math.abs(spinner.left + spinner.width / 2 - rect.left - rect.width / 2) < 2
+            && !table.querySelector('.events-entry').offsetHeight;
+    })()`), 'pending log page shows a centered spinner in place of previous rows');
     await until("document.querySelectorAll('.events-entry').length===2");
     check(await evaluate("calls[1].cursor==='older' && document.querySelector('.events-newer').offsetHeight && document.querySelector('.events-footer').innerText.includes('No more')"),'older cursor replaces page and enables newer navigation');
+    check(await evaluate("!document.querySelector('.events-loading')?.offsetHeight && document.querySelector('.events-entry').offsetHeight > 0"), 'loaded rows replace the spinner');
     await screenshot('history');
     await edit('.events-selector','Transfer(address,address,uint256)');
     await until("document.querySelectorAll('.events-parameter').length===3");
@@ -122,9 +131,20 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until('calls.length===4 && !mask.Compo.find(window.app,"ContractEventsPage").model.busy');
     check(await evaluate("document.querySelectorAll('.events-entry').length===0 && !!document.querySelector('.events-previous') && Object.keys(calls[3].params).join(',')==='from'"),'non-indexed parameter filters decoded results locally without exhausting cursor');
     check(await evaluate("summaryArgs.values[2]==='99'"),'summary applies the same non-indexed value filter');
+    check(await evaluate("document.querySelector('.events-preset').value==='7' && document.querySelector('.events-end .ui-field-hint').innerText==='7d'"), 'default week shows preset and duration');
     await edit('.events-to','2000-01-01T00:00');
+    check(await evaluate("document.querySelector('.events-from').value==='1999-12-31T00:00' && document.querySelector('.events-preset').value==='1'"), 'earlier end moves start back one day');
+    await edit('.events-from','2000-02-01T12:34');
+    check(await evaluate("document.querySelector('.events-to').value==='2000-02-02T12:34'"), 'later start moves end forward one day');
+    for (const [days, date] of [['30','2000-01-03'],['7','2000-01-26'],['1','2000-02-01']]) {
+        await edit('.events-preset', days);
+        check(await evaluate(`document.querySelector('.events-from').value==='${date}T12:34' && document.querySelector('.events-to').value==='2000-02-02T12:34'`), days + ' day preset preserves end');
+    }
+    await edit('.events-to','2000-02-03T12:34');
+    check(await evaluate("document.querySelector('.events-preset').value==='' && document.querySelector('.events-end .ui-field-hint').innerText==='2d'"), 'custom duration follows edits');
+    await edit('.events-to','2099-01-01T00:00');
     await evaluate("document.querySelector('.events-load button, button.events-load').click()");
-    check(await evaluate("calls.length===4 && document.querySelector('.contract-events-page').textContent.includes('Select valid dates')"),'reversed date range is rejected');
+    check(await evaluate("calls.length===4 && document.querySelector('.contract-events-page').textContent.includes('Select valid dates')"),'future date range is rejected');
     await evaluate("window.unknownHistory=true; document.querySelector('.events-filter-actions button:last-child').click()");
     await until("document.querySelectorAll('.events-entry').length===1");
     await until("summaryArgs.event==='*' && document.querySelectorAll('.heat-cell').length>200");

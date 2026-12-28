@@ -1,6 +1,35 @@
 .contract-shell {
     min-width: 0;
 
+    .contract-ask-ai {
+        align-self: center;
+        flex-shrink: 0;
+        .ui-icon { width: 16px; height: 16px; color: var(--action-blue, #0070f3); }
+    }
+    .contract-title, .contract-implementation {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .contract-title h1 { overflow-wrap: anywhere; }
+    .contract-code-page {
+        min-width: 0;
+        h2 { font-size: 18px; margin: 0 0 16px; }
+        .contract-implementation { margin-bottom: 16px; color: var(--ink-muted); }
+        .contract-source {
+            margin-top: 12px;
+            padding: 18px;
+            border: 1px solid var(--border-rule);
+            border-radius: 12px;
+            background: var(--bg-panel);
+            font: 13px/1.6 var(--font-mono);
+            overflow: auto;
+            max-height: 65vh;
+            tab-size: 4;
+        }
+    }
+
     .contract-tabs {
         display: flex;
         flex-wrap: wrap;

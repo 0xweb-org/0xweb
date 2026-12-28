@@ -1,5 +1,8 @@
 import './ContractPage.less';
 import ContractPageCtr from './ContractPageCtr.ts';
+import UiButton from '@controls/ui/UiButton';
+import UiIcon from '@controls/ui/UiIcon';
+import UiSpinner from '@controls/ui/UiSpinner';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 
 define ContractPage extends ContractPageCtr {
@@ -7,12 +10,23 @@ define ContractPage extends ContractPageCtr {
         header .page-heading {
             div {
                 a .page-eyebrow href='/contracts' x-dynamic > 'Contracts';
-                h1 > '~[bind: name]';
+                .contract-title {
+                    h1 > '~[bind: name]';
+                    +if (contractDetails.implementation) {
+                        span .ui-badge.ui-badge-info.contract-proxy title='~[bind: contractDetails.implementation]' > 'Proxy';
+                    }
+                }
                 +if (address) {
                     UiAddressLink address='~[address]' chain='~[chainId]';
                 }
                 +if (headerError) {
                     .ui-notice.ui-notice-error role='alert' > '~[bind: headerError]';
+                }
+            }
+            +if (!contractDetails.busy && contractDetails.files.length) {
+                UiButton .contract-ask-ai variant='secondary' x-tap='askAi' {
+                    UiIcon name='ai';
+                    span > 'Ask AI';
                 }
             }
         }
@@ -39,8 +53,29 @@ define ContractPage extends ContractPageCtr {
                 View route='contract/:addressOrName/code' {
                     .contract-code-page {
                         h2 > 'Contract code';
-                        p > '~addressOrName';
-                        .ui-empty > 'Source code browsing is not available yet.';
+                        +with (contractDetails) {
+                            +if (busy) {
+                                UiSpinner label='Loading source code…';
+                            } else if (error) {
+                                .ui-notice.ui-notice-error > '~[bind: error]';
+                            } else if (files.length) {
+                                +if (implementation) {
+                                    .contract-implementation {
+                                        span > 'Implementation';
+                                        UiAddressLink address='~[implementation]' chain='~[chainId]';
+                                    }
+                                }
+                                select .ui-input.contract-source-file aria-label='Source file' {
+                                    for (file of files) {
+                                        option value='~[file.path]' > '~[file.path]';
+                                    }
+                                    dualbind value='path' x-signal='dom: selectSource';
+                                }
+                                pre .contract-source > code > '~[bind: content]';
+                            } else {
+                                .ui-empty > 'No verified source available for ~[bind: target].';
+                            }
+                        }
                     }
                 }
             }

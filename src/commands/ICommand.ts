@@ -41,7 +41,7 @@ export interface ICommand {
     prepare?: (args: string[], params: Record<string, any>) => void | Promise<void>
     process: (args: any[], params?, app?: App, command?: ICommand, signal?: AbortSignal) => Promise<void | any>
 
-    api?: {
+    api?: Partial<Pick<ICommand, 'description' | 'arguments' | 'params' | 'prepare'>> & {
         method?: 'get' | 'post'
         process?: (args: any[], params?, app?: App, command?: ICommand) => Promise<any>
     }

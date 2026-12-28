@@ -20,6 +20,14 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             let result;
             if (url.pathname === '/api/config') {
                 result = {web3:{eth:{chainId:1}, polygon:{chainId:137}}, blockchainExplorer:{eth:{url:'https://etherscan.io'}}};
+            } else if (url.pathname.startsWith('/api/c/info/')) {
+                result = {
+                    contractName: 'Vault', implementation: '0x' + '2'.repeat(40),
+                    files: [
+                        {path:'lib/Base.sol',content:'// <b>Base</b>'},
+                        {path:'src/Vault.sol',content:'contract Vault is Base {}'}
+                    ]
+                };
             } else if (url.pathname === '/api/c/list') {
                 result = [{name:'Token',address,platform:'polygon'}];
             } else if (url.pathname.startsWith('/api/c/abi/')) {
@@ -155,6 +163,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("!!document.querySelector('a[href*=Token]')");
     await evaluate("ruta.navigate('/contract/Other/code?chain=eth'); void 0");
     await until("!!document.querySelector('.contract-code-page')");
+    await until("document.querySelector('.contract-code-page').textContent.includes('Other')");
+    check(await evaluate("!document.querySelector('.contract-ask-ai')?.offsetHeight"), 'no AI button without source files');
     check(await evaluate("document.querySelector('.contract-code-page').textContent.includes('Other') && document.querySelector('.contract-tabs a').getAttribute('href').endsWith('?chain=eth')"), 'returning from another root view updates contract context');
     for (const section of ['functions', 'events', 'code']) {
         await send('Page.navigate', {url:baseUrl + '/contract/Token/' + section + '?chain=polygon'});
@@ -198,5 +208,24 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     await until("document.querySelector('.contract-function.active') != null");
     check(await evaluate("document.querySelector('.contract-function').classList.contains('active') && new URLSearchParams(location.search).get('fn') === 'balanceOf(address)'"), 'unknown fn falls back to first sorted function and normalizes URL');
+    await send('Page.navigate', {url:baseUrl + '/contract/0x' + '1'.repeat(40) + '/code?chain=eth'});
+    await ready();
+    await until("document.querySelector('.contract-source')?.textContent.includes('contract Vault')");
+    check(await evaluate("document.querySelector('.contract-title h1').textContent === 'Vault' && document.querySelector('.contract-title .contract-proxy').textContent === 'Proxy'"), 'address route shows name and proxy badge');
+    check(await evaluate("document.querySelector('.contract-source-file').value === 'src/Vault.sol' && document.querySelector('.contract-implementation .ui-address-link')"), 'implementation and main source file are selected');
+    await evaluate("var file=document.querySelector('.contract-source-file'); file.value='lib/Base.sol'; file.dispatchEvent(new Event('change',{bubbles:true}))");
+    check(await evaluate("document.querySelector('.contract-source').textContent.includes('<b>Base</b>') && !document.querySelector('.contract-source b')"), 'source switch renders plain text');
+    await evaluate(`Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
+        availability: async () => 'available',
+        create: async options => {
+            window.contractPrompt = options.initialPrompts[0].content;
+            return Object.assign(new EventTarget(), {destroy() {}});
+        }
+    }}); document.querySelector('.contract-ask-ai').click()`);
+    await until("document.querySelector('.ai-assistant-start')?.offsetHeight > 0");
+    check(await evaluate("document.querySelector('.ai-assistant-context').textContent.includes('Vault')"), 'contract header opens the global assistant');
+    await evaluate("document.querySelector('.ai-assistant-start').click()");
+    await until('!!window.contractPrompt');
+    check(await evaluate("contractPrompt.includes('contract Vault is Base') && contractPrompt.includes('<b>Base</b>') && contractPrompt.includes('0x'+'2'.repeat(40)) && contractPrompt.includes('0x'+'1'.repeat(40))"), 'model receives implementation files and both addresses');
     check(errors.length === 0, JSON.stringify(errors));
 };

@@ -3,6 +3,7 @@ import { EventBucket, HistoryEventsChart } from './HistoryEventsChart';
 import type { EventSummary } from '../../../../../services/ContractEventSummary';
 import { ContractsClient } from '../../../../clients/ContractsClient';
 import { EventsClient } from '../../../../clients/EventsClient';
+import { $date } from '@dequanto/utils/$date';
 import { $config } from '@dequanto/utils/$config';
 import { EventFragment } from '@dequanto/abi/fragments';
 import { ContractEventsData, EventFilter } from './ContractEventsData';
@@ -25,7 +26,7 @@ export class ContractEventsPageCtr {
     model = {
         indexing: false, percent: 0, progressText: '', newer: false,
         interval: 'auto', activity: '', activityNote: '', bucketTitle: '',
-        snapshotTime: '',
+        preset: '7', duration: '', snapshotTime: '',
         liveLimit: 1_000,
         rangeSeconds: '60',
         initializing: true, busy: false, error: '', event: '', events: [] as { key: string; label: string; abi: TAbiItem }[],
@@ -60,9 +61,48 @@ export class ContractEventsPageCtr {
     }
 
     private setDates() {
-        const format = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-        this.model.to = format(new Date());
-        this.model.from = format(new Date(Date.now() - 7 * 86_400_000));
+        this.model.to = this.localDate(new Date());
+        this.model.preset = '7';
+        this.presetChanged();
+    }
+
+    private localDate(date: Date, days = 0) {
+        const shifted = new Date(date.getTime() + days * 86_400_000);
+        return new Date(shifted.getTime() - shifted.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    }
+
+    @mask.deco.slotPrivate()
+    presetChanged() {
+        const to = new Date(this.model.to);
+        if (Number.isFinite(+to) && this.model.preset) {
+            this.model.from = this.localDate(to, -Number(this.model.preset));
+        }
+        this.updateDuration();
+    }
+
+    @mask.deco.slotPrivate()
+    fromChanged() {
+        const from = new Date(this.model.from);
+        if (from > new Date(this.model.to)) {
+            this.model.to = this.localDate(from, 1);
+        }
+        this.updateDuration();
+    }
+
+    @mask.deco.slotPrivate()
+    toChanged() {
+        const to = new Date(this.model.to);
+        if (to < new Date(this.model.from)) {
+            this.model.from = this.localDate(to, -1);
+        }
+        this.updateDuration();
+    }
+
+    private updateDuration() {
+        const ms = +new Date(this.model.to) - +new Date(this.model.from);
+        const days = ms / 86_400_000;
+        this.model.preset = [1, 7, 30].includes(days) ? String(days) : '';
+        this.model.duration = Number.isFinite(ms) ? ($date.formatTimespan(ms) || '0s') : '';
     }
 
     private async initialize(target: string) {
