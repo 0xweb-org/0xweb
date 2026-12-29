@@ -1,0 +1,2656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0xweb — Transaction Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Grounds */
+      --bg-page: #ffffff;
+      --bg-stage: #fafafa;
+      --bg-active: #f5f5f5;
+      --bg-chip: #f6f6f6;
+      --bg-address: #f0f0f0;
+      --bg-selected: #eef5ff;
+
+      /* Hairlines */
+      --border-card: #e5e5e5;
+      --border-rule: #eeeeee;
+      --border-table: #dddddd;
+
+      /* Ink */
+      --ink-strong: #080808;
+      --ink-primary: #111111;
+      --ink-label: #222222;
+      --ink-body: #626262;
+      --ink-secondary: #777777;
+      --ink-muted: #888888;
+      --ink-faint: #999999;
+
+      /* Actions */
+      --action-dark: #161616;
+      --action-dark-hover: #2a2a2a;
+      --action-blue: #0070f3;
+      --action-blue-hover: #005cc5;
+
+      /* States */
+      --state-mainnet-bg: #e8f2ff;
+      --state-mainnet-ink: #1878c5;
+      --state-valid-bg: #e8f6ee;
+      --state-valid-ink: #1f8555;
+      --state-error-bg: #fff2f2;
+      --state-error-ink: #c34141;
+      --state-warn-bg: #fff8eb;
+      --state-warn-ink: #b26a00;
+      --state-purple-bg: #f3effb;
+      --state-purple-ink: #6f42c1;
+      --accent-green: #16c77d;
+
+      /* Syntax */
+      --syn-type: #6f42c1;
+      --syn-num: #005cc5;
+      --syn-str: #1f8555;
+      --syn-bool: #b26a00;
+      --syn-hex: #4a5568;
+
+      /* Radii */
+      --r-panel: 12px;
+      --r-btn: 8px;
+      --r-input: 7px;
+      --r-row: 6px;
+      --r-pill: 5px;
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg-stage);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--action-blue);
+      outline-offset: -2px;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .icon { width: 15px; height: 15px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+    .icon-sm { width: 13px; height: 13px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+    .icon-xs { width: 11px; height: 11px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+    /* =====================================================================
+       TOPBAR (Exact Reference System)
+       ===================================================================== */
+    .topbar {
+      height: 54px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--bg-page);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      text-decoration: none;
+      color: var(--ink-strong);
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand span {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-body);
+      cursor: pointer;
+      position: relative;
+      transition: color 140ms ease;
+    }
+
+    .nav-btn:hover { color: var(--ink-strong); }
+    .nav-btn.active { color: var(--ink-primary); }
+    .nav-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -15px;
+      height: 2px;
+      background: var(--ink-strong);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .network-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: var(--state-mainnet-bg);
+      color: var(--state-mainnet-ink);
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+    }
+
+    .dot-mainnet {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: inset 0 0 0 1.5px #ffffff;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .wallet-btn:hover {
+      border-color: #cccccc;
+      background: var(--bg-stage);
+    }
+
+    .wallet-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+    }
+
+    /* =====================================================================
+       PROTOTYPE CONTROLS BAR (Visually Separated)
+       ===================================================================== */
+    .proto-bar {
+      background: #f2f3f5;
+      border-bottom: 1px solid var(--border-card);
+      padding: 6px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+    }
+
+    .proto-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .proto-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .proto-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .proto-group label {
+      color: var(--ink-secondary);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .proto-select {
+      height: 24px;
+      padding: 0 22px 0 7px;
+      border: 1px solid #d8d8d8;
+      border-radius: 5px;
+      background: var(--bg-page);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+    }
+
+    .proto-seg {
+      display: inline-flex;
+      background: #e6e7ea;
+      padding: 2px;
+      border-radius: 6px;
+      gap: 2px;
+    }
+
+    .proto-seg button {
+      border: none;
+      background: transparent;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-body);
+      cursor: pointer;
+    }
+
+    .proto-seg button.active {
+      background: var(--bg-page);
+      color: var(--ink-strong);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    /* =====================================================================
+       SHARED PRIMITIVES
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--r-btn);
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn-sm { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: var(--r-row); }
+    .btn-lg { height: 38px; padding: 0 16px; font-size: 13px; font-weight: 600; width: 100%; }
+
+    .btn-primary {
+      background: var(--action-dark);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--action-dark-hover); }
+    .btn-primary:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--bg-page);
+      border-color: var(--border-card);
+      color: var(--ink-label);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-stage); border-color: #d0d0d0; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 0 6px;
+    }
+    .btn-ghost:hover { background: var(--bg-active); color: var(--ink-strong); }
+
+    .btn-ai {
+      background: var(--bg-page);
+      border: 1px solid var(--border-card);
+      color: var(--ink-strong);
+    }
+    .btn-ai:hover, .btn-ai.active {
+      background: var(--bg-selected);
+      border-color: #c2dcff;
+      color: var(--action-blue);
+    }
+    .btn-ai .sparkle { color: var(--action-blue); }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+      text-decoration: none;
+    }
+    .icon-btn:hover { background: rgba(0,0,0,0.06); color: var(--ink-strong); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 15px;
+      white-space: nowrap;
+    }
+
+    .pill-valid { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+    .pill-error { background: var(--state-error-bg); color: var(--state-error-ink); }
+    .pill-warn { background: var(--state-warn-bg); color: var(--state-warn-ink); }
+    .pill-mainnet { background: var(--state-mainnet-bg); color: var(--state-mainnet-ink); }
+    .pill-purple { background: var(--state-purple-bg); color: var(--state-purple-ink); }
+    .pill-neutral { background: var(--bg-chip); color: var(--ink-body); }
+
+    /* Account Type Badges */
+    .badge-EOA { background: var(--bg-chip); color: var(--ink-body); }
+    .badge-Safe { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+    .badge-Timelock { background: var(--state-purple-bg); color: var(--state-purple-ink); }
+    .badge-Connected { background: var(--state-mainnet-bg); color: var(--state-mainnet-ink); }
+
+    .addr-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .addr-box {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-address);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 16px;
+    }
+
+    .copied-tag {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--state-valid-ink);
+      background: var(--state-valid-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* =====================================================================
+       PAGE CONTAINER & GRID
+       ===================================================================== */
+    .page-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.025em;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.95fr) minmax(320px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Panel */
+    .panel {
+      background: var(--bg-page);
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-panel);
+      overflow: visible;
+    }
+
+    .panel-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.01em;
+    }
+
+    .panel-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .count-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: var(--bg-active);
+      color: var(--ink-primary);
+    }
+
+    /* =====================================================================
+       LEFT: TRANSACTION DETAILS PANEL
+       ===================================================================== */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tx-item {
+      border-bottom: 1px solid var(--border-rule);
+      transition: background 100ms ease;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-item.dragging { opacity: 0.45; background: var(--bg-selected); }
+    .tx-item.drag-over { border-top: 2px solid var(--action-blue); }
+
+    .tx-row-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tx-row-head:hover { background: #fafafa; }
+
+    .drag-handle {
+      color: var(--ink-faint);
+      cursor: grab;
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+    }
+    .drag-handle:hover { color: var(--ink-body); }
+
+    .tx-seq {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: var(--bg-chip);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tx-head-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tx-fn-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tx-fn-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .tx-contract { color: var(--ink-secondary); font-weight: 500; }
+    .tx-dot { color: var(--ink-faint); }
+    .tx-method { color: var(--ink-strong); font-weight: 600; }
+
+    .tx-args-preview {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .syn-k { color: var(--ink-muted); }
+    .syn-num { color: var(--syn-num); }
+    .syn-str { color: var(--syn-str); }
+    .syn-type { color: var(--syn-type); }
+    .syn-addr { color: var(--ink-primary); }
+
+    .tx-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tx-chev {
+      color: var(--ink-muted);
+      transition: transform 140ms ease;
+    }
+    .tx-item.open .tx-chev { transform: rotate(90deg); }
+
+    /* Expanded Body */
+    .tx-body {
+      display: none;
+      padding: 4px 16px 14px 44px;
+      background: #fcfcfc;
+      border-top: 1px solid #f3f3f3;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tx-item.open .tx-body { display: flex; }
+    .tx-item.single-mode .tx-body { padding-left: 16px; }
+
+    .tx-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+
+    .tx-meta-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin-right: 6px;
+    }
+
+    .sig-box {
+      padding: 6px 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      overflow-x: auto;
+    }
+
+    .args-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-page);
+      font-size: 12px;
+    }
+
+    .args-table th {
+      text-align: left;
+      padding: 5px 10px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .args-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-rule);
+      vertical-align: middle;
+    }
+    .args-table tr:last-child td { border-bottom: none; }
+
+    .arg-name { font-family: var(--font-mono); font-weight: 500; color: var(--ink-primary); white-space: nowrap; }
+    .arg-type {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--syn-type);
+      background: var(--state-purple-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .arg-val-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .unit-pills {
+      display: inline-flex;
+      gap: 2px;
+      background: var(--bg-chip);
+      padding: 2px;
+      border-radius: 5px;
+    }
+
+    .unit-btn {
+      border: none;
+      background: transparent;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .unit-btn.active {
+      background: var(--bg-page);
+      color: var(--ink-strong);
+      font-weight: 600;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.06);
+    }
+
+    .calldata-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: none;
+      border: none;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .calldata-toggle:hover { color: var(--ink-strong); }
+
+    .calldata-box {
+      display: none;
+      padding: 8px 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--syn-hex);
+      word-break: break-all;
+      line-height: 16px;
+    }
+    .calldata-box.open { display: block; }
+
+    .atomic-note {
+      padding: 8px 16px;
+      border-top: 1px solid var(--border-rule);
+      background: var(--bg-stage);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 0 0 var(--r-panel) var(--r-panel);
+    }
+
+    /* =====================================================================
+       RIGHT: SUBMISSION PANEL
+       ===================================================================== */
+    .sub-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sub-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Sender Selector */
+    .sender-wrap { position: relative; }
+
+    .sender-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-btn);
+      background: var(--bg-page);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .sender-btn:hover { border-color: #cccccc; background: var(--bg-stage); }
+
+    .sender-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .sender-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sender-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sender-addr {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .sender-override-warn {
+      margin-top: 6px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--state-warn-bg);
+      color: var(--state-warn-ink);
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sender-reset-btn {
+      background: none;
+      border: none;
+      color: var(--state-warn-ink);
+      font-weight: 600;
+      font-size: 11.5px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Address Book Popover */
+    .addr-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--bg-page);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.1);
+      z-index: 60;
+      overflow: hidden;
+    }
+    .addr-popover.open { display: block; }
+
+    .addr-pop-search {
+      padding: 8px;
+      border-bottom: 1px solid var(--border-rule);
+    }
+
+    .addr-pop-input {
+      width: 100%;
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--border-card);
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--bg-stage);
+    }
+    .addr-pop-input:focus { border-color: var(--action-blue); background: var(--bg-page); outline: none; }
+
+    .addr-pop-list {
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .addr-pop-group {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      padding: 6px 8px 4px;
+    }
+
+    .addr-pop-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .addr-pop-item:hover { background: var(--bg-active); }
+    .addr-pop-item.selected { background: var(--bg-selected); }
+
+    .addr-pop-foot {
+      border-top: 1px solid var(--border-rule);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .addr-pop-action {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--action-blue);
+      cursor: pointer;
+    }
+    .addr-pop-action:hover { background: var(--bg-selected); }
+
+    /* Authorization Chain */
+    .auth-chain {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .auth-node {
+      display: flex;
+      gap: 10px;
+      position: relative;
+    }
+
+    .auth-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 20px;
+      flex-shrink: 0;
+    }
+
+    .auth-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .auth-line {
+      width: 1px;
+      flex: 1;
+      min-height: 16px;
+      background: var(--border-card);
+      margin: 2px 0;
+    }
+
+    .auth-content {
+      flex: 1;
+      min-width: 0;
+      padding-bottom: 10px;
+    }
+    .auth-node:last-child .auth-content { padding-bottom: 0; }
+
+    .auth-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .auth-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .auth-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    .auth-role {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      margin-top: 6px;
+    }
+
+    /* Submission Checks */
+    .checks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-rule);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .check-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .check-ok { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+    .check-warn { background: var(--state-warn-bg); color: var(--state-warn-ink); }
+    .check-err { background: var(--state-error-bg); color: var(--state-error-ink); }
+
+    .check-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 15px;
+    }
+    .check-title { font-size: 12px; font-weight: 500; color: var(--ink-primary); }
+    .check-detail { font-size: 11px; color: var(--ink-muted); font-family: var(--font-mono); }
+
+    /* Key-Value Options Block */
+    .kv-box {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-rule);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .kv-k { color: var(--ink-secondary); }
+    .kv-v { font-family: var(--font-mono); font-size: 12px; color: var(--ink-primary); font-weight: 500; }
+
+    .delay-select {
+      height: 24px;
+      padding: 0 22px 0 8px;
+      border: 1px solid var(--border-card);
+      border-radius: 5px;
+      background: var(--bg-page);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+    }
+
+    .adv-box {
+      display: none;
+      margin-top: 4px;
+      padding: 8px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 6px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .adv-box.open { display: flex; }
+
+    /* Progress Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-rule);
+    }
+
+    .tl-step {
+      display: flex;
+      gap: 10px;
+    }
+
+    .tl-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 16px;
+      flex-shrink: 0;
+    }
+
+    .tl-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .tl-done .tl-dot { background: var(--state-valid-bg); color: var(--state-valid-ink); }
+    .tl-active .tl-dot { background: var(--state-mainnet-bg); color: var(--action-blue); box-shadow: inset 0 0 0 3px var(--action-blue); }
+    .tl-pending .tl-dot { border: 1.5px solid #d4d4d4; background: var(--bg-page); }
+
+    .tl-line {
+      width: 1px;
+      flex: 1;
+      min-height: 14px;
+      background: var(--border-card);
+      margin: 2px 0;
+    }
+    .tl-done .tl-line { background: #b7e4cb; }
+
+    .tl-content {
+      padding-bottom: 10px;
+      min-width: 0;
+    }
+    .tl-step:last-child .tl-content { padding-bottom: 0; }
+    .tl-title { font-size: 12px; font-weight: 500; color: var(--ink-primary); }
+    .tl-pending .tl-title { color: var(--ink-muted); }
+    .tl-active .tl-title { color: var(--action-blue); font-weight: 600; }
+    .tl-sub { font-size: 11px; color: var(--ink-muted); margin-top: 1px; }
+
+    .lifecycle-card {
+      padding: 10px 12px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-rule);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .owner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+
+    /* =====================================================================
+       SIMULATION PANEL (Full Width)
+       ===================================================================== */
+    .sim-summary {
+      padding: 10px 16px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .sim-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .sim-metrics {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 12px;
+    }
+
+    .sim-item {
+      border-bottom: 1px solid var(--border-rule);
+    }
+    .sim-item:last-child { border-bottom: none; }
+
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 16px;
+      cursor: pointer;
+      gap: 12px;
+    }
+    .sim-row:hover { background: #fafafa; }
+    .sim-row.sim-failed { background: #fff9f9; }
+    .sim-row.sim-skipped { opacity: 0.55; }
+
+    .sim-row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .sim-row-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .sim-detail {
+      display: none;
+      padding: 8px 16px 12px 44px;
+      background: #fcfcfc;
+      border-top: 1px solid #f3f3f3;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sim-item.open .sim-detail { display: flex; }
+
+    .event-line {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      padding: 4px 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-rule);
+      border-radius: 5px;
+    }
+
+    .revert-box {
+      padding: 8px 10px;
+      background: var(--state-error-bg);
+      border: 1px solid #f5d0d0;
+      border-radius: 6px;
+      color: var(--state-error-ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    /* =====================================================================
+       TRANSACTION TRACES PANEL (Full Width, Reference Style)
+       ===================================================================== */
+    .trace-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border-rule);
+      background: var(--bg-stage);
+      overflow-x: auto;
+    }
+
+    .trace-tab {
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-body);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .trace-tab:hover { border-color: #cccccc; color: var(--ink-strong); }
+    .trace-tab.active {
+      background: var(--ink-strong);
+      border-color: var(--ink-strong);
+      color: #ffffff;
+    }
+
+    .trace-table-head {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.5fr) minmax(160px, 1fr) 76px 46px;
+      padding: 6px 16px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border-card);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+    .trace-table-head .col-gas { text-align: right; }
+    .trace-table-head .col-status { text-align: center; }
+
+    .trace-row {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.5fr) minmax(160px, 1fr) 76px 46px;
+      align-items: center;
+      height: 30px;
+      padding: 0 16px;
+      border-bottom: 1px solid #f3f3f3;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .trace-row:last-child { border-bottom: none; }
+    .trace-row:hover { background: #f7f8fa; }
+    .trace-row.selected { background: var(--bg-selected); }
+    .trace-row.failed { background: #fff8f8; }
+
+    .call-type {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    .ct-CALL { background: #eef2f6; color: #3b4b5e; }
+    .ct-STATICCALL { background: #f3effb; color: #6f42c1; }
+    .ct-DELEGATECALL { background: #fff4e5; color: #9a5b00; }
+
+    .trace-col-call {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .trace-col-args {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 10px;
+    }
+
+    .trace-col-gas {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      text-align: right;
+    }
+
+    .trace-col-status {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* =====================================================================
+       AI ASSISTANT SLIDE-OVER (Closed by default)
+       ===================================================================== */
+    .ai-overlay {
+      position: fixed;
+      top: 54px;
+      right: 0;
+      bottom: 0;
+      width: 390px;
+      max-width: 100vw;
+      background: var(--bg-page);
+      border-left: 1px solid var(--border-card);
+      box-shadow: -8px 0 28px rgba(0,0,0,0.08);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ai-overlay.open { transform: translateX(0); }
+
+    .ai-head {
+      height: 44px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+
+    .ai-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ai-prompt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-page);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+    .ai-prompt-btn:hover { background: var(--bg-stage); border-color: #cccccc; }
+
+    .ai-msg {
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 18px;
+    }
+    .ai-msg-user { background: var(--action-dark); color: #ffffff; align-self: flex-end; max-width: 85%; }
+    .ai-msg-bot { background: var(--bg-stage); border: 1px solid var(--border-rule); color: var(--ink-primary); }
+
+    .ai-form {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-rule);
+      display: flex;
+      gap: 8px;
+    }
+
+    .ai-input {
+      flex: 1;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border-card);
+      border-radius: 7px;
+      font-size: 12px;
+    }
+
+    /* =====================================================================
+       RESPONSIVE
+       ===================================================================== */
+    @media (max-width: 980px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .page-wrap { padding: 14px 14px 36px; }
+      .topbar, .proto-bar { padding-left: 14px; padding-right: 14px; }
+      .trace-table-head, .trace-row {
+        grid-template-columns: minmax(180px, 1.5fr) minmax(80px, 0.8fr) 64px 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="#" class="brand" aria-label="0xweb home">0x<span>web</span></a>
+      <nav class="nav" aria-label="Primary">
+        <button type="button" class="nav-btn">Contracts</button>
+        <button type="button" class="nav-btn active">Intents</button>
+        <button type="button" class="nav-btn">DevBook</button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="network-pill">
+        <span class="dot-mainnet"></span>
+        <span>Mainnet</span>
+      </button>
+      <button type="button" class="wallet-btn" id="topWalletBtn"></button>
+    </div>
+  </header>
+
+  <!-- Prototype Controls (Visually Separated) -->
+  <div class="proto-bar" role="region" aria-label="Prototype controls">
+    <span class="proto-label">Prototype</span>
+    <div class="proto-controls">
+      <div class="proto-group">
+        <label>Intent</label>
+        <div class="proto-seg" id="intentModeSeg">
+          <button type="button" data-mode="grouped" class="active">Grouped (3)</button>
+          <button type="button" data-mode="single">Single</button>
+        </div>
+      </div>
+      <div class="proto-group">
+        <label for="scenarioSelect">Scenario</label>
+        <select class="proto-select" id="scenarioSelect">
+          <option value="A">A — Direct EOA</option>
+          <option value="B">B — Safe Multisig</option>
+          <option value="C">C — Timelock + EOA</option>
+          <option value="D" selected>D — Timelock + Safe</option>
+        </select>
+      </div>
+      <div class="proto-group">
+        <label for="lifecycleSelect">Lifecycle</label>
+        <select class="proto-select" id="lifecycleSelect">
+          <option value="ready" selected>Ready to submit</option>
+          <option value="safe_pending">Safe pending (1/2)</option>
+          <option value="safe_ready">Safe ready to execute</option>
+          <option value="timelock_waiting">Timelock waiting</option>
+          <option value="timelock_ready">Timelock ready</option>
+          <option value="executed">Executed</option>
+        </select>
+      </div>
+      <div class="proto-group">
+        <label>Simulation</label>
+        <div class="proto-seg" id="simModeSeg">
+          <button type="button" data-sim="success" class="active">Success</button>
+          <button type="button" data-sim="failed">Reverted</button>
+        </div>
+      </div>
+      <div class="proto-group">
+        <label>Wallet</label>
+        <div class="proto-seg" id="walletModeSeg">
+          <button type="button" data-wallet="connected" class="active">Connected</button>
+          <button type="button" data-wallet="disconnected">Disconnected</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Page -->
+  <main class="page-wrap">
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 class="page-title">Transaction review</h1>
+      <button type="button" class="btn btn-ai" id="askAiBtn">
+        <svg class="icon-sm sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+        Ask AI
+      </button>
+    </div>
+
+    <!-- 2-Column Main Workspace -->
+    <div class="main-grid">
+      <!-- Left: Transaction Details Panel -->
+      <section class="panel" aria-label="Transaction details">
+        <div class="panel-head">
+          <div class="panel-head-left">
+            <h2 class="panel-title">Transaction details</h2>
+            <span class="count-badge" id="txCountBadge">3</span>
+            <span class="pill pill-mainnet">Ethereum Mainnet</span>
+          </div>
+          <div class="panel-head-right" id="txGroupControls">
+            <button type="button" class="btn btn-ghost btn-sm" id="expandAllTxBtn">Expand all</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="collapseAllTxBtn">Collapse all</button>
+          </div>
+        </div>
+        <div class="tx-list" id="txList"></div>
+        <div class="atomic-note" id="atomicNote">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          Transactions execute atomically in sequence. Drag handles to reorder.
+        </div>
+      </section>
+
+      <!-- Right: Submission Panel -->
+      <aside class="panel" aria-label="Submission">
+        <div class="panel-head">
+          <div class="panel-head-left">
+            <h2 class="panel-title">Submission</h2>
+          </div>
+          <span id="subStatusPill" class="pill pill-neutral" style="display:none"></span>
+        </div>
+        <div class="sub-body" id="submissionBody"></div>
+      </aside>
+    </div>
+
+    <!-- Full-Width Simulation Panel -->
+    <section class="panel" aria-label="Simulation">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <h2 class="panel-title">Simulation</h2>
+          <span class="pill pill-valid" id="simStatusBadge">Success</span>
+        </div>
+        <div class="panel-head-right">
+          <button type="button" class="btn btn-secondary btn-sm" id="runSimBtn">Simulate</button>
+        </div>
+      </div>
+      <div class="sim-summary" id="simSummary"></div>
+      <div id="simList"></div>
+    </section>
+
+    <!-- Full-Width Transaction Traces Panel -->
+    <section class="panel" aria-label="Transaction traces">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <h2 class="panel-title">Transaction traces</h2>
+        </div>
+        <div class="panel-head-right">
+          <button type="button" class="btn btn-secondary btn-sm" id="runTraceBtn">Run trace</button>
+        </div>
+      </div>
+      <div class="trace-tabs" id="traceTabs"></div>
+      <div class="trace-table-head">
+        <span>Call</span>
+        <span>Arguments</span>
+        <span class="col-gas">Gas</span>
+        <span class="col-status">Status</span>
+      </div>
+      <div id="traceBody"></div>
+    </section>
+  </main>
+
+  <!-- AI Assistant Slide-Over -->
+  <aside class="ai-overlay" id="aiOverlay" aria-label="AI Assistant">
+    <div class="ai-head">
+      <span>AI Assistant</span>
+      <button type="button" class="icon-btn" id="aiCloseBtn" aria-label="Close">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="ai-body" id="aiBody"></div>
+    <form class="ai-form" id="aiForm">
+      <input type="text" class="ai-input" id="aiInput" placeholder="Ask about this transaction intent...">
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // ICONS
+    // =========================================================================
+    const SVG_COPY = '<svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const SVG_EXT = '<svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+    const SVG_CHEV = '<svg class="icon-sm tx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>';
+    const SVG_GRIP = '<svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
+    const SVG_CHECK = '<svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
+    const SVG_WARN = '<svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    const SVG_ERR = '<svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    const SVG_TRASH = '<svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    const SVG_REFRESH = '<svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+
+    // =========================================================================
+    // DATA
+    // =========================================================================
+    const ACCOUNTS = [
+      { id: 'timelock-gov', name: 'Treasury Timelock', type: 'Timelock', address: '0x12349c42e81A04d5E2c91b77F0a421E5d9a8abcd', group: 'Address book', operatorId: 'safe-gov' },
+      { id: 'safe-gov', name: 'Governance Safe', type: 'Safe', address: '0x5678465833fb72A70ecDF485E0e4C7bD8665ef01', group: 'Address book', threshold: '2 of 3', nonce: 142, operatorId: 'eoa-me' },
+      { id: 'safe-treasury', name: 'Treasury Safe', type: 'Safe', address: '0x9a20B1f882c41e00d6E4a12F8b739E1c2d40A311', group: 'Recent', threshold: '2 of 3', nonce: 88, operatorId: 'eoa-me' },
+      { id: 'eoa-me', name: 'My Wallet', type: 'EOA', address: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9', group: 'Recent' },
+      { id: 'eoa-ops', name: 'Operations Wallet', type: 'EOA', address: '0x33128a8fC17869897dcE68Ed026d694621f6FDfD', group: 'Address book' }
+    ];
+
+    const INITIAL_TXS = [
+      {
+        id: 'tx-1',
+        contract: 'USDC',
+        address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        fn: 'approve',
+        sig: 'function approve(address spender, uint256 amount)',
+        ethValue: null,
+        calldata: '0x095ea7b30000000000000000000000008ba1f109551bd432803012645ac136ddd64dba72000000000000000000000000000000000000000000000000000000e8d4a51000',
+        args: [
+          { name: 'spender', type: 'address', value: '0x8Ba1f109551bD432803012645Ac136ddd64DBA72' },
+          { name: 'amount', type: 'uint256', value: '1000000000000', defaultUnit: 6 }
+        ]
+      },
+      {
+        id: 'tx-2',
+        contract: 'SteakhouseVault',
+        address: '0x8Ba1f109551bD432803012645Ac136ddd64DBA72',
+        fn: 'deposit',
+        sig: 'function deposit(uint256 assets, address receiver)',
+        ethValue: '0.25 ETH',
+        calldata: '0x6e553f65000000000000000000000000000000000000000000000000000000e8d4a510000000000000000000000000007f3b9c42e81a04d5e2c91b77f0a421e5d9a8c8e9',
+        args: [
+          { name: 'assets', type: 'uint256', value: '1000000000000', defaultUnit: 6 },
+          { name: 'receiver', type: 'address', value: '0x7f3B9c42e81A04d5E2c91b77F0a421E5d9a8c8E9' }
+        ]
+      },
+      {
+        id: 'tx-3',
+        contract: 'SteakhouseVault',
+        address: '0x8Ba1f109551bD432803012645Ac136ddd64DBA72',
+        fn: 'setWithdrawalLimit',
+        sig: 'function setWithdrawalLimit(uint256 newLimit, string memo)',
+        ethValue: null,
+        calldata: '0x4a7b2c19000000000000000000000000000000000000000000000000000000746a528800',
+        args: [
+          { name: 'newLimit', type: 'uint256', value: '500000000000', defaultUnit: 6 },
+          { name: 'memo', type: 'string', value: '"Q1 treasury cap"' }
+        ]
+      }
+    ];
+
+    const TRACE_DATA = {
+      'tx-1': [
+        { depth: 0, type: 'CALL', contract: 'USDC', fn: 'approve', args: 'spender=0x8Ba1…BA72, amount=1000000000000', gas: '45,516', ok: true },
+        { depth: 1, type: 'DELEGATECALL', contract: 'FiatTokenV2_2', fn: 'approve', args: 'spender=0x8Ba1…BA72, amount=1000000000000', gas: '41,280', ok: true }
+      ],
+      'tx-2': [
+        { depth: 0, type: 'CALL', contract: 'SteakhouseVault', fn: 'deposit', args: 'assets=1000000000000, receiver=0x7f3B…c8E9', gas: '154,106', ok: true },
+        { depth: 1, type: 'STATICCALL', contract: 'SteakhouseVault', fn: 'totalAssets', args: '—', gas: '6,120', ok: true },
+        { depth: 1, type: 'CALL', contract: 'USDC', fn: 'transferFrom', args: '0x1234…abcd, SteakhouseVault, 1000000000000', gas: '52,410', ok: true },
+        { depth: 2, type: 'DELEGATECALL', contract: 'FiatTokenV2_2', fn: 'transferFrom', args: '0x1234…abcd, 0x8Ba1…BA72, 1000000000000', gas: '48,920', ok: true },
+        { depth: 1, type: 'CALL', contract: 'MorphoBlue', fn: 'supply', args: 'assets=1000000000000, onBehalf=SteakhouseVault', gas: '38,920', ok: true }
+      ],
+      'tx-3': [
+        { depth: 0, type: 'CALL', contract: 'SteakhouseVault', fn: 'setWithdrawalLimit', args: 'newLimit=500000000000, "Q1 treasury cap"', gas: '45,516', ok: true },
+        { depth: 1, type: 'STATICCALL', contract: 'AccessControl', fn: 'hasRole', args: 'CAP_ROLE, 0x1234…abcd', gas: '2,340', ok: true }
+      ]
+    };
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      intentMode: 'grouped', // 'grouped' | 'single'
+      scenario: 'D', // 'A' | 'B' | 'C' | 'D'
+      lifecycle: 'ready', // 'ready' | 'safe_pending' | 'safe_ready' | 'timelock_waiting' | 'timelock_ready' | 'executed'
+      simMode: 'success', // 'success' | 'failed'
+      walletConnected: true,
+      expectedSenderId: 'timelock-gov',
+      senderId: 'timelock-gov',
+      addrPopoverOpen: false,
+      addrSearch: '',
+      delay: '2 days',
+      advOpen: false,
+      txs: JSON.parse(JSON.stringify(INITIAL_TXS)),
+      expandedTxs: new Set(['tx-1']),
+      argUnits: {}, // key: `${txId}-${argName}` -> 0 | 6 | 8 | 18
+      openCalldata: new Set(),
+      expandedSims: new Set(['tx-2']),
+      activeTraceTab: 'all',
+      aiOpen: false,
+      aiMessages: []
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function shortAddr(a) {
+      return a.length > 12 ? a.slice(0, 6) + '…' + a.slice(-4) : a;
+    }
+
+    function formatUnit(valStr, decimals) {
+      if (!decimals) return valStr;
+      const n = Number(valStr) / Math.pow(10, decimals);
+      const formatted = n.toLocaleString('en-US', { maximumFractionDigits: 6 });
+      const sup = decimals === 18 ? '¹⁸' : decimals === 8 ? '⁸' : '⁶';
+      return `${formatted} ×10${sup}`;
+    }
+
+    function getActiveTxs() {
+      return state.intentMode === 'single' ? [state.txs[0]] : state.txs;
+    }
+
+    function getAccount(id) {
+      return ACCOUNTS.find(a => a.id === id) || ACCOUNTS[0];
+    }
+
+    function renderAddrWidget(addr, short = true) {
+      return `
+        <span class="addr-group">
+          <span class="addr-box" title="${esc(addr)}">${esc(short ? shortAddr(addr) : addr)}</span>
+          <button type="button" class="icon-btn" data-copy="${esc(addr)}" title="Copy address">${SVG_COPY}</button>
+          <a class="icon-btn" href="https://etherscan.io/address/${esc(addr)}" target="_blank" rel="noopener noreferrer" title="View on Etherscan">${SVG_EXT}</a>
+        </span>
+      `;
+    }
+
+    function highlightSig(sig) {
+      return esc(sig)
+        .replace(/^function\s+/, '<span class="syn-type">function</span> ')
+        .replace(/\b(address|uint256|string|bool|bytes32|bytes)\b/g, '<span class="syn-type">$1</span>');
+    }
+
+    // =========================================================================
+    // RENDER TOP WALLET
+    // =========================================================================
+    function renderTopWallet() {
+      const btn = document.getElementById('topWalletBtn');
+      if (state.walletConnected) {
+        btn.innerHTML = `<span class="wallet-dot"></span><span class="mono">0x7f3B…c8E9</span>`;
+      } else {
+        btn.innerHTML = `Connect Wallet`;
+      }
+    }
+
+    // =========================================================================
+    // RENDER TRANSACTION DETAILS
+    // =========================================================================
+    function renderTxList() {
+      const txs = getActiveTxs();
+      const isSingle = state.intentMode === 'single';
+      document.getElementById('txCountBadge').style.display = isSingle ? 'none' : '';
+      document.getElementById('txCountBadge').textContent = txs.length;
+      document.getElementById('txGroupControls').style.display = isSingle ? 'none' : 'flex';
+      document.getElementById('atomicNote').style.display = isSingle ? 'none' : 'flex';
+
+      const list = document.getElementById('txList');
+      list.innerHTML = txs.map((tx, idx) => {
+        const isOpen = isSingle || state.expandedTxs.has(tx.id);
+        const preview = tx.args.map(a => {
+          const val = a.type === 'address'
+            ? `<span class="syn-addr">${shortAddr(a.value)}</span>`
+            : a.type.includes('uint')
+              ? `<span class="syn-num">${formatUnit(a.value, a.defaultUnit || 0)}</span>`
+              : `<span class="syn-str">${esc(a.value)}</span>`;
+          return `<span class="syn-k">${esc(a.name)}=</span>${val}`;
+        }).join('<span class="syn-k">, </span>');
+
+        const argsRows = tx.args.map(a => {
+          let valHtml = '';
+          if (a.type === 'address') {
+            valHtml = renderAddrWidget(a.value, true);
+          } else if (a.type.includes('uint')) {
+            const key = `${tx.id}-${a.name}`;
+            const activeUnit = state.argUnits[key] !== undefined ? state.argUnits[key] : (a.defaultUnit || 0);
+            const displayVal = activeUnit === 0 ? a.value : formatUnit(a.value, activeUnit);
+            valHtml = `
+              <span class="syn-num">${esc(displayVal)}</span>
+              <span class="unit-pills">
+                ${[0, 18, 8, 6].map(u => {
+                  const lbl = u === 0 ? 'wei' : u === 18 ? '10¹⁸' : u === 8 ? '10⁸' : '10⁶';
+                  return `<button type="button" class="unit-btn ${activeUnit === u ? 'active' : ''}" data-unit-key="${key}" data-unit-val="${u}">${lbl}</button>`;
+                }).join('')}
+              </span>
+            `;
+          } else {
+            valHtml = `<span class="syn-str">${esc(a.value)}</span>`;
+          }
+          return `
+            <tr>
+              <td class="arg-name">${esc(a.name)}</td>
+              <td><span class="arg-type">${esc(a.type)}</span></td>
+              <td><div class="arg-val-cell">${valHtml}</div></td>
+            </tr>
+          `;
+        }).join('');
+
+        const cdOpen = state.openCalldata.has(tx.id);
+
+        return `
+          <div class="tx-item ${isOpen ? 'open' : ''} ${isSingle ? 'single-mode' : ''}" data-tx-id="${tx.id}" ${isSingle ? '' : 'draggable="true"'}>
+            <div class="tx-row-head" data-toggle-tx="${tx.id}">
+              ${isSingle ? '' : `<span class="drag-handle" title="Drag to reorder">${SVG_GRIP}</span>`}
+              ${isSingle ? '' : `<span class="tx-seq">${idx + 1}</span>`}
+              <div class="tx-head-main">
+                <div class="tx-fn-line">
+                  <span class="tx-fn-name">
+                    <span class="tx-contract">${esc(tx.contract)}</span><span class="tx-dot">.</span><span class="tx-method">${esc(tx.fn)}</span>
+                  </span>
+                  ${tx.ethValue ? `<span class="pill pill-mainnet">${esc(tx.ethValue)}</span>` : ''}
+                </div>
+                ${isOpen ? '' : `<div class="tx-args-preview">${preview}</div>`}
+              </div>
+              <div class="tx-row-actions">
+                ${!isSingle && txs.length > 1 ? `<button type="button" class="icon-btn" data-remove-tx="${tx.id}" title="Remove transaction">${SVG_TRASH}</button>` : ''}
+                ${isSingle ? '' : SVG_CHEV}
+              </div>
+            </div>
+            <div class="tx-body">
+              <div class="tx-meta-row">
+                <div>
+                  <span class="tx-meta-label">Target</span>
+                  ${renderAddrWidget(tx.address, false)}
+                </div>
+                ${tx.ethValue ? `<div><span class="tx-meta-label">Value</span><span class="mono" style="font-weight:500;color:var(--ink-primary)">${esc(tx.ethValue)}</span></div>` : ''}
+              </div>
+              <div class="sig-box">${highlightSig(tx.sig)}</div>
+              <table class="args-table">
+                <thead><tr><th>Parameter</th><th>Type</th><th>Value</th></tr></thead>
+                <tbody>${argsRows}</tbody>
+              </table>
+              <div>
+                <button type="button" class="calldata-toggle" data-toggle-cd="${tx.id}">
+                  <span>${cdOpen ? 'Hide' : 'Show'} raw calldata</span>
+                </button>
+                <div class="calldata-box ${cdOpen ? 'open' : ''}">${esc(tx.calldata)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER SUBMISSION PANEL
+    // =========================================================================
+    function renderSubmission() {
+      const sender = getAccount(state.senderId);
+      const isOverridden = state.senderId !== state.expectedSenderId;
+      const txs = getActiveTxs();
+      const s = state.scenario;
+      const lc = state.lifecycle;
+
+      // Status pill in header
+      const statusPill = document.getElementById('subStatusPill');
+      if (lc === 'ready') {
+        statusPill.style.display = 'none';
+      } else {
+        statusPill.style.display = 'inline-flex';
+        const map = {
+          safe_pending: ['pill-mainnet', 'Proposed'],
+          safe_ready: ['pill-valid', 'Ready'],
+          timelock_waiting: ['pill-purple', 'Scheduled'],
+          timelock_ready: ['pill-valid', 'Ready'],
+          executed: ['pill-valid', 'Executed']
+        };
+        statusPill.className = `pill ${map[lc][0]}`;
+        statusPill.textContent = map[lc][1];
+      }
+
+      // Address book popover items
+      const q = state.addrSearch.toLowerCase();
+      const filteredAccs = ACCOUNTS.filter(a => a.name.toLowerCase().includes(q) || a.address.toLowerCase().includes(q));
+      const recentAccs = filteredAccs.filter(a => a.group === 'Recent');
+      const bookAccs = filteredAccs.filter(a => a.group === 'Address book');
+
+      const senderHtml = `
+        <div class="sender-wrap">
+          <div class="sub-section-label">Sender</div>
+          <button type="button" class="sender-btn" id="senderSelectorBtn">
+            <div class="sender-info">
+              <div class="sender-name-row">
+                <span class="sender-name">${esc(sender.name)}</span>
+                <span class="pill badge-${sender.type}">${sender.type}</span>
+              </div>
+              <span class="sender-addr">${shortAddr(sender.address)}</span>
+            </div>
+            <svg class="icon-sm" style="color:var(--ink-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          ${isOverridden ? `
+            <div class="sender-override-warn">
+              <span>Differs from expected sender</span>
+              <button type="button" class="sender-reset-btn" id="resetSenderBtn">Reset</button>
+            </div>
+          ` : ''}
+          <div class="addr-popover ${state.addrPopoverOpen ? 'open' : ''}" id="addrPopover">
+            <div class="addr-pop-search">
+              <input type="text" class="addr-pop-input" id="addrSearchInput" value="${esc(state.addrSearch)}" placeholder="Search or enter an address...">
+            </div>
+            <div class="addr-pop-list">
+              ${recentAccs.length ? `<div class="addr-pop-group">Recent</div>` + recentAccs.map(a => `
+                <button type="button" class="addr-pop-item ${a.id === state.senderId ? 'selected' : ''}" data-pick-sender="${a.id}">
+                  <div>
+                    <div style="font-weight:500;color:var(--ink-primary);font-size:12px">${esc(a.name)}</div>
+                    <div class="mono" style="font-size:10.5px;color:var(--ink-muted)">${shortAddr(a.address)}</div>
+                  </div>
+                  <span class="pill badge-${a.type}">${a.type}</span>
+                </button>
+              `).join('') : ''}
+              ${bookAccs.length ? `<div class="addr-pop-group">Address book</div>` + bookAccs.map(a => `
+                <button type="button" class="addr-pop-item ${a.id === state.senderId ? 'selected' : ''}" data-pick-sender="${a.id}">
+                  <div>
+                    <div style="font-weight:500;color:var(--ink-primary);font-size:12px">${esc(a.name)}</div>
+                    <div class="mono" style="font-size:10.5px;color:var(--ink-muted)">${shortAddr(a.address)}</div>
+                  </div>
+                  <span class="pill badge-${a.type}">${a.type}</span>
+                </button>
+              `).join('') : ''}
+            </div>
+            <div class="addr-pop-foot">
+              <button type="button" class="addr-pop-action" id="customAddrBtn">+ Enter custom address</button>
+              <button type="button" class="addr-pop-action" id="addAccountBtn">+ Add account</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Account Authorization Chain (hidden for Scenario A)
+      let chainHtml = '';
+      if (s !== 'A') {
+        const nodes = [];
+        if (s === 'B') {
+          nodes.push({ name: 'Treasury Safe', type: 'Safe', addr: '0x9a20…A311', meta: '2 of 3 signatures', roleAfter: 'Owner' });
+          nodes.push({ name: 'My Wallet', type: 'EOA', addr: '0x7f3B…c8E9', connected: state.walletConnected });
+        } else if (s === 'C') {
+          nodes.push({ name: 'Treasury Timelock', type: 'Timelock', addr: '0x1234…abcd', roleAfter: 'Proposer' });
+          nodes.push({ name: 'My Wallet', type: 'EOA', addr: '0x7f3B…c8E9', connected: state.walletConnected });
+        } else if (s === 'D') {
+          nodes.push({ name: 'Treasury Timelock', type: 'Timelock', addr: '0x1234…abcd', roleAfter: 'Proposer' });
+          nodes.push({ name: 'Governance Safe', type: 'Safe', addr: '0x5678…ef01', meta: '2 of 3 signatures', roleAfter: 'Owner' });
+          nodes.push({ name: 'My Wallet', type: 'EOA', addr: '0x7f3B…c8E9', connected: state.walletConnected });
+        }
+
+        chainHtml = `
+          <div>
+            <div class="sub-section-label">Execution accounts</div>
+            <div class="auth-chain">
+              ${nodes.map((n, i) => `
+                <div class="auth-node">
+                  <div class="auth-rail">
+                    <span class="auth-icon badge-${n.type}">${n.type === 'Timelock' ? '◷' : n.type === 'Safe' ? '◆' : '◉'}</span>
+                    ${i < nodes.length - 1 ? '<span class="auth-line"></span>' : ''}
+                  </div>
+                  <div class="auth-content">
+                    <div class="auth-top">
+                      <span class="auth-name">${esc(n.name)}</span>
+                      <span class="pill badge-${n.type}">${n.type}</span>
+                    </div>
+                    <div class="auth-sub">
+                      <span>${n.addr}</span>
+                      ${n.meta ? `<span>· ${n.meta}</span>` : ''}
+                      ${n.connected ? `<span class="pill badge-Connected" style="padding:0 5px;font-size:10px">Connected</span>` : ''}
+                    </div>
+                    ${n.roleAfter ? `<span class="auth-role">${n.roleAfter}</span>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Submission Checks
+      const checks = [
+        {
+          ok: state.walletConnected,
+          title: state.walletConnected ? 'Wallet connected' : 'Wallet disconnected',
+          detail: state.walletConnected ? '0x7f3B…c8E9' : 'Connect wallet to sign'
+        }
+      ];
+      if (s === 'A') checks.push({ ok: true, title: 'Matches expected sender', detail: 'My Wallet (EOA)' });
+      if (s === 'B' || s === 'D') checks.push({ ok: true, title: 'Safe ownership verified', detail: s === 'B' ? 'Treasury Safe' : 'Governance Safe' });
+      if (s === 'C' || s === 'D') checks.push({ ok: true, title: 'Proposer role verified', detail: 'Treasury Timelock' });
+      checks.push({ ok: true, title: 'Ethereum Mainnet', detail: 'Chain ID 1' });
+
+      const checksHtml = `
+        <div class="checks-list">
+          ${checks.map(c => `
+            <div class="check-row">
+              <span class="check-icon ${c.ok ? 'check-ok' : 'check-warn'}">${c.ok ? SVG_CHECK : SVG_WARN}</span>
+              <div class="check-text">
+                <span class="check-title">${esc(c.title)}</span>
+                <span class="check-detail">${esc(c.detail)}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      // Lifecycle or Pre-submission Options
+      let middleHtml = '';
+      let actionHtml = '';
+
+      if (lc === 'ready') {
+        // Timelock settings (C & D)
+        if (s === 'C' || s === 'D') {
+          middleHtml += `
+            <div class="kv-box">
+              <div class="sub-section-label" style="margin-bottom:2px">Timelock settings</div>
+              <div class="kv-row"><span class="kv-k">Minimum delay</span><span class="kv-v">2 days</span></div>
+              <div class="kv-row">
+                <span class="kv-k">Execution delay</span>
+                <select class="delay-select" id="delaySelect">
+                  <option value="2 days" ${state.delay === '2 days' ? 'selected' : ''}>2 days</option>
+                  <option value="3 days" ${state.delay === '3 days' ? 'selected' : ''}>3 days</option>
+                  <option value="7 days" ${state.delay === '7 days' ? 'selected' : ''}>7 days</option>
+                </select>
+              </div>
+              <div class="kv-row"><span class="kv-k">Earliest execution</span><span class="kv-v">Dec 30, 14:30</span></div>
+              <button type="button" class="calldata-toggle" id="toggleAdvBtn">${state.advOpen ? 'Hide' : 'Advanced'} settings</button>
+              <div class="adv-box ${state.advOpen ? 'open' : ''}">
+                <div class="kv-row"><span class="kv-k">Action</span><span class="kv-v">${txs.length > 1 ? 'scheduleBatch' : 'schedule'}</span></div>
+                <div class="kv-row"><span class="kv-k">Salt</span><span class="kv-v">0x0000…0000</span></div>
+                <div class="kv-row"><span class="kv-k">Predecessor</span><span class="kv-v">0x0000…0000</span></div>
+                <div class="kv-row"><span class="kv-k">Operation ID</span><span class="kv-v">0x8a4f…c21e</span></div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Safe transaction block (B & D)
+        if (s === 'B' || s === 'D') {
+          middleHtml += `
+            <div class="kv-box">
+              <div class="sub-section-label" style="margin-bottom:2px">Safe transaction</div>
+              <div class="kv-row"><span class="kv-k">Required signatures</span><span class="kv-v">2 of 3</span></div>
+              <div class="kv-row"><span class="kv-k">Safe nonce</span><span class="kv-v">142</span></div>
+              <div class="kv-row"><span class="kv-k">Transactions</span><span class="kv-v">${txs.length}</span></div>
+            </div>
+          `;
+        }
+
+        // Gas estimation (Only for on-chain actions: A & C)
+        if (s === 'A' || s === 'C') {
+          middleHtml += renderGasBlock();
+        }
+
+        const btnLabel = !state.walletConnected
+          ? 'Connect wallet'
+          : s === 'A' ? 'Submit transaction'
+          : s === 'B' ? 'Sign & propose to Safe'
+          : s === 'C' ? (txs.length > 1 ? 'Schedule transactions' : 'Schedule transaction')
+          : 'Sign & propose schedule';
+
+        actionHtml = `<button type="button" class="btn btn-primary btn-lg" id="primarySubmitBtn">${btnLabel}</button>`;
+      } else {
+        // Post-submission Lifecycle Progress
+        middleHtml = renderLifecycleBlock(lc);
+      }
+
+      document.getElementById('submissionBody').innerHTML = `
+        ${senderHtml}
+        ${chainHtml}
+        ${checksHtml}
+        ${middleHtml}
+        ${actionHtml}
+      `;
+    }
+
+    function renderGasBlock() {
+      return `
+        <div class="kv-box">
+          <div class="sub-section-label" style="margin-bottom:2px">
+            <span>Gas &amp; ETH price</span>
+            <button type="button" class="icon-btn" title="Refresh gas estimate">${SVG_REFRESH}</button>
+          </div>
+          <div class="kv-row"><span class="kv-k">Estimated gas</span><span class="kv-v">245,138</span></div>
+          <div class="kv-row"><span class="kv-k">Gas price</span><span class="kv-v">0.06 gwei</span></div>
+          <div class="kv-row"><span class="kv-k">Estimated cost</span><span class="kv-v">$0.04</span></div>
+          <div class="kv-row"><span class="kv-k">ETH price</span><span class="kv-v">$2,450.00</span></div>
+        </div>
+      `;
+    }
+
+    function renderLifecycleBlock(lc) {
+      const steps = [
+        { key: 'safe_proposed', title: 'Safe transaction proposed', sub: 'Dec 28, 14:30' },
+        { key: 'safe_confirm', title: 'Awaiting confirmations', sub: lc === 'safe_pending' ? '1 of 3 owners signed · 2 required' : '2 of 3 owners signed' },
+        { key: 'safe_exec', title: 'Execute Safe transaction', sub: '' },
+        { key: 'tl_delay', title: 'Timelock delay', sub: '2 days' },
+        { key: 'tl_exec', title: 'Execute transactions', sub: '' }
+      ];
+
+      const activeIdxMap = {
+        safe_pending: 1,
+        safe_ready: 2,
+        timelock_waiting: 3,
+        timelock_ready: 4,
+        executed: 5
+      };
+      const activeIdx = activeIdxMap[lc];
+
+      const tlHtml = `
+        <div class="timeline">
+          <div class="sub-section-label" style="margin-bottom:8px">Submission progress</div>
+          ${steps.map((st, i) => {
+            const cls = i < activeIdx ? 'tl-done' : i === activeIdx ? 'tl-active' : 'tl-pending';
+            return `
+              <div class="tl-step ${cls}">
+                <div class="tl-rail">
+                  <span class="tl-dot">${i < activeIdx ? SVG_CHECK : ''}</span>
+                  ${i < steps.length - 1 ? '<span class="tl-line"></span>' : ''}
+                </div>
+                <div class="tl-content">
+                  <div class="tl-title">${st.title}</div>
+                  ${st.sub ? `<div class="tl-sub">${st.sub}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      let cardHtml = '';
+      if (lc === 'safe_pending') {
+        cardHtml = `
+          <div class="lifecycle-card">
+            <div class="kv-row"><span class="kv-k">Safe tx hash</span><span class="kv-v">0x9f4a…3e81</span></div>
+            <div class="kv-row"><span class="kv-k">Confirmations</span><span class="kv-v">1 of 2 required</span></div>
+            <div style="border-top:1px solid var(--border-rule);padding-top:6px;display:flex;flex-direction:column;gap:4px">
+              <div class="owner-row"><span class="mono">0x7f3B…c8E9</span><span class="pill pill-valid">Signed</span></div>
+              <div class="owner-row"><span class="mono">0x3312…FDfD</span><span class="pill pill-neutral">Pending</span></div>
+              <div class="owner-row"><span class="mono">0x8Ba1…BA72</span><span class="pill pill-neutral">Pending</span></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-lg" data-advance-lc="safe_ready">Sign confirmation</button>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <button type="button" class="btn btn-ghost btn-sm">${SVG_REFRESH} Refresh</button>
+              <a href="https://app.safe.global" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Open in Safe ${SVG_EXT}</a>
+            </div>
+          </div>
+        `;
+      } else if (lc === 'safe_ready') {
+        cardHtml = `
+          ${renderGasBlock()}
+          <div class="lifecycle-card">
+            <div style="font-size:12px;font-weight:600;color:var(--state-valid-ink)">Required confirmations received (2 of 3)</div>
+            <button type="button" class="btn btn-primary btn-lg" data-advance-lc="timelock_waiting">Execute Safe transaction</button>
+            <a href="https://app.safe.global" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="align-self:center">Open in Safe ${SVG_EXT}</a>
+          </div>
+        `;
+      } else if (lc === 'timelock_waiting') {
+        cardHtml = `
+          <div class="lifecycle-card">
+            <div style="font-size:12.5px;font-weight:600;color:var(--state-purple-ink)">◷ 1d 14h 32m remaining</div>
+            <div class="kv-row"><span class="kv-k">Available</span><span class="kv-v">Dec 30, 14:30</span></div>
+            <div class="kv-row"><span class="kv-k">Operation ID</span><span class="kv-v">0x1234…abcd</span></div>
+            <button type="button" class="btn btn-primary btn-lg" disabled>Execute transactions</button>
+          </div>
+        `;
+      } else if (lc === 'timelock_ready') {
+        cardHtml = `
+          ${renderGasBlock()}
+          <div class="lifecycle-card">
+            <div style="font-size:12px;font-weight:600;color:var(--state-valid-ink)">Delay completed — ready for execution</div>
+            <button type="button" class="btn btn-primary btn-lg" data-advance-lc="executed">Execute transactions</button>
+          </div>
+        `;
+      } else if (lc === 'executed') {
+        cardHtml = `
+          <div class="lifecycle-card">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span class="pill pill-valid">Executed</span>
+              <a href="https://etherscan.io" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Etherscan ${SVG_EXT}</a>
+            </div>
+            <div class="kv-row"><span class="kv-k">Tx hash</span><span class="kv-v">0x4e9b…81c2</span></div>
+            <div class="kv-row"><span class="kv-k">Block</span><span class="kv-v">#21,948,302</span></div>
+            <div class="kv-row"><span class="kv-k">Gas used</span><span class="kv-v">245,138</span></div>
+          </div>
+        `;
+      }
+
+      return tlHtml + cardHtml;
+    }
+
+    // =========================================================================
+    // RENDER SIMULATION PANEL
+    // =========================================================================
+    function renderSimulation() {
+      const txs = getActiveTxs();
+      const failed = state.simMode === 'failed' && txs.length > 1;
+      const badge = document.getElementById('simStatusBadge');
+      badge.className = `pill ${failed ? 'pill-error' : 'pill-valid'}`;
+      badge.textContent = failed ? 'Reverted' : 'Success';
+
+      const summary = document.getElementById('simSummary');
+      if (failed) {
+        summary.innerHTML = `
+          <div class="sim-summary-left" style="color:var(--state-error-ink)">
+            ${SVG_ERR}
+            <span>Transaction 2 reverted — earlier state changes rolled back</span>
+          </div>
+          <div class="sim-metrics">
+            <span>Total gas <strong class="mono">118,420</strong></span>
+            <span>Events <strong class="mono">0</strong></span>
+          </div>
+        `;
+      } else {
+        summary.innerHTML = `
+          <div class="sim-summary-left" style="color:var(--state-valid-ink)">
+            ${SVG_CHECK}
+            <span>${txs.length === 1 ? 'Transaction succeeded' : `All ${txs.length} transactions succeeded`}</span>
+          </div>
+          <div class="sim-metrics">
+            <span>Total gas <strong class="mono">${txs.length === 1 ? '45,516' : '245,138'}</strong></span>
+            <span>Events <strong class="mono">${txs.length === 1 ? '1' : '7'}</strong></span>
+          </div>
+        `;
+      }
+
+      const simGas = ['45,516', '154,106', '45,516'];
+      const simEvents = [
+        ['Approval(owner=0x1234…abcd, spender=0x8Ba1…BA72, value=1000000000000)'],
+        ['Transfer(from=0x1234…abcd, to=SteakhouseVault, value=1000000000000)', 'Deposit(sender=0x1234…abcd, owner=0x7f3B…c8E9, assets=1000000000000, shares=994210000000)'],
+        ['WithdrawalLimitUpdated(newLimit=500000000000, memo="Q1 treasury cap")']
+      ];
+
+      document.getElementById('simList').innerHTML = txs.map((tx, i) => {
+        const isRev = failed && i === 1;
+        const isSkip = failed && i > 1;
+        const isOpen = state.expandedSims.has(tx.id) || isRev;
+        const icon = isRev
+          ? `<span style="color:var(--state-error-ink)">${SVG_ERR}</span>`
+          : isSkip
+            ? `<span style="color:var(--ink-faint)">○</span>`
+            : `<span style="color:var(--state-valid-ink)">${SVG_CHECK}</span>`;
+
+        return `
+          <div class="sim-item ${isOpen ? 'open' : ''}">
+            <div class="sim-row ${isRev ? 'sim-failed' : ''} ${isSkip ? 'sim-skipped' : ''}" data-toggle-sim="${tx.id}">
+              <div class="sim-row-left">
+                ${icon}
+                <span class="tx-seq">${i + 1}</span>
+                <span class="tx-fn-name"><span class="tx-contract">${esc(tx.contract)}</span><span class="tx-dot">.</span><span class="tx-method">${esc(tx.fn)}</span></span>
+                ${isRev ? '<span class="pill pill-error">Reverted</span>' : ''}
+                ${isSkip ? '<span class="pill pill-neutral">Skipped</span>' : ''}
+              </div>
+              <div class="sim-row-right">
+                <span>${isSkip ? '—' : simGas[i % 3] + ' gas'}</span>
+                ${SVG_CHEV}
+              </div>
+            </div>
+            <div class="sim-detail">
+              ${isRev
+                ? `<div class="revert-box">Error: ERC20InsufficientAllowance(spender=0x8Ba1…BA72, allowance=0, needed=1000000000000)</div>`
+                : isSkip
+                  ? `<div style="font-size:12px;color:var(--ink-muted)">Skipped because transaction 2 reverted.</div>`
+                  : `<div style="font-size:11px;font-weight:600;color:var(--ink-muted);text-transform:uppercase">Event logs</div>` +
+                    simEvents[i % 3].map(ev => `<div class="event-line">${esc(ev)}</div>`).join('')
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER TRANSACTION TRACES PANEL
+    // =========================================================================
+    function renderTraces() {
+      const txs = getActiveTxs();
+      const tabsEl = document.getElementById('traceTabs');
+      const tabs = [{ id: 'all', label: 'All calls' }, ...txs.map((t, i) => ({ id: t.id, label: `${i + 1}. ${t.fn}` }))];
+
+      tabsEl.innerHTML = tabs.map(tb => `
+        <button type="button" class="trace-tab ${state.activeTraceTab === tb.id ? 'active' : ''}" data-trace-tab="${tb.id}">${esc(tb.label)}</button>
+      `).join('');
+
+      let rows = [];
+      if (state.activeTraceTab === 'all') {
+        txs.forEach(t => { rows = rows.concat(TRACE_DATA[t.id] || []); });
+      } else {
+        rows = TRACE_DATA[state.activeTraceTab] || [];
+      }
+
+      document.getElementById('traceBody').innerHTML = rows.map(r => `
+        <div class="trace-row ${!r.ok ? 'failed' : ''}">
+          <div class="trace-col-call" style="padding-left:${r.depth * 18}px">
+            <span class="call-type ct-${r.type}">${r.type}</span>
+            <span class="tx-fn-name" style="font-size:11.5px">
+              <span class="tx-contract">${esc(r.contract)}</span><span class="tx-dot">.</span><span class="tx-method">${esc(r.fn)}</span>
+            </span>
+          </div>
+          <div class="trace-col-args">${esc(r.args)}</div>
+          <div class="trace-col-gas">${r.gas}</div>
+          <div class="trace-col-status" style="color:${r.ok ? 'var(--state-valid-ink)' : 'var(--state-error-ink)'}">
+            ${r.ok ? SVG_CHECK : SVG_ERR}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // RENDER AI OVERLAY
+    // =========================================================================
+    function renderAi() {
+      const body = document.getElementById('aiBody');
+      if (!state.aiMessages.length) {
+        body.innerHTML = `
+          <div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:4px">Ask about this transaction intent, decoded arguments, or Timelock/Safe execution flow.</div>
+          <button type="button" class="ai-prompt-btn" data-ai-q="Summarize what these 3 transactions do.">Summarize what these 3 transactions do.</button>
+          <button type="button" class="ai-prompt-btn" data-ai-q="Why does this require a Safe signature before Timelock?">Why does this require a Safe signature before Timelock?</button>
+          <button type="button" class="ai-prompt-btn" data-ai-q="Are there any approval or slippage risks?">Are there any approval or slippage risks?</button>
+        `;
+      } else {
+        body.innerHTML = state.aiMessages.map(m => `
+          <div class="ai-msg ${m.role === 'user' ? 'ai-msg-user' : 'ai-msg-bot'}">${esc(m.text)}</div>
+        `).join('');
+      }
+    }
+
+    function renderAll() {
+      renderTopWallet();
+      renderTxList();
+      renderSubmission();
+      renderSimulation();
+      renderTraces();
+      renderAi();
+    }
+
+    // =========================================================================
+    // EVENTS
+    // =========================================================================
+    // Prototype controls
+    document.getElementById('intentModeSeg').addEventListener('click', e => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      state.intentMode = btn.dataset.mode;
+      document.querySelectorAll('#intentModeSeg button').forEach(b => b.classList.toggle('active', b === btn));
+      state.activeTraceTab = 'all';
+      renderAll();
+    });
+
+    document.getElementById('scenarioSelect').addEventListener('change', e => {
+      state.scenario = e.target.value;
+      const defaultSender = { A: 'eoa-me', B: 'safe-treasury', C: 'timelock-gov', D: 'timelock-gov' }[state.scenario];
+      state.expectedSenderId = defaultSender;
+      state.senderId = defaultSender;
+      state.lifecycle = 'ready';
+      document.getElementById('lifecycleSelect').value = 'ready';
+      renderAll();
+    });
+
+    document.getElementById('lifecycleSelect').addEventListener('change', e => {
+      state.lifecycle = e.target.value;
+      renderSubmission();
+    });
+
+    document.getElementById('simModeSeg').addEventListener('click', e => {
+      const btn = e.target.closest('[data-sim]');
+      if (!btn) return;
+      state.simMode = btn.dataset.sim;
+      document.querySelectorAll('#simModeSeg button').forEach(b => b.classList.toggle('active', b === btn));
+      renderSimulation();
+    });
+
+    document.getElementById('walletModeSeg').addEventListener('click', e => {
+      const btn = e.target.closest('[data-wallet]');
+      if (!btn) return;
+      state.walletConnected = btn.dataset.wallet === 'connected';
+      document.querySelectorAll('#walletModeSeg button').forEach(b => b.classList.toggle('active', b === btn));
+      renderTopWallet();
+      renderSubmission();
+    });
+
+    // Expand/Collapse all txs
+    document.getElementById('expandAllTxBtn').addEventListener('click', () => {
+      state.txs.forEach(t => state.expandedTxs.add(t.id));
+      renderTxList();
+    });
+    document.getElementById('collapseAllTxBtn').addEventListener('click', () => {
+      state.expandedTxs.clear();
+      renderTxList();
+    });
+
+    // AI Overlay
+    document.getElementById('askAiBtn').addEventListener('click', () => {
+      state.aiOpen = !state.aiOpen;
+      document.getElementById('aiOverlay').classList.toggle('open', state.aiOpen);
+      document.getElementById('askAiBtn').classList.toggle('active', state.aiOpen);
+    });
+    document.getElementById('aiCloseBtn').addEventListener('click', () => {
+      state.aiOpen = false;
+      document.getElementById('aiOverlay').classList.remove('open');
+      document.getElementById('askAiBtn').classList.remove('active');
+    });
+    document.getElementById('aiForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('aiInput');
+      if (!inp.value.trim()) return;
+      state.aiMessages.push({ role: 'user', text: inp.value.trim() });
+      state.aiMessages.push({ role: 'bot', text: 'This batch approves 1,000,000 USDC for SteakhouseVault, deposits it with 0.25 ETH, and sets the Q1 withdrawal limit to 500,000 USDC. Executed via Treasury Timelock after a 2-day delay.' });
+      inp.value = '';
+      renderAi();
+    });
+
+    // Drag and Drop Reordering
+    let dragTxId = null;
+    document.getElementById('txList').addEventListener('dragstart', e => {
+      const item = e.target.closest('.tx-item');
+      if (!item) return;
+      dragTxId = item.dataset.txId;
+      item.classList.add('dragging');
+    });
+    document.getElementById('txList').addEventListener('dragend', e => {
+      document.querySelectorAll('.tx-item').forEach(el => el.classList.remove('dragging', 'drag-over'));
+    });
+    document.getElementById('txList').addEventListener('dragover', e => {
+      e.preventDefault();
+      const item = e.target.closest('.tx-item');
+      if (item && item.dataset.txId !== dragTxId) {
+        document.querySelectorAll('.tx-item').forEach(el => el.classList.remove('drag-over'));
+        item.classList.add('drag-over');
+      }
+    });
+    document.getElementById('txList').addEventListener('drop', e => {
+      e.preventDefault();
+      const target = e.target.closest('.tx-item');
+      if (!target || !dragTxId || target.dataset.txId === dragTxId) return;
+      const fromIdx = state.txs.findIndex(t => t.id === dragTxId);
+      const toIdx = state.txs.findIndex(t => t.id === target.dataset.txId);
+      if (fromIdx > -1 && toIdx > -1) {
+        const [moved] = state.txs.splice(fromIdx, 1);
+        state.txs.splice(toIdx, 0, moved);
+        renderAll();
+      }
+    });
+
+    // Global Click Delegation
+    document.addEventListener('click', e => {
+      // Copy address
+      const copyBtn = e.target.closest('[data-copy]');
+      if (copyBtn) {
+        e.stopPropagation();
+        navigator.clipboard?.writeText(copyBtn.dataset.copy).catch(() => {});
+        const grp = copyBtn.closest('.addr-group');
+        if (grp && !grp.querySelector('.copied-tag')) {
+          const t = document.createElement('span');
+          t.className = 'copied-tag';
+          t.textContent = 'Copied';
+          grp.appendChild(t);
+          setTimeout(() => t.remove(), 1200);
+        }
+        return;
+      }
+
+      // Remove tx
+      const remBtn = e.target.closest('[data-remove-tx]');
+      if (remBtn) {
+        e.stopPropagation();
+        state.txs = state.txs.filter(t => t.id !== remBtn.dataset.removeTx);
+        renderAll();
+        return;
+      }
+
+      // Toggle tx expand
+      const togTx = e.target.closest('[data-toggle-tx]');
+      if (togTx && state.intentMode !== 'single') {
+        const id = togTx.dataset.toggleTx;
+        if (state.expandedTxs.has(id)) state.expandedTxs.delete(id);
+        else state.expandedTxs.add(id);
+        renderTxList();
+        return;
+      }
+
+      // Unit formatter
+      const unitBtn = e.target.closest('[data-unit-key]');
+      if (unitBtn) {
+        state.argUnits[unitBtn.dataset.unitKey] = Number(unitBtn.dataset.unitVal);
+        renderTxList();
+        return;
+      }
+
+      // Calldata toggle
+      const cdBtn = e.target.closest('[data-toggle-cd]');
+      if (cdBtn) {
+        const id = cdBtn.dataset.toggleCd;
+        if (state.openCalldata.has(id)) state.openCalldata.delete(id);
+        else state.openCalldata.add(id);
+        renderTxList();
+        return;
+      }
+
+      // Sender selector popover
+      if (e.target.closest('#senderSelectorBtn')) {
+        state.addrPopoverOpen = !state.addrPopoverOpen;
+        renderSubmission();
+        return;
+      }
+      const pickSender = e.target.closest('[data-pick-sender]');
+      if (pickSender) {
+        state.senderId = pickSender.dataset.pickSender;
+        state.addrPopoverOpen = false;
+        renderSubmission();
+        return;
+      }
+      if (e.target.closest('#resetSenderBtn')) {
+        state.senderId = state.expectedSenderId;
+        renderSubmission();
+        return;
+      }
+      if (!e.target.closest('.sender-wrap') && state.addrPopoverOpen) {
+        state.addrPopoverOpen = false;
+        renderSubmission();
+      }
+
+      // Advanced timelock settings
+      if (e.target.closest('#toggleAdvBtn')) {
+        state.advOpen = !state.advOpen;
+        renderSubmission();
+        return;
+      }
+
+      // Primary submit button
+      if (e.target.closest('#primarySubmitBtn')) {
+        if (!state.walletConnected) {
+          state.walletConnected = true;
+          document.querySelectorAll('#walletModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.wallet === 'connected'));
+          renderTopWallet();
+          renderSubmission();
+          return;
+        }
+        if (state.scenario === 'A') state.lifecycle = 'executed';
+        else if (state.scenario === 'C') state.lifecycle = 'timelock_waiting';
+        else state.lifecycle = 'safe_pending';
+        document.getElementById('lifecycleSelect').value = state.lifecycle;
+        renderSubmission();
+        return;
+      }
+
+      // Advance lifecycle
+      const advLc = e.target.closest('[data-advance-lc]');
+      if (advLc) {
+        state.lifecycle = advLc.dataset.advanceLc;
+        document.getElementById('lifecycleSelect').value = state.lifecycle;
+        renderSubmission();
+        return;
+      }
+
+      // Simulation expand
+      const togSim = e.target.closest('[data-toggle-sim]');
+      if (togSim) {
+        const id = togSim.dataset.toggleSim;
+        if (state.expandedSims.has(id)) state.expandedSims.delete(id);
+        else state.expandedSims.add(id);
+        renderSimulation();
+        return;
+      }
+
+      // Trace tabs
+      const trTab = e.target.closest('[data-trace-tab]');
+      if (trTab) {
+        state.activeTraceTab = trTab.dataset.traceTab;
+        renderTraces();
+        return;
+      }
+
+      // AI quick prompt
+      const aiQ = e.target.closest('[data-ai-q]');
+      if (aiQ) {
+        state.aiMessages.push({ role: 'user', text: aiQ.dataset.aiQ });
+        state.aiMessages.push({ role: 'bot', text: 'This intent batches 3 atomic calls through Treasury Timelock. Because Governance Safe holds the Proposer role, 2 of 3 Safe owners must sign before the 2-day timelock delay begins.' });
+        renderAi();
+      }
+    });
+
+    document.addEventListener('input', e => {
+      if (e.target.id === 'addrSearchInput') {
+        state.addrSearch = e.target.value;
+        renderSubmission();
+        const inp = document.getElementById('addrSearchInput');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }
+    });
+
+    document.addEventListener('change', e => {
+      if (e.target.id === 'delaySelect') {
+        state.delay = e.target.value;
+      }
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>

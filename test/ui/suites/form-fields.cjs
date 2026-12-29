@@ -9,6 +9,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("document.body.innerText.includes('Reviewed: Yes') && document.body.innerText.includes('Notifications: Off')"),'label clicks update model');
     await evaluate("window.book=mask.Compo.find(window.app,'DevBookUi'); window.book.model.accepted=false; window.book.model.notifications=true");
     check(await evaluate("!document.querySelector('.ui-checkbox-input').checked && document.querySelector('.ui-switch-input').checked"),'model updates controls');
+    check(await evaluate("document.querySelector('#ansi .ansi-cyan').textContent === '1000000' && getComputedStyle(document.querySelector('#ansi .ui-ansi-text')).whiteSpace === 'pre-wrap'"), 'ANSI preview');
+    await evaluate("window.book.model.ansiExample = '\\x1b[1;32mA\\x1b[22mB\\x1b[39mC'");
+    check(await evaluate("document.querySelector('#ansi .ansi-bold').textContent === 'A' && document.querySelectorAll('#ansi .ansi-green').length === 2 && document.querySelector('#ansi .ui-ansi-text').lastChild.textContent === 'C'"), 'ANSI updates and selective resets');
     await evaluate("document.querySelector('.ui-checkbox-input').focus()");
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});

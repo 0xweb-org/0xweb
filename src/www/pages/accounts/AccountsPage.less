@@ -1,0 +1,20 @@
+.accounts-page {
+    .ui-panel-status .ui-input { font: 13px var(--font-sans); width: 280px; max-width: 100%; }
+    .account-list strong { color: var(--ink-primary); font-weight: 500; overflow-wrap: anywhere; }
+    .account-list td:last-child { text-align: right; }
+    .account-list .ui-button { padding: 5px 10px; min-height: 30px; font-size: 12px; }
+    .account-form { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .account-form-actions { justify-content: flex-end; }
+    .ui-notice { overflow-wrap: anywhere; }
+    @media (max-width: 760px) {
+        .account-list {
+            display: block;
+            thead { display: none; }
+            tbody { display: grid; }
+            tr { display: grid; padding: 12px 0; border-bottom: 1px solid var(--border-rule); }
+            td { min-width: 0; display: block; padding: 6px 0; border: 0; overflow-wrap: anywhere; }
+            td:nth-child(3):before { content: 'Network · '; }
+            td:nth-child(4):before { content: 'Operator · '; }
+        }
+    }
+}

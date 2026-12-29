@@ -10,13 +10,13 @@ module.exports = async ({ send, evaluate, check, delay, ready, baseUrl }) => {
     await send('Page.navigate', { url: `${baseUrl}/intent/demo` });
     await ready();
     for (let i = 0; i < 100; i++) {
-        if (await evaluate("document.querySelectorAll('.intent-check-icon').length === 3")) {
+        if (await evaluate("document.querySelectorAll('.intent-checks .intent-check-icon').length === 3")) {
             break;
         }
         await delay(100);
     }
     const centered = async label => {
-        const icons = await evaluate(`Array.from(document.querySelectorAll('.intent-check-icon')).map(el => {
+        const icons = await evaluate(`Array.from(document.querySelectorAll('.intent-checks .intent-check-icon')).map(el => {
             const visible = Array.from(el.querySelectorAll('svg')).filter(svg => svg.getClientRects().length > 0);
             const circle = el.getBoundingClientRect();
             const icon = visible[0]?.getBoundingClientRect();

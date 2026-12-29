@@ -1,0 +1,114 @@
+import AccountsPageCtr from './AccountsPageCtr.ts';
+import AccountPicker from '@controls/AccountPicker/AccountPicker';
+import UiPanel from '@controls/ui/UiPanel';
+import UiDialog from '@controls/ui/UiDialog';
+import UiField from '@controls/ui/UiField';
+import UiButton from '@controls/ui/UiButton';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import './AccountsPage.less';
+
+define AccountsPage extends AccountsPageCtr {
+    .page.accounts-page {
+        header .page-heading {
+            div {
+                .page-eyebrow > 'Workspace';
+                h1 > 'Accounts';
+                p > 'Your address book is saved in this browser. Only public account details are stored.';
+            }
+            UiButton x-tap='newAccount' disabled='~[bind: saving]' > '+ Add account';
+        }
+        UiPanel title='Address book' {
+            @status {
+                input .ui-input type='search' placeholder='Search accounts…' aria-label='Search address book' {
+                    dualbind value='search' x-signal='dom: filter';
+                }
+            }
+            @content {
+                +if (error) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+                }
+                +if (visibleCount) {
+                    .ui-table-wrap > table .ui-table.account-list {
+                        thead > tr {
+                            th > 'Account';
+                            th > 'Address';
+                            th > 'Network';
+                            th > 'Operator';
+                            th > '';
+                        }
+                        tbody > +for (row of rows) {
+                            tr {
+                                td {
+                                    .ui-row {
+                                        strong > '~row.name';
+                                        span .account-tag data-type='~row.type' > '~row.label';
+                                    }
+                                    if (row.type === 'token') {
+                                        small > '~row.symbol · ~row.decimals decimals';
+                                    }
+                                }
+                                td > UiAddressLink address='~row.address' chain='~[row.chainId || 1]' short;
+                                td > '~[row.platform || "Any network"]';
+                                td > '~[row.operator || "—"]';
+                                td {
+                                    +if (removing === row.id) {
+                                        UiButton variant='secondary' x-tap='cancelRemove' > 'Cancel';
+                                        UiButton variant='danger' x-tap='remove(row.id)' > 'Confirm removal';
+                                    } else {
+                                        UiButton variant='secondary' x-tap='remove(row.id)' > 'Remove';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    .ui-empty > '~[bind: count ? "No matching accounts" : "Add your first account to start your address book."]';
+                }
+            }
+        }
+        UiDialog title='New account' {
+            form .account-form.ui-stack x-signal='submit: save' {
+                UiField label='Name' > input .ui-input name='name' placeholder='Treasury Safe' required > dualbind value='name';
+                UiField label='Address' > input .ui-input name='address' placeholder='0x…' autocomplete='off' required > dualbind value='address';
+                UiField label='Type' {
+                    select .ui-input name='type' {
+                        for (item of types) {
+                            option value='~item.value' > '~item.name';
+                        }
+                        dualbind value='type' x-signal='dom: optionsChanged';
+                    }
+                }
+                +if (needsChain) {
+                    UiField label='Network' {
+                        select .ui-input name='platform' {
+                            for (chain of chains) {
+                                option value='~chain.platform' > '~chain.platform · ~chain.id';
+                            }
+                            dualbind value='platform' x-signal='dom: optionsChanged';
+                        }
+                    }
+                }
+                +if (needsOperator) {
+                    .ui-field {
+                        .ui-field-label > 'Operator (required)';
+                        AccountPicker operator platform='~[bind: platform]' > dualbind value='operator';
+                        .ui-field-hint > 'Select an existing account from your address book.';
+                    }
+                }
+                +if (type === 'token') {
+                    .ui-grid {
+                        UiField label='Symbol' > input .ui-input name='symbol' placeholder='USDC' > dualbind value='symbol';
+                        UiField label='Decimals' > input .ui-input name='decimals' type='number' min='0' max='255' placeholder='6' > dualbind value='decimals';
+                    }
+                }
+                +if (formError) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: formError]';
+                }
+                .ui-row.account-form-actions {
+                    UiButton variant='secondary' x-tap='closeDialog' > 'Cancel';
+                    button .ui-button.ui-button-primary type='submit' [disabled]='~[bind: saving ? true : null]' > '~[bind: saving ? "Saving…" : "Save account"]';
+                }
+            }
+        }
+    }
+}

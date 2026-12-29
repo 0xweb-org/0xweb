@@ -16,6 +16,14 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             else if (url.pathname.startsWith('/api/c/info/')) { result = {files:[]}; }
             else if (url.pathname === '/api/c/list') { result = [{name:'Token',address:'0x'+'1'.repeat(40),platform:'eth'}]; }
             else if (url.pathname.startsWith('/api/c/abi/')) { result = contractAbi; }
+            else if (url.pathname === '/api/intents/list') {
+                const tx = { from:'0x'+'4'.repeat(40), to:'0x'+'1'.repeat(40), chainId:1, data:'0xd0e30db0' };
+                const item = { type:'tx', key:'single', tx, abis:['function deposit() payable'] };
+                result = [item, { type:'group', key:'batch', intents:[item,item] },
+                    { ...item, key:'child', parentIntent:'batch' }, { ...item, key:'submitted', submission:{} },
+                    { ...item, key:'other', tx:{ ...tx, chainId:2 } }];
+            }
+            else if (url.pathname === '/api/intent/single/append') { result = { key:'single', type:'group' }; }
             else if (url.pathname === '/api/gas/estimate') { result = {gas:'45000'}; }
             else if (url.pathname === '/api/gas/price') { result = {price:'1000000000'}; }
             else if (url.pathname === '/api/hardhat/trace') { result = {call:{type:'CALL',from:body.from,to:body.to,input:body.data,output:'0x',value:body.value,gasUsed:'45000',calls:[]},formatted:'CALL transfer'}; }
@@ -50,6 +58,25 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("w.model.inputs[1].value='9007199254740993'; document.querySelector('.writer-form').requestSubmit()");
     await until('!w.model.reviewing');
     check(await evaluate("!w.model.tx && w.model.error.includes('Connect')"), 'disconnected wallet cannot prepare submission');
+    await evaluate("document.querySelector('.writer-add').scrollIntoView({block:'center'}); document.querySelector('.writer-add').click()");
+    check(await evaluate("(() => { const trigger = document.querySelector('.writer-add').getBoundingClientRect(); const menu = document.querySelector('.writer-batches').getBoundingClientRect(); return menu.bottom <= trigger.top || menu.top >= trigger.bottom; })()"), 'dropdown does not overlap its button');
+    await until("document.querySelectorAll('.writer-batches button:not(.writer-create)').length === 2");
+    check(await evaluate("document.querySelector('.writer-batches:popover-open').innerText.includes('0x1111…1111.deposit') && document.querySelectorAll('.writer-batches strong')[1].textContent === 'batch'"), 'only available roots with function previews');
+    await screenshot('batch');
+    await evaluate("document.querySelector('.writer-batches button:not(.writer-create)').click()");
+    await until("!!w.model.batchUrl");
+    check(await evaluate("w.model.batchUrl === '/intent/single' && !w.model.wallet"), 'prepare batch without connecting a wallet');
+    check(await evaluate("apiCalls.find(x=>x.path.endsWith('/append')).body.call.data.endsWith(BigInt('9007199254740993').toString(16))"), 'batch preserves exact amount');
+    await evaluate("document.querySelector('.writer-add').click()");
+    await until("!w.model.listing");
+    await evaluate("document.querySelector('.writer-create').click()");
+    await until("w.model.batchUrl.includes('/intent/local/')");
+    check(await evaluate("JSON.parse(localStorage['0xweb/intents']).pending[0].tx.data === apiCalls.find(x=>x.path.endsWith('/append')).body.call.data"), 'save standalone browser intent');
+    await evaluate("document.querySelector('.writer-add').click()");
+    await until("!w.model.listing");
+    await evaluate("document.querySelector('.writer-batches button:not(.writer-create)').click()");
+    await until("!w.model.appending");
+    check(await evaluate("JSON.parse(localStorage['0xweb/intents']).pending[0].intents.length === 2 && apiCalls.filter(x=>x.path.endsWith('/append')).length === 1"), 'append locally without posting to server');
     await evaluate(`
         window.walletChain = '0x2'; window.walletAccount = '0x'+'3'.repeat(40);
         window.provider = {request:async ({method}) => method === 'eth_accounts' ? [walletAccount] : walletChain};

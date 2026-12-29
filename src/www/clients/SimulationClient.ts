@@ -13,6 +13,12 @@ export interface SimulationResult {
 export class SimulationClient {
     constructor(private http = new HttpClient()) {}
 
+    batch(chain: string, from: string, calls: { to: string, data: string, value: string }[], trace: boolean, signal: AbortSignal) {
+        return this.http.post<SimulationResult[]>({
+            url: '/hardhat/simulate-batch', body: { chain, from, batch: { calls }, trace }, signal
+        });
+    }
+
     simulate(tx: { chainId: string | number; from: string; to: string; data: string; value?: string | number | bigint; block?: number }, options: { signal?: AbortSignal } = {}) {
         const { chainId, ...body } = tx;
         const chain = $config.getWeb3Options(Number(BigInt(chainId))).platform;

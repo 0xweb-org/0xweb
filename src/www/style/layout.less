@@ -33,3 +33,15 @@
     .page-heading { flex-direction: column; }
     .app-footer { padding: 16px; }
 }
+
+@media (max-width: 480px) {
+    .topbar-left { display: contents; }
+    .brand, .topbar-right { margin-top: 10px; }
+    .app-nav { width: 100%; order: 1; justify-content: space-between; }
+    .nav-link { min-height: 40px; }
+    .topbar { padding-bottom: 0; }
+}
+@media (max-width: 360px) {
+    .topbar-left, .app-nav { gap: 12px; }
+    .nav-link { font-size: 13px; }
+}

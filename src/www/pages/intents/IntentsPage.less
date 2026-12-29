@@ -1,7 +1,20 @@
 .intents-page .ui-table { table-layout: fixed; }
 .intents-page .ui-table td { overflow-wrap: anywhere; }
-.intents-page .ui-table th:nth-child(2) { width: 90px; }
+.intents-page .ui-table th:first-child, .intents-page .ui-table th:nth-child(3) { width: 90px; }
 .intents-page .ui-table th:last-child { width: 80px; }
 @media (max-width: 760px) {
-    .intents-page .ui-table { min-width: 680px; }
+    .intents-page .ui-table {
+        display: block;
+        thead { display: none; }
+        tbody { display: grid; gap: 12px; }
+        tr { display: grid; grid-template-columns: 1fr auto; padding: 8px; border-bottom: 1px solid var(--border-rule); }
+        td { display: block; grid-column: 1 / -1; padding: 6px; border: 0; min-width: 0; }
+        td:first-child { grid-column: 1; grid-row: 1; }
+        td:nth-child(2) { grid-row: 2; }
+        td:last-child { grid-column: 2; grid-row: 1; white-space: nowrap; }
+        td:nth-child(3):before { content: 'Chain ID '; }
+        td:nth-child(4):before { content: 'From '; }
+        td:nth-child(5):before { content: 'Target '; }
+        td:before { color: var(--ink-muted); }
+    }
 }

@@ -1,0 +1,75 @@
+import './AccountPicker.less';
+import AccountPickerCtr from './AccountPickerCtr.ts';
+import UiSpinner from '@controls/ui/UiSpinner';
+
+define AccountPicker extends AccountPickerCtr {
+    .account-picker {
+        button .account-picker-trigger type='button' aria-haspopup='dialog' {
+            +if (picker.selected) {
+                span .account-picker-info {
+                    span .account-picker-title {
+                        strong > '~[bind: picker.value.name]';
+                        span .account-tag data-type='~[bind: picker.value.type]' > '~[bind: picker.label]';
+                    }
+                    span .account-picker-address title='~[bind: picker.value.address]' > '~[bind: picker.short]';
+                }
+            } else {
+                span .text-muted > '~[picker.operator ? "Select operator" : "Select account"]';
+            }
+            svg viewBox='0 0 16 16' width='16' height='16' aria-hidden='true' {
+                path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round';
+            }
+        }
+        .account-picker-menu popover='auto' role='dialog' aria-label='Select account' {
+            .account-picker-search {
+                input .ui-input type='search' aria-label='Search accounts' placeholder='~[bind: picker.custom ? "0x…" : "Search by name or address…"]' autocomplete='off' x-signal='keydown: enter' {
+                    dualbind value='picker.search' x-signal='dom: filter';
+                }
+            }
+            .account-picker-tabs {
+                button type='button' aria-pressed='~[bind: picker.tab === "book" && !picker.custom]' x-tap='tab("book")' > 'Address book';
+                if (!this.operator) {
+                    button type='button' aria-pressed='~[bind: picker.tab === "contracts" && !picker.custom]' x-tap='tab("contracts")' > 'Contracts';
+                }
+                button type='button' aria-pressed='~[bind: picker.tab === "recent" && !picker.custom]' x-tap='tab("recent")' > 'Recent';
+            }
+            .account-picker-results {
+                +if (picker.error) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: picker.error]';
+                }
+                +if (picker.custom) {
+                    .account-picker-note > 'Use an address without saving it to the address book.';
+                }
+                +if (picker.busy && picker.tab === 'contracts') {
+                    UiSpinner label='Loading contracts…';
+                }
+                +if (!picker.custom && !picker.error && !(picker.busy && picker.tab === "contracts")) {
+                    +for (row of picker.rows) {
+                        button .account-picker-option type='button' aria-pressed='~[bind: row.id === picker.selected]' x-tap='pick(row.index)' {
+                            span .account-picker-info {
+                                strong > '~[row.account.name]';
+                                span .account-picker-address title='~[row.account.address]' {
+                                    '~row.short';
+                                    if (row.account.platform) {
+                                        ' · ~[row.account.platform]';
+                                    }
+                                }
+                            }
+                            span .account-tag data-type='~[row.account.type]' > '~row.label';
+                        }
+                    }
+                    +if (picker.note) {
+                        .account-picker-note > '~[bind: picker.note]';
+                    }
+                }
+            }
+            if (!this.operator) {
+                .account-picker-footer {
+                    button type='button' x-tap='plain' > '~[bind: picker.custom ? "Use address" : "+ Enter custom address"]';
+                    button type='button' x-tap='addAccount' > '+ Add account';
+                }
+            }
+        }
+        @placeholder;
+    }
+}

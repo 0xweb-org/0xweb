@@ -1,3 +1,5 @@
+import { SafeServiceTransport } from '@dequanto/safe/transport/SafeServiceTransport';
+import { EventFragment } from '@dequanto/abi/fragments';
 import { UTest } from 'atma-utest';
 import { mkdtempSync } from 'fs';
 import { Directory } from 'atma-io';
@@ -66,8 +68,9 @@ UTest.create({
             const { command, args, params } = await commands.findCommand(argv, input);
             return command.process(args, params);
         };
-        deepEq_(await execute('list'), [intent]);
-        deepEq_(await execute('view'), intent);
+        const normalized = { ...intent, type: 'tx', parentIntent: null };
+        deepEq_(await execute('list'), [normalized]);
+        deepEq_(await execute('view'), normalized);
         deepEq_(await execute('submit', { key: 'cli', transactionHash: hash }), { key: 'cli' });
         eq_((await new IntentsService().getIntents()).length, 0);
         const missing = await $promise.caught(execute('view'));
@@ -171,13 +174,175 @@ UTest.create({
         try {
             new WebIntentHandler(new App()).listen();
             eq_(ensured, 0);
-            await callback({ key: 'test/key', tx: {} });
+            await callback({ key: 'test/key', type: 'tx', parentIntent: null, tx: {} });
             eq_(ensured, 1);
             eq_(opened, 'http://127.0.0.1:4321/intent/test%2Fkey');
         } finally {
             agent.onIntentCreated = saved.onIntentCreated;
             ServerService.prototype.ensure = saved.ensure;
             $os.open = saved.open;
+        }
+    },
+    async 'explicit EOA override for a pending single Safe intent'() {
+        const address = '0x1111111111111111111111111111111111111111';
+        const wallet = '0x2222222222222222222222222222222222222222';
+        const { key } = await agent.save({ chainId: 1 }, [], { type: 'safe', address });
+        const post = (body: object) => fetch(endpoint + '/api/intent/' + key + '/submit', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        eq_((await post({ transactionHash: hash })).ok, false);
+        eq_((await post({ directSender: wallet, receipt: { ...receipt, from: address } })).ok, false);
+        eq_((await post({ directSender: wallet, transactionHash: hash })).ok, true);
+        eq_((await post({ directSender: wallet, receipt: { ...receipt, from: wallet } })).ok, true);
+    },
+    async 'edit arguments validates and persists only the selected pending call'() {
+        const from = '0x1111111111111111111111111111111111111111';
+        const data: `0x${string}` = `0x095ea7b3${'1'.repeat(40).padStart(64, '0')}${'1'.padStart(64, '0')}`;
+        const first = await agent.save({ from, to: from, chainId: 1, data }, [{
+            type: 'function', name: 'approve', inputs: [{ type: 'address' }, { type: 'uint256' }]
+        }]);
+        const post = (callKey: string, originalData: string, values: string[]) => fetch(endpoint + '/api/intent/' + first.key + '/edit', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ edit: { callKey, originalData, values } })
+        });
+        eq_((await post(first.key, data, ['bad', '2'])).ok, false);
+        eq_((await post(first.key, data, [from, '2'])).ok, true);
+        eq_((await post(first.key, data, [from, '3'])).ok, false);
+        const service = new IntentsService();
+        const group = await service.appendCall(first.key, { chainId: 1, to: from, data, value: '0', abi: 'function approve(address,uint256)' });
+        eq_((await post(group.intents[1].key, data, [from, '3'])).ok, true);
+        const saved = await service.getIntent(first.key);
+        if (saved.type !== 'group') {
+            throw new Error('Expected group');
+        }
+        eq_(saved.intents[0].tx.data, data.slice(0, -1) + '2');
+        eq_(saved.intents[1].tx.data, data.slice(0, -1) + '3');
+    },
+    async 'append promotes a single intent in place and preserves existing children'() {
+        const from = '0x1111111111111111111111111111111111111111';
+        const first = await agent.save({ from, chainId: 1, data: '0x1234' });
+        const call = { chainId: 1, to: from, data: '0xd0e30db0', value: '9007199254740993', abi: 'function deposit() payable' };
+        const append = (key, data = call) => fetch(endpoint + '/api/intent/' + key + '/append', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call: data })
+        });
+        eq_((await append(first.key, { ...call, chainId: 2 })).ok, false);
+        eq_((await append(first.key, { ...call, data: '0x12345678' })).ok, false);
+        const response = await append(first.key);
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+        eq_(response.status, 200);
+        const group = await response.json();
+        eq_(group.key, first.key);
+        eq_(group.type, 'group');
+        eq_(group.intents.length, 2);
+        deepEq_(group.intents[0].tx, first.tx);
+        eq_(group.intents[1].tx.from, from);
+        eq_(group.intents[1].tx.value, call.value);
+        eq_(group.intents[1].abis[0].includes('deposit'), true);
+        eq_(group.intents.every(x => x.parentIntent === first.key), true);
+        eq_(new Set([first.key, ...group.intents.map(x => x.key)]).size, 3);
+        eq_((await append(group.intents[0].key)).ok, false);
+        eq_((await append(first.key)).ok, true);
+        const saved = await new IntentsService().getIntent(first.key);
+        eq_('tx' in saved, false);
+        if (saved.type === 'group') {
+            eq_(saved.intents.length, 3);
+            deepEq_(saved.intents.slice(0, 2), group.intents);
+        }
+        await agent.remove(first.key);
+    },
+    async 'groups in request order and persists progress without releasing writers'() {
+        const from = '0x1111111111111111111111111111111111111111';
+        const first = await agent.save({ from, chainId: 1 });
+        const other = await agent.save({ from, chainId: 2 });
+        const mixed = await $promise.caught(new IntentsService().groupIntents([first.key, other.key]));
+        notEq_(mixed.error, null);
+        await agent.remove(other.key);
+        const second = await agent.save({ from, chainId: 1 });
+        const post = async (path, body) => fetch(endpoint + '/api/' + path, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        const response = await post('intents/group', { keys: second.key + ',' + first.key });
+        eq_(response.status, 200);
+        const group = await response.json();
+        eq_(group.type, 'group');
+        deepEq_(group.intents.map(x => x.key), [second.key, first.key]);
+        eq_(group.intents.every(x => x.parentIntent === group.key), true);
+        const service = new IntentsService();
+        const reordered = await post('intent/' + group.key + '/reorder', { keys: first.key + ',' + second.key });
+        eq_(reordered.status, 200);
+        deepEq_((await reordered.json()).intents.map(x => x.key), [first.key, second.key]);
+        const account = { type: 'safe', address: from, operator: { type: 'eoa', address: from, key: 'private' } };
+        const proposal = { action: 'safe-propose', status: 'proposed', account, safeTxHash: '0x' + '11'.repeat(32) };
+        const path = 'intent/' + group.key + '/submit';
+        eq_((await post(path, { submission: proposal })).status, 200);
+        eq_((await post('intent/' + group.key + '/reorder', { keys: first.key })).ok, false);
+        eq_((await post('intent/' + group.key + '/append', { call: {
+            chainId: 1, to: from, data: '0xd0e30db0', value: '0', abi: 'function deposit() payable'
+        } })).ok, false);
+        const current = await service.getIntent(group.key);
+        eq_(current.submission.status, 'proposed');
+        eq_(JSON.stringify(current).includes('private'), false);
+        eq_((await post(path, { transactionHash: hash })).ok, false);
+        eq_((await post(path, { submission: { ...proposal, action: 'safe-confirm', status: 'ready', confirmations: 2 } })).ok, true);
+        eq_((await service.getIntent(group.key)).submission.confirmations, 2);
+        const execution = { ...proposal, action: 'safe-execute', status: 'executed' };
+        eq_((await post(path, { submission: execution, receipt: { ...receipt, status: 0 } })).ok, false);
+        eq_((await agent.storeReceipts.getAll()).some(x => x.key === first.key), false);
+        eq_((await post(path, { submission: execution, receipt })).ok, false);
+        const success = EventFragment.from('ExecutionSuccess(bytes32,uint256)').topicHash;
+        const logs = [{ address: from, topics: [success, proposal.safeTxHash] }];
+        for (let attempt = 0; attempt < 2; attempt++) {
+            eq_((await post(path, { submission: execution, receipt: { ...receipt, logs } })).ok, true);
+        }
+        agent.storeReceipts.cleanCache();
+        for (const key of [group.key, first.key, second.key]) {
+            eq_((await agent.storeReceipts.getSingle(key)).transactionHash, hash);
+        }
+        eq_((await service.getIntents()).some(x => x.key === group.key), false);
+    },
+    async 'timelock scheduling keeps a single intent pending until execution'() {
+        const service = new IntentsService();
+        const from = '0x1111111111111111111111111111111111111111';
+        const { key } = await agent.save({ from, chainId: 1 });
+        const account = { type: 'timelock', address: from } as const;
+        const schedule = ('0x' + '22'.repeat(32)) as `0x${string}`;
+        await service.submitIntent({ key, submission: {
+            account, action: 'timelock-schedule', status: 'scheduled', operationId: hash, transactionHash: schedule
+        } });
+        eq_((await service.getIntent(key)).submission.scheduleTransactionHash, schedule);
+        await service.submitIntent({ key, submission: {
+            account, action: 'timelock-execute', status: 'executed'
+        }, receipt: { ...receipt, logs: [{
+            address: from, topics: [EventFragment.from('CallExecuted(bytes32,uint256,address,uint256,bytes)').topicHash, hash]
+        }] } as any });
+        eq_((await agent.storeReceipts.getSingle(key)).transactionHash, hash);
+    },
+    async 'wallet endpoint uses the selected Safe and the submitted signature'() {
+        const original = SafeServiceTransport.prototype.proposeTransaction;
+        const safe = '0x1111111111111111111111111111111111111111';
+        const owner = '0x2222222222222222222222222222222222222222';
+        const signature = '0x' + '33'.repeat(65);
+        let received;
+        SafeServiceTransport.prototype.proposeTransaction = async function (request) {
+            received = request;
+        };
+        try {
+            const response = await fetch(endpoint + '/api/safe/wallet', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chain: 'eth', safe, request: {
+                        action: 'propose', owner, signature, hash, data: { to: owner, value: '1000000000000000001' }
+                    }
+                })
+            });
+            eq_(response.status, 200, await response.text());
+            eq_(received.safeAddress, safe);
+            eq_(received.safeTransaction.signatures.get(owner).data, signature);
+            eq_(received.safeTransaction.data.value, '1000000000000000001');
+        } finally {
+            SafeServiceTransport.prototype.proposeTransaction = original;
         }
     },
     async 'agent rejects submissions without a key or transaction result'() {

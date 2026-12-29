@@ -1,7 +1,14 @@
-import { IntentsClient } from '../../clients/IntentsClient';
+import { AccountsService, BrowserAccount } from '../../services/AccountsService';
+import { BrowserIntent, IntentsService } from '../../services/IntentsService';
 import { WalletService } from '@core/www/services/WalletService';
-import { FunctionFragment } from '@dequanto/abi/fragments';
-import { $abiUtils } from '@dequanto/utils/$abiUtils';
+import { WriterData } from '../../../models/WriterData';
+import { IntentReview } from './IntentReview';
+import { ContractsClient } from '../../clients/ContractsClient';
+import { SimulationClient } from '../../clients/SimulationClient';
+import type { AiAssistantCtr } from '../../compos/AiAssistant/AiAssistantCtr';
+import type { TIntent, TIntentAccount } from '@dequanto/txs/agents/IntentsAgent';
+import { IntentPlan, PreparedAction } from './IntentPlan';
+import { EventFragment } from '@dequanto/abi/fragments';
 import di from 'a-di';
 import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
 import { TxDataBuilder } from '@dequanto/txs/TxDataBuilder';
@@ -17,13 +24,34 @@ export class IntentPageCtr {
         error: '',
         key: '',
         intent: null,
+        request: null as TIntent,
+        calls: [] as ReturnType<typeof IntentReview.decode>[],
+        grouped: false,
+        editable: false,
+        changing: false,
+        editingIndex: -1,
+        editError: '',
+        accounts: [] as TIntentAccount[],
+        sender: '',
+        signer: '',
+        route: 'eoa',
+        senderAccount: null as BrowserAccount,
+        senderChanged: false,
+        routeError: '',
+        direct: false,
+        review: null as { tx: TEth.TxLike },
+        plan: null as PreparedAction,
+        planError: '',
+        preparing: false,
+        delay: '',
+        salt: '',
+        predecessor: '',
+        done: false,
+        simulation: { busy: false, error: '', results: [] },
+        traces: { busy: false, error: '', results: [] },
+        progress: [] as { label: string, value: string }[],
         chain: '',
         platform: '',
-        value: '',
-        calldata: '',
-        signature: '',
-        args: [],
-        decodeError: '',
         raw: '',
         wallet: '',
         senderMatches: false,
@@ -47,10 +75,11 @@ export class IntentPageCtr {
         ethPrice: null as number | null,
         gasUsd: null as number | null
     };
-    private client = new IntentsClient();
+    private client: ReturnType<IntentsService['store']>;
     private service = di.resolve(WalletService);
     private abort = new AbortController();
     private checkId = 0;
+    private analysisId = 0;
     private submissionKey = '';
     private gasClient = new GasClient();
     private gasCheckId = 0;
@@ -65,7 +94,7 @@ export class IntentPageCtr {
 
     @mask.deco.slotPrivate()
     async submit() {
-        if (this.model.submitting || this.model.transactionHash || !this.model.intent || this.abort.signal.aborted) {
+        if (this.model.editingIndex >= 0 || this.model.changing || !this.model.direct || this.model.submitting || this.model.transactionHash || !this.model.intent || this.abort.signal.aborted) {
             return;
         }
         this.model.submitting = true;
@@ -80,17 +109,21 @@ export class IntentPageCtr {
             await this.checkWallet();
             this.requireMatchingWallet();
             const { provider, account: address, info } = this.service.connected;
-            const intent = this.model.intent;
+            const { tx } = this.model.review;
+            const pending = await this.client.getIntent(this.model.key, { signal: this.abort.signal });
+            if (!this.model.direct || JSON.stringify(pending, null, 2) !== this.model.raw) {
+                throw new Error('Intent changed. Refresh before submitting.');
+            }
             await this.service.wallet.useProvider(info.uuid ?? info.rdns);
-            const client = await Web3ClientFactory.getAsync(Number(BigInt(intent.tx.chainId)), { web3: provider });
+            const client = await Web3ClientFactory.getAsync(Number(BigInt(tx.chainId)), { web3: provider });
             client.wallet = this.service.wallet;
             const account = { address };
-            const builder = new TxDataBuilder(client, account, { ...intent.tx });
+            const builder = new TxDataBuilder(client, account, { ...tx });
             this.model.submissionStatus = 'Preparing transaction...';
             await Promise.all([builder.ensureGas(), builder.ensureNonce()]);
             await this.checkWallet();
             this.requireMatchingWallet();
-            if (this.service.connected.provider !== provider || this.service.connected.account !== address
+            if (!this.model.direct || tx !== this.model.review.tx || this.service.connected.provider !== provider || this.service.connected.account !== address
                 || (await this.service.wallet.getProvider())?.provider !== provider) {
                 throw new Error('Wallet changed. Review the transaction and try again.');
             }
@@ -161,6 +194,7 @@ export class IntentPageCtr {
             // Do not abort result reporting when the user leaves the page after broadcasting.
             await this.client.submitIntentReceipt(this.submissionKey, {
                 transactionHash: this.model.transactionHash as TEth.Hex,
+                ...(this.model.senderChanged ? { directSender: this.model.sender } : {}),
                 ...(this.model.receipt ? { receipt: this.model.receipt } : {})
             });
         } catch (error) {
@@ -171,7 +205,9 @@ export class IntentPageCtr {
     }
 
     onRenderStart(model, ctx) {
-        this.model.key = ctx.params.key;
+        this.model.key = ctx.params.localKey ?? ctx.params.key;
+        const local = ctx.params.localKey != null;
+        this.client = new IntentsService().store(local ? 'local' : 'server');
         this.service.on('connected', this.checkWallet);
         this.service.on('onProviders', this.checkWallet);
         this.service.wallet.factory.on('onChainChanged', this.checkWallet);
@@ -185,47 +221,353 @@ export class IntentPageCtr {
         this.model.error = '';
         try {
             const intent = await this.client.getIntent(this.model.key, { signal: this.abort.signal });
-            if (!intent?.tx || intent.key !== this.model.key) throw new Error('Invalid intent response.');
-            this.model.intent = intent;
-            this.model.chain = intent.tx.chainId == null ? 'Not specified' : BigInt(intent.tx.chainId).toString();
-            this.model.platform = this.model.chain;
-            if (intent.tx.chainId != null) {
-                try {
-                    this.model.platform = $config.getWeb3Options(Number(BigInt(intent.tx.chainId))).platform;
-                } catch {
-                    // Keep the chain ID visible when the network is not configured.
+            if (!intent || intent.key !== this.model.key) {
+                throw new Error('Invalid intent response.');
+            }
+            this.present(intent);
+        } catch (error) {
+            if (!this.abort.signal.aborted) {
+                this.model.error = error.message;
+            }
+        } finally {
+            this.model.busy = false;
+        }
+    }
+
+    private present(request: BrowserIntent) {
+        const m = this.model;
+        const items = request.type === 'group' ? request.intents : [request];
+        const intent = items[0];
+        if (!intent?.tx) {
+            throw new Error('Empty transaction request.');
+        }
+        const state = request.submission;
+        const account = state?.account ?? request.account ?? intent.account;
+        m.plan = null;
+        m.planError = '';
+        m.delay = state?.delay == null ? '' : String(state.delay);
+        m.salt = state?.salt ?? '';
+        m.predecessor = state?.predecessor ?? '';
+        m.request = request;
+        m.intent = intent;
+        m.grouped = request.type === 'group';
+        m.editable = m.grouped && !state;
+        m.chain = intent.tx.chainId == null ? 'Not specified' : BigInt(intent.tx.chainId).toString();
+        m.platform = m.chain;
+        try {
+            m.platform = $config.getWeb3Options(Number(m.chain)).platform;
+        } catch {
+            // Keep the numeric chain when no network is configured.
+        }
+        m.calls = items.map(IntentReview.decode);
+        m.raw = JSON.stringify(request, null, 2);
+        if (m.progress.length) {
+            m.progress = [];
+        }
+        if (state) {
+            for (const [label, value] of [
+                ['Action', state.action], ['Safe transaction', state.safeTxHash],
+                ['Confirmations', state.confirmations == null ? null : state.confirmations + ' / ' + (state.threshold ?? '?')],
+                ['Operation', state.operationId], ['Scheduled by', state.scheduleTransactionHash],
+                ['Delay', state.delay == null ? null : state.delay + ' seconds'],
+                ['Earliest execution', state.readyAt ? new Date(state.readyAt * 1000).toLocaleString() : null],
+                ['Transaction', state.transactionHash]
+            ]) {
+                if (value) {
+                    m.progress.push({ label, value });
                 }
             }
-            this.model.value = BigInt(intent.tx.value ?? 0).toString();
-            this.model.calldata = intent.tx.data ?? intent.tx.input ?? '0x';
-            this.model.raw = JSON.stringify(intent, null, 2);
-            this.model.signature = '';
-            this.model.args = [];
-            this.model.decodeError = '';
+        }
+        const address = account?.address ?? intent.tx.from;
+        const type = account?.type ?? (m.grouped ? 'safe' : 'eoa');
+        m.senderChanged = false;
+        m.senderAccount = address ? { address, name: 'Intent sender', type } : null;
+        if (address && !state) {
             try {
-                const fragment = (intent.abis ?? []).map(abi => FunctionFragment.from(abi))
-                    .find(abi => abi.selector.toLowerCase() === this.model.calldata.slice(0, 10).toLowerCase());
-                if (fragment) {
-                    const { args } = $abiUtils.decode([...fragment.inputs], '0x' + this.model.calldata.slice(10));
-                    this.model.signature = fragment.format('sighash');
-                    this.model.args = fragment.inputs.map((input, i) => ({
-                        name: input.name || 'Argument ' + (i + 1), type: input.format('sighash'),
-                        value: typeof args[i] === 'object' ? JSON.stringify(args[i], (_k, v) => typeof v === 'bigint' ? v.toString() : v) : String(args[i])
-                    }));
-                } else if (this.model.calldata !== '0x') {
-                    this.model.decodeError = 'No matching ABI available. Review the raw calldata below.';
+                const saved = new AccountsService().list().find(x => x.type === type
+                    && x.address.toLowerCase() === address.toLowerCase() && (!x.platform || x.platform === m.platform));
+                if (saved) {
+                    m.senderAccount = account?.operator ? { ...m.senderAccount, name: saved.name } : saved;
                 }
-            } catch { this.model.decodeError = 'Unable to decode the call. Review the raw calldata below.'; }
-            void this.checkWallet();
+            } catch {
+                // An unavailable local address book must not block the original intent.
+            }
+        }
+        if (!state && 'saveDraft' in this.client && request.draft) {
+            const { sender, delay, salt, predecessor } = request.draft;
+            Object.assign(m, { delay, salt, predecessor });
+            if (sender) {
+                m.senderAccount = sender;
+                m.senderChanged = true;
+            }
+        }
+        this.applySender();
+        void this.resolveLabels(request);
+    }
+
+    private async resolveLabels(request: TIntent) {
+        try {
+            const contracts = await new ContractsClient().list({ signal: this.abort.signal });
+            if (request !== this.model.request || this.abort.signal.aborted) {
+                return;
+            }
+            for (const call of this.model.calls) {
+                const match = contracts.find(x => x.platform === this.model.platform
+                    && x.address?.toLowerCase() === call.tx.to?.toLowerCase());
+                if (match?.name) {
+                    call.target = match.name;
+                }
+            }
+        } catch {
+            // Installed contract names are optional.
+        }
+    }
+
+    @mask.deco.slotPrivate()
+    selectSender() {
+        const m = this.model;
+        m.senderChanged = true;
+        m.delay = '';
+        m.salt = '';
+        m.predecessor = '';
+        this.saveDraft();
+        this.applySender();
+    }
+
+    private saveDraft(reset = false) {
+        const m = this.model;
+        if (!('saveDraft' in this.client) || m.request.submission || m.submitting) {
+            return;
+        }
+        try {
+            const sender = m.senderChanged ? m.senderAccount : undefined;
+            const draft = reset ? undefined : { sender, delay: m.delay, salt: m.salt, predecessor: m.predecessor };
+            m.request = this.client.saveDraft(m.key, m.raw, draft);
+            m.raw = JSON.stringify(m.request, null, 2);
+            m.editError = '';
         } catch (error) {
-            if (!this.abort.signal.aborted) this.model.error = error.message;
-        } finally { this.model.busy = false; }
+            m.editError = error.message;
+        }
+    }
+
+    private applySender() {
+        const m = this.model;
+        const account = m.request.submission?.account ?? m.request.account ?? m.intent.account;
+        m.plan = null;
+        m.planError = '';
+        m.preparing = false;
+        m.sender = m.senderAccount?.address ?? '';
+        m.route = m.senderAccount?.type ?? 'eoa';
+        m.routeError = '';
+        if (!AccountsService.validAddress(m.sender)) {
+            m.routeError = 'Enter a valid sender address.';
+        } else if (m.route === 'contract') {
+            m.routeError = 'Select a saved Safe or Timelock from your address book.';
+        } else if (!['safe', 'eoa', 'timelock'].includes(m.route)) {
+            m.routeError = 'This account type is not supported for intent submission.';
+        }
+        if (m.grouped && m.route === 'eoa') {
+            m.routeError = 'Groups require a Safe or Timelock.';
+        }
+        m.direct = m.route === 'eoa' && !m.request.submission && !m.routeError;
+        const tx = { ...m.intent.tx, from: m.sender };
+        if (m.sender.toLowerCase() !== m.intent.tx.from?.toLowerCase()) {
+            // Recompute sender-dependent fields while retaining any explicit fee caps.
+            delete tx.nonce;
+            delete tx.gas;
+            delete tx.gasLimit;
+        }
+        m.review = { tx };
+        m.accounts = !m.senderChanged && account && account.address === m.sender && account.type === m.route
+            ? IntentReview.accounts(account)
+            : [{ type: m.route as TIntentAccount['type'], address: m.sender as TEth.Address }];
+        if (m.senderAccount?.operatorId && !m.routeError) {
+            try {
+                const path = new AccountsService().resolveOperators(m.senderAccount, m.platform);
+                const route = path.map(x => x.type).join('/');
+                if (!['safe/eoa', 'timelock/eoa', 'timelock/safe/eoa'].includes(route)) {
+                    throw new Error('Unsupported operator chain for intent submission.');
+                }
+                m.accounts = path.map(x => ({ type: x.type as TIntentAccount['type'], address: x.address }));
+            } catch (error) {
+                m.routeError = error.message;
+            }
+        }
+        const leaf = m.accounts.at(-1);
+        m.signer = leaf?.type === 'eoa' ? leaf.address : '';
+        this.analysisId++;
+        for (const panel of [m.simulation, m.traces]) {
+            panel.busy = false;
+            panel.error = '';
+            if (panel.results.length) {
+                panel.results = [];
+            }
+        }
+        void this.checkWallet();
+    }
+
+    @mask.deco.slotPrivate()
+    toggleCall(_event, index: number) {
+        const call = this.model.calls[index];
+        call.open = !call.open;
+    }
+
+    @mask.deco.slotPrivate()
+    resetSender() {
+        this.saveDraft(true);
+        this.present(this.model.request);
+    }
+
+    @mask.deco.slotPrivate()
+    exportCalls() {
+        const { chain, calls, key } = this.model;
+        const transactions = calls.map(({ tx, value, data }) => ({ to: tx.to, value, data }));
+        const file = JSON.stringify({ version: '1.0', chainId: chain, createdAt: Date.now(), meta: { name: key }, transactions }, null, 2);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
+        link.download = 'intent-' + key + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    @mask.deco.slotPrivate()
+    expand(_event, open: boolean) {
+        for (const call of this.model.calls) {
+            call.open = open;
+        }
+    }
+
+    @mask.deco.slotPrivate()
+    editArguments(_event, index: number) {
+        const m = this.model;
+        if (m.changing || m.submitting || m.transactionHash || m.request.submission) {
+            return;
+        }
+        m.editError = '';
+        if (index >= 0) {
+            for (const arg of m.calls[index].args) {
+                arg.input.value = arg.value;
+                arg.input.error = '';
+            }
+        }
+        m.editingIndex = index;
+    }
+
+    @mask.deco.slotPrivate()
+    async saveArguments() {
+        const m = this.model;
+        const call = m.calls[m.editingIndex];
+        if (!call || m.changing || m.submitting || m.transactionHash || m.request.submission) {
+            return;
+        }
+        const inputs = call.args.map(arg => arg.input);
+        m.editError = '';
+        try {
+            WriterData.encode(call.abi, inputs);
+            m.changing = true;
+            const updated = await this.client.updateArguments(m.key, {
+                callKey: call.key, originalData: call.data, values: inputs.map(input => input.value)
+            });
+            if (!this.abort.signal.aborted) {
+                m.editingIndex = -1;
+                this.refreshCalls(updated);
+            }
+        } catch (error) {
+            if (!inputs.some(input => input.error)) {
+                m.editError = error.message;
+            }
+        } finally {
+            m.changing = false;
+        }
+    }
+
+    private refreshCalls(updated: TIntent) {
+        const m = this.model;
+        const items = updated.type === 'group' ? updated.intents : [updated];
+        const open = new Set(m.calls.filter(call => call.open).map(call => call.key));
+        m.request = updated;
+        m.intent = items[0];
+        m.raw = JSON.stringify(updated, null, 2);
+        m.calls = items.map(IntentReview.decode).map(call => ({ ...call, open: open.has(call.key) }));
+        this.applySender();
+        void this.resolveLabels(updated);
+    }
+
+    @mask.deco.slotPrivate()
+    async move(_event, index: number, offset: number) {
+        const m = this.model;
+        if (m.editingIndex >= 0 || !m.editable || m.changing || m.submitting) {
+            return;
+        }
+        const keys = m.calls.map(x => x.key);
+        const [key] = keys.splice(index, 1);
+        if (offset) {
+            keys.splice(index + offset, 0, key);
+        }
+        m.changing = true;
+        m.editError = '';
+        try {
+            const updated = await this.client.updateGroup(m.key, keys);
+            if (!this.abort.signal.aborted) {
+                this.refreshCalls(updated);
+            }
+        } catch (error) {
+            m.editError = error.message;
+        } finally {
+            m.changing = false;
+        }
+    }
+
+    @mask.deco.slotPrivate()
+    async analyze(_event, trace: boolean) {
+        const m = this.model;
+        const panel = trace ? m.traces : m.simulation;
+        if (panel.busy || m.routeError) {
+            return;
+        }
+        panel.busy = true;
+        panel.error = '';
+        const calls = m.calls;
+        const id = this.analysisId;
+        try {
+            const results = await new SimulationClient().batch(m.platform, m.sender,
+                calls.map(call => ({ to: call.tx.to, value: call.value, data: call.data })), trace, this.abort.signal);
+            if (id !== this.analysisId || this.abort.signal.aborted) {
+                return;
+            }
+            panel.results = calls.map((call, i) => ({
+                call, tx: { ...call.tx, from: m.sender }, result: results[i],
+                status: !results[i] ? 'Skipped' : results[i].success ? 'Success' : 'Failed'
+            }));
+        } catch (error) {
+            if (id === this.analysisId) {
+                panel.error = error.message;
+            }
+        } finally {
+            if (id === this.analysisId) {
+                panel.busy = false;
+            }
+        }
+    }
+
+    @mask.deco.slotPrivate()
+    askAi() {
+        const assistant = mask.Compo.find(mask.Compo.closest(this, 'App'), 'AiAssistant') as unknown as AiAssistantCtr;
+        const { key, calls, accounts, chain } = this.model;
+        void assistant.open({
+            type: 'transaction', id: key,
+            data: { chain, accounts, calls: calls.map(({ tx, name, args, value }) => ({ tx, name, args, value })) },
+            suggestedQuestions: ['Explain these calls in order.', 'Which approvals and transfers are requested?', 'How do these calls depend on each other?']
+        });
     }
 
     private checkWallet = async () => {
         const id = ++this.checkId;
         this.gasCheckId++;
-        this.model.gasBusy = true;
+        this.model.plan = null;
+        this.model.planError = '';
+        this.model.preparing = false;
+        this.model.gasBusy = this.model.direct;
         const connected = this.service.connected;
         this.model.wallet = '';
         this.model.senderMatches = false;
@@ -249,9 +591,9 @@ export class IntentPageCtr {
             const selected = connected.account;
             const authorized = accounts.some(account => account.toLowerCase() === selected?.toLowerCase());
             this.model.wallet = authorized ? selected : '';
-            this.model.senderMatches = authorized && selected.toLowerCase() === this.model.intent.tx.from?.toLowerCase();
+            this.model.senderMatches = authorized && selected.toLowerCase() === this.model.signer.toLowerCase();
             this.model.chainMatches = this.model.intent.tx.chainId != null && BigInt(chainId) === BigInt(this.model.intent.tx.chainId);
-            this.model.senderCheck = !authorized ? 'No authorized account selected' : selected.toLowerCase() === this.model.intent.tx.from?.toLowerCase() ? 'Matches expected sender' : 'Wrong account connected';
+            this.model.senderCheck = !authorized ? 'No authorized account selected' : !this.model.signer ? 'Operator not specified' : selected.toLowerCase() === this.model.signer.toLowerCase() ? 'Matches expected sender' : 'Wrong account connected';
             this.model.chainCheck = this.model.intent.tx.chainId == null ? 'Intent network not specified' : BigInt(chainId) === BigInt(this.model.intent.tx.chainId) ? 'Correct network (' + BigInt(chainId) + ')' : 'Wrong network (' + BigInt(chainId) + ')';
         } catch {
             if (id !== this.checkId || this.abort.signal.aborted) {
@@ -260,20 +602,147 @@ export class IntentPageCtr {
             this.model.senderCheck = 'Unable to verify wallet';
             this.model.chainCheck = 'Unable to verify network';
         }
+        if (!this.model.direct && this.model.chainMatches && this.model.wallet && !this.model.routeError && !this.model.done) {
+            await this.preparePlan(id);
+        }
         void this.checkGas();
     };
+
+    private async preparePlan(id: number) {
+        const m = this.model;
+        const { provider, account: wallet } = this.service.connected;
+        m.preparing = true;
+        m.planError = '';
+        try {
+            const account = m.accounts.reduceRight<TIntentAccount>((operator, node) =>
+                operator ? { ...node, operator } : { ...node }, undefined);
+            if (m.signer && !m.senderMatches) {
+                throw new Error('Connect the expected operator.');
+            }
+            const calls = m.calls.map(x => ({ to: x.tx.to as TEth.Address, data: x.data as TEth.Hex, value: x.value }));
+            const plan = await IntentPlan.prepare(provider, m.platform, Number(m.chain), wallet, account, calls,
+                m.request.submission, m.delay === '' ? undefined : Number(m.delay),
+                m.salt as TEth.Hex || undefined, m.predecessor as TEth.Hex || undefined);
+            if (id !== this.checkId || this.abort.signal.aborted) {
+                return;
+            }
+            m.plan = plan;
+            m.salt = plan.state.salt ?? '';
+            if (plan.state.delay != null) {
+                m.delay = String(plan.state.delay);
+            }
+            m.senderMatches = true;
+            m.senderCheck = plan.mined ? 'Receipt available for review'
+                : plan.state.action.startsWith('safe-') ? 'Safe owner verified'
+                : plan.state.action === 'timelock-execute' ? 'Executor verified' : 'Proposer verified';
+        } catch (error) {
+            if (id === this.checkId) {
+                m.planError = error.message;
+                m.senderMatches = false;
+            }
+        } finally {
+            if (id === this.checkId) {
+                m.preparing = false;
+            }
+        }
+    }
+
+    @mask.deco.slotPrivate()
+    refreshPlan() {
+        this.saveDraft();
+        void this.checkWallet();
+    }
+
+    @mask.deco.slotPrivate()
+    async performAction() {
+        const m = this.model;
+        const plan = m.plan;
+        if (m.editingIndex >= 0 || !plan || plan.waiting || m.submitting || m.changing || m.done || m.direct || m.preparing) {
+            return;
+        }
+        const { provider, account } = this.service.connected;
+        const state = { ...plan.state };
+        m.submitting = true;
+        m.planError = '';
+        let sent = plan.mined;
+        try {
+            const [addresses, chain, pending] = await Promise.all([
+                provider.request({ method: 'eth_accounts' }),
+                provider.request({ method: 'eth_chainId' }),
+                this.client.getIntent(m.key, { signal: this.abort.signal })
+            ]);
+            if (plan !== m.plan || provider !== this.service.connected.provider || account !== this.service.connected.account
+                || !addresses.some(x => x.toLowerCase() === account.toLowerCase()) || Number(chain) !== Number(m.chain)
+                || JSON.stringify(pending, null, 2) !== m.raw || this.abort.signal.aborted) {
+                throw new Error('Request or wallet changed. Refresh before signing.');
+            }
+            this.requireMatchingWallet();
+            if (plan.sign) {
+                await plan.sign();
+                m.plan = null;
+                m.editable = false;
+                await this.client.submitIntent(m.key, { submission: plan.state });
+                await this.loadIntent();
+                return;
+            }
+            if (!sent) {
+                sent = await provider.request({
+                    method: 'eth_sendTransaction',
+                    params: [{ from: account, to: plan.tx.to, data: plan.tx.data, value: '0x0' }]
+                });
+                state.transactionHash = sent;
+                state.status = 'submitted';
+                m.plan = { state, mined: sent, label: 'Check transaction receipt' };
+                await this.client.submitIntent(m.key, { submission: state });
+                await this.loadIntent();
+                return;
+            }
+            const receipt = await provider.request({ method: 'eth_getTransactionReceipt', params: [sent] });
+            if (!receipt) {
+                throw new Error('Waiting for confirmation. Check again after the next block.');
+            }
+            state.transactionHash = sent;
+            if (Number(receipt.status) !== 1) {
+                state.status = 'failed';
+            } else if (state.account.type === 'timelock' && state.action !== 'timelock-execute') {
+                const topic = EventFragment.from('CallScheduled(bytes32,uint256,address,uint256,bytes,bytes32,uint256)').topicHash;
+                if (!receipt.logs.some(log => log.address.toLowerCase() === m.sender.toLowerCase()
+                    && log.topics[0] === topic && log.topics[1] === state.operationId)) {
+                    throw new Error('Receipt does not contain this scheduled operation.');
+                }
+                const block = await provider.request({ method: 'eth_getBlockByNumber', params: [receipt.blockNumber, false] });
+                state.readyAt = Number(block.timestamp) + state.delay;
+                state.status = 'scheduled';
+            } else {
+                state.status = 'executed';
+            }
+            const executed = state.status === 'executed';
+            await this.client.submitIntent(m.key, { submission: state, receipt: executed ? receipt : undefined });
+            if (executed) {
+                m.done = true;
+                m.transactionHash = sent;
+                m.plan = null;
+            } else {
+                await this.loadIntent();
+            }
+        } catch (error) {
+            m.planError = error.message;
+        } finally {
+            m.submitting = false;
+        }
+    }
 
     @mask.deco.slotPrivate()
     async checkGas() {
         const id = ++this.gasCheckId;
         const intent = this.model.intent;
-        if (!intent || this.abort.signal.aborted) {
+        if ((!this.model.direct && !this.model.plan?.tx) || !intent || this.abort.signal.aborted) {
             return;
         }
         Object.assign(this.model, {
             gasBusy: true, gasError: '', gasPriceError: '', ethPriceError: '',
             gasEstimate: null, gasPrice: null, ethPrice: null, gasUsd: null,
-            gasFrom: this.model.wallet || intent.tx.from || ''
+            gasFrom: this.model.direct ? this.model.sender : this.model.wallet
         });
         const current = () => id === this.gasCheckId && !this.abort.signal.aborted;
         try {
@@ -287,8 +756,9 @@ export class IntentPageCtr {
             } = await this.gasClient.getQuote({
                 chainId: intent.tx.chainId,
                 from: this.model.gasFrom,
-                to: intent.tx.to,
-                data: this.model.calldata
+                to: this.model.plan?.tx?.to ?? intent.tx.to,
+                data: this.model.plan?.tx?.data ?? this.model.calls[0].data,
+                value: this.model.plan?.tx?.value ?? this.model.calls[0].value
             }, { signal: this.abort.signal });
 
             if (!current()) {

@@ -1,3 +1,6 @@
+import { IntentsService, IntentSource } from '../../services/IntentsService';
+import { IntentReview } from '../intent/IntentReview';
+import { FunctionFragment } from '@dequanto/abi/fragments';
 import di from 'a-di';
 import { WalletService } from '../../services/WalletService';
 import { GasClient } from '../../clients/GasClient';
@@ -6,7 +9,7 @@ import { TxDataBuilder } from '@dequanto/txs/TxDataBuilder';
 import { TxWriter } from '@dequanto/txs/TxWriter';
 import type { TEth } from '@dequanto/models/TEth';
 import type { TAbiItem } from '@dequanto/types/TAbi';
-import { WriterData, WriterInput } from './WriterData';
+import { WriterData, WriterInput } from '../../../models/WriterData';
 
 interface WriterTransaction {
     from: TEth.Address;
@@ -29,7 +32,12 @@ export class WriterCtr {
     @mask.deco.refCompo('#writer-progress')
     dialog: { open(): void };
 
+    @mask.deco.refElement('.writer-batches')
+    batches: HTMLElement;
+
     model = {
+        choices: [] as { key: string, preview: string, source: IntentSource, label: string }[],
+        listing: false, appending: false, batchMessage: '', batchUrl: '', batchStatus: '',
         inputs: [] as WriterInput[], payable: false, value: '0', error: '',
         wallet: '', chainMatches: false, walletStatus: 'Connect a wallet', networkStatus: '',
         reviewing: false, submitting: false, tx: null as WriterTransaction,
@@ -38,6 +46,7 @@ export class WriterCtr {
     };
     scope = { writer: this.model };
     private service = di.resolve(WalletService);
+    private intents = new IntentsService();
     private gasClient = new GasClient();
     private abort = new AbortController();
     private revision = 0;
@@ -62,6 +71,7 @@ export class WriterCtr {
     edit() {
         this.invalidate();
         this.model.error = '';
+        this.model.batchUrl = '';
         try {
             WriterData.encode(this.abi, this.model.inputs);
         } catch {
@@ -114,10 +124,109 @@ export class WriterCtr {
         }
     }
 
+    private buildCall() {
+        if (this.abi.type !== 'function' || this.abi.stateMutability === 'view' || this.abi.stateMutability === 'pure' || this.abi.constant) {
+            throw new Error('Select a writable function.');
+        }
+        if (!/^0x[\da-f]{40}$/i.test(this.address)) {
+            throw new Error('A valid contract address is required.');
+        }
+        const data = WriterData.encode(this.abi, this.model.inputs);
+        const value = this.model.payable ? this.model.value.trim() : '0';
+        if (!/^\d+$/.test(value) || BigInt(value) >= 2n ** 256n) {
+            throw new Error('Native value must be a non-negative integer in wei.');
+        }
+        return { to: this.address, chainId: this.chainId, data, value: BigInt(value).toString() };
+    }
+
+    @mask.deco.slotPrivate()
+    async showBatches(event: MouseEvent) {
+        const m = this.model;
+        if (m.appending || m.submitting || m.hash || m.reviewing) {
+            return;
+        }
+        m.error = '';
+        const rect = (event.target as HTMLElement).closest('button').getBoundingClientRect();
+        const menu = this.batches;
+        const above = innerHeight - rect.bottom < 300 && rect.top > innerHeight / 2;
+        menu.style.top = above ? 'auto' : rect.bottom + 6 + 'px';
+        menu.style.bottom = above ? innerHeight - rect.top + 6 + 'px' : 'auto';
+        menu.style.left = Math.max(12, Math.min(rect.left, innerWidth - 392)) + 'px';
+        menu.style.maxHeight = Math.min(360, (above ? rect.top : innerHeight - rect.bottom) - 18) + 'px';
+        menu.showPopover();
+        if (m.listing) {
+            return;
+        }
+        m.listing = true;
+        m.batchMessage = '';
+        if (m.choices.length) {
+            m.choices = [];
+        }
+        try {
+            const { entries, warning } = await this.intents.list({ signal: this.abort.signal });
+            m.batchMessage = warning;
+            const choices = [];
+            for (const { source, intent: item } of entries) {
+                if (item.submission || (item.type !== 'group' && item.parentIntent != null)) {
+                    continue;
+                }
+                const calls = item.type === 'group' ? item.intents : [item];
+                if (!calls.length || calls.some(x => (source === 'server' && !x.tx.from) || Number(x.tx.chainId) !== this.chainId)) {
+                    continue;
+                }
+                const preview = calls.slice(0, 3).map(IntentReview.decode)
+                    .map(call => call.target + '.' + call.name);
+                if (calls.length > 3) {
+                    preview.push('+' + (calls.length - 3) + ' more');
+                }
+                choices.push({ key: item.key, source, label: source === 'local' ? 'Browser' : 'Server', preview: preview.join(' · ') });
+            }
+            if (choices.length) {
+                m.choices = choices;
+            } else {
+                m.batchMessage = 'No pending intents on this network.';
+            }
+        } catch (error) {
+            m.batchMessage = error.message;
+        } finally {
+            m.listing = false;
+        }
+    }
+
+    @mask.deco.slotPrivate()
+    async appendCall(_event, key?: string, source?: IntentSource) {
+        const m = this.model;
+        if (m.appending || m.submitting || m.hash || m.reviewing) {
+            return;
+        }
+        this.batches.hidePopover();
+        m.appending = true;
+        m.batchUrl = '';
+        m.error = '';
+        try {
+            const call = this.buildCall();
+            const abi = FunctionFragment.from(this.abi).format('full');
+            if (key) {
+                const group = await this.intents.store(source).appendCall(key, { ...call, abi });
+                m.batchStatus = 'Added to batch.';
+                m.batchUrl = IntentsService.href(source, group.key);
+            } else {
+                const sender = m.chainMatches && m.wallet ? m.wallet as TEth.Address : undefined;
+                const intent = this.intents.local.create({ ...call, abi }, sender);
+                m.batchStatus = 'Intent saved in this browser.';
+                m.batchUrl = IntentsService.href('local', intent.key);
+            }
+        } catch (error) {
+            m.error = error.message || String(error);
+        } finally {
+            m.appending = false;
+        }
+    }
+
     @mask.deco.slotPrivate()
     async review(event?: Event) {
         event?.preventDefault();
-        if (this.model.reviewing || this.model.submitting || this.model.hash) {
+        if (this.model.reviewing || this.model.appending || this.model.submitting || this.model.hash) {
             return;
         }
         this.invalidate();
@@ -125,23 +234,13 @@ export class WriterCtr {
         this.model.reviewing = true;
         this.model.error = '';
         try {
-            if (this.abi.type !== 'function' || this.abi.stateMutability === 'view' || this.abi.stateMutability === 'pure' || this.abi.constant) {
-                throw new Error('Select a writable function.');
-            }
-            if (!/^0x[\da-f]{40}$/i.test(this.address)) {
-                throw new Error('A valid contract address is required.');
-            }
-            const data = WriterData.encode(this.abi, this.model.inputs);
-            const value = this.model.payable ? this.model.value.trim() : '0';
-            if (!/^\d+$/.test(value) || BigInt(value) >= 2n ** 256n) {
-                throw new Error('Native value must be a non-negative integer in wei.');
-            }
+            const call = this.buildCall();
             await this.checkWallet();
             this.requireWallet();
             if (revision !== this.revision) {
                 return;
             }
-            this.model.tx = { from: this.model.wallet as TEth.Address, to: this.address, chainId: this.chainId, data, value: BigInt(value).toString() };
+            this.model.tx = { ...call, from: this.model.wallet as TEth.Address };
             await this.checkGas();
         } catch (error) {
             if (!this.abort.signal.aborted && revision === this.revision) {
@@ -182,7 +281,7 @@ export class WriterCtr {
     @mask.deco.slotPrivate()
     async submit() {
         const tx = this.model.tx;
-        if (!tx || this.model.submitting || this.model.hash || this.model.gasBusy || this.model.gasError || this.model.gas == null) {
+        if (!tx || this.model.appending || this.model.submitting || this.model.hash || this.model.gasBusy || this.model.gasError || this.model.gas == null) {
             return;
         }
         const revision = this.revision;

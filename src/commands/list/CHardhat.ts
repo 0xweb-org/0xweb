@@ -176,6 +176,23 @@ export function CHardhat() {
                     }
                 },
                 {
+                    command: 'simulate-batch',
+                    description: ['Run ordered calls on one temporary fork and stop at the first failure'],
+                    api: { method: 'post' },
+                    params: {
+                        '--chain': { description: 'Chain to fork', default: 'eth' },
+                        '--from': { description: 'Sender', type: 'address', required: true },
+                        '--batch': { description: 'Object containing an ordered calls array', type: 'object', required: true },
+                        '--trace': { description: 'Trace each call before executing it', type: 'boolean' }
+                    },
+                    async process(args, params, app) {
+                        return new HardhatService(app).simulateBatch({
+                            chain: params.chain, from: params.from, calls: params.batch.calls,
+                            trace: params.trace, raw: true
+                        });
+                    }
+                },
+                {
                     command: 'simulate',
                     description: ['Simulate on the current Hardhat state (configured defaults on startup), or reset a fork with --block; return status, receipt and logs'],
                     api: { method: 'post' },

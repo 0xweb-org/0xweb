@@ -1,0 +1,6 @@
+import './UiAnsiText.less';
+import UiAnsiTextCtr from './UiAnsiTextCtr.ts';
+
+define UiAnsiText extends UiAnsiTextCtr {
+    span .ui-ansi-text;
+}

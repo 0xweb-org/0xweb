@@ -2,7 +2,10 @@ import type { BlockPickerValue } from '../../controls/BlockPicker/BlockPickerCtr
 
 export class DevBookUiCtr {
     numberExamples = { number: 1234567.89, price: 1354.39, gwei: 66960000n, eth: 1234560000000000000n, token: 123456789n, zero: 0 };
-    model = { busy: false, clicks: 0, recipient: '', accepted: false, notifications: true, disabledUnchecked: false, disabledChecked: true, block: 'latest' as BlockPickerValue, blockChanges: 0 };
+    model = {
+        ansiExample: '\x1b[1mToken\x1b[0m.\x1b[35mtransfer\x1b[0m(value: \x1b[36m1000000\x1b[0m)\n'
+            + '  \x1b[90mdelegatecall\x1b[0m \x1b[1;31m[FAILED]\x1b[0m Transfer amount exceeds balance',
+        pickedAccount: null, busy: false, clicks: 0, recipient: '', accepted: false, notifications: true, disabledUnchecked: false, disabledChecked: true, block: 'latest' as BlockPickerValue, blockChanges: 0 };
     private timer: ReturnType<typeof setTimeout>;
 
     @mask.deco.slotPrivate()

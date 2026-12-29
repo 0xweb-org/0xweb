@@ -18,7 +18,7 @@ define Writer extends WriterCtr {
             form .writer-form.ui-stack x-signal='submit: review' {
                 for (input of inputs) {
                     UiField label='~[input.name]' type='~[input.abi.type]' hint='~[input.hint]' error='~[bind: input.error]' {
-                        input .ui-input.writer-argument type='text' disabled='~[bind: submitting || hash ? true : null]' aria-invalid='~[bind: input.error ? "true" : "false"]' {
+                        input .ui-input.writer-argument type='text' disabled='~[bind: submitting || appending || hash ? true : null]' aria-invalid='~[bind: input.error ? "true" : "false"]' {
                             dualbind value='input.value' x-signal='dom: edit';
                         }
                     }
@@ -28,14 +28,45 @@ define Writer extends WriterCtr {
                 }
                 if (payable) {
                     UiField label='Native value' type='wei' hint='Amount of native currency to send, in wei.' {
-                        input .ui-input.writer-value type='text' inputmode='numeric' disabled='~[bind: submitting || hash ? true : null]' >
+                        input .ui-input.writer-value type='text' inputmode='numeric' disabled='~[bind: submitting || appending || hash ? true : null]' >
                             dualbind value='value' x-signal='dom: edit';
                     }
                 }
                 +if (error) {
                     .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
                 }
-                div > UiButton type='submit' busy='~[bind: reviewing]' busyText='Preparing review...' disabled='~[bind: submitting || hash]' > 'Review transaction';
+                .ui-row {
+                    UiButton type='submit' busy='~[bind: reviewing]' busyText='Preparing review...' disabled='~[bind: appending || submitting || hash]' > 'Review transaction';
+                    UiButton .writer-add variant='secondary' busy='~[bind: appending]' busyText='Adding…' disabled='~[bind: reviewing || submitting || hash]' x-tap='showBatches' aria-haspopup='dialog' {
+                        'Add to batch'
+                        svg viewBox='0 0 16 16' width='16' height='16' aria-hidden='true' {
+                            path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round';
+                        }
+                    }
+                }
+                .writer-batches popover='auto' role='dialog' aria-label='Add to batch' {
+                    button .writer-create type='button' x-tap='appendCall' > '+ New browser intent';
+                    .writer-batch-caption > 'Pending intents on this network';
+                    +if (listing) {
+                        UiSpinner label='Loading intents…';
+                    }
+                    +if (batchMessage) {
+                        p > '~[bind: batchMessage]';
+                    }
+                    +for (choice of choices) {
+                        button type='button' x-tap='appendCall(choice.key,choice.source)' {
+                            strong > '~choice.key';
+                            small > '~choice.label';
+                            span > '~choice.preview';
+                        }
+                    }
+                }
+                +if (batchUrl) {
+                    .ui-notice role='status' {
+                        '~[bind: batchStatus] '
+                        a href='~[bind: batchUrl]' x-dynamic > 'Review intent';
+                    }
+                }
             }
             aside .writer-checks {
                 UiPanel title='Submission checks' {
@@ -89,7 +120,7 @@ define Writer extends WriterCtr {
                                 summary > 'Calldata';
                                 pre > '~[bind: tx.data]';
                             }
-                            .writer-submit > UiButton busy='~[bind: submitting]' busyText='Submitting...' disabled='~[bind: !wallet || !chainMatches || gasBusy || gasError || gas == null || hash]' x-tap='submit' > 'Submit transaction';
+                            .writer-submit > UiButton busy='~[bind: submitting]' busyText='Submitting...' disabled='~[bind: appending || !wallet || !chainMatches || gasBusy || gasError || gas == null || hash]' x-tap='submit' > 'Submit transaction';
                         }
                         +if (status) {
                             p role='status' > '~[bind: status]';

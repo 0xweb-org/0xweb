@@ -1,8 +1,10 @@
-import type { TIntent } from '@dequanto/txs/agents/IntentsAgent';
+import type { ArgumentEdit } from '../../models/IntentData';
+import type { IIntentCall } from '../../models/IIntentCall';
+import type { TIntent, IGroupIntent, IIntentResult } from '@dequanto/txs/agents/IntentsAgent';
 import { HttpClient } from './HttpClient';
 
 type RequestOptions = { signal?: AbortSignal };
-type IntentSubmission = Pick<TIntent, 'transactionHash' | 'receipt'>;
+type IntentSubmission = Omit<IIntentResult, 'key'> & { directSender?: string };
 
 /** The caller handles signing and broadcasting. */
 export class IntentsClient {
@@ -16,24 +18,42 @@ export class IntentsClient {
         return this.http.get<TIntent>(this.getUrl(key, 'view'), options);
     }
 
+    groupIntents(keys: string[], options: RequestOptions = {}): Promise<IGroupIntent> {
+        return this.http.post({ url: '/intents/group', body: { keys: keys.join(',') }, signal: options.signal });
+    }
 
+    appendCall(key: string, call: IIntentCall) {
+        return this.http.post<IGroupIntent>({ url: this.getUrl(key, 'append'), body: { call } });
+    }
 
-    submitIntentReceipt(
+    updateArguments(key: string, edit: ArgumentEdit) {
+        return this.http.post<TIntent>({ url: this.getUrl(key, 'edit'), body: { edit } });
+    }
+
+    updateGroup(key: string, keys: string[]): Promise<IGroupIntent> {
+        return this.http.post({ url: this.getUrl(key, 'reorder'), body: { keys: keys.join(',') } });
+    }
+
+    submitIntent(
         key: string,
-        { transactionHash, receipt }: IntentSubmission = {},
+        update: IntentSubmission,
         options: RequestOptions = {}
     ): Promise<{ key: string }> {
-        if (!transactionHash && !receipt) {
-            throw new Error('A transactionHash or receipt is required.');
+        if (!update.submission && !update.transactionHash && !update.receipt) {
+            throw new Error('A submission, transactionHash or receipt is required.');
         }
         return this.http.post<{ key: string }>({
             url: this.getUrl(key, 'submit'),
-            body: { transactionHash, receipt },
+            body: update,
             signal: options.signal
         });
     }
 
-    private getUrl(key: string, action: 'view' | 'submit'): string {
+    submitIntentReceipt(key: string, result: Pick<IntentSubmission, 'transactionHash' | 'receipt' | 'directSender'> = {}, options: RequestOptions = {}) {
+        return this.submitIntent(key, result, options);
+    }
+
+    private getUrl(key: string, action: 'view' | 'submit' | 'append' | 'edit' | 'reorder'): string {
         if (typeof key !== 'string' || !key.trim()) {
             throw new Error('An intent key is required.');
         }

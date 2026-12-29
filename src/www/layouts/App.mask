@@ -18,6 +18,9 @@ define App extends AppCtr {
                     a .nav-link class="~[bind: this.scope.section === 'intents' || this.scope.section === 'intent' ? 'active' : '']"
                         aria-current="~[bind: this.scope.section === 'intents' ? 'page' : null]"
                         href='/intents' x-tap="go('/intents')" > 'Intents'
+                    a .nav-link class="~[bind: this.scope.section === 'accounts' ? 'active' : '']"
+                        aria-current="~[bind: this.scope.section === 'accounts' ? 'page' : null]"
+                        href='/accounts' x-tap="go('/accounts')" > 'Accounts'
                     a .nav-link class="~[bind: this.scope.section === 'devbook' ? 'active' : '']"
                         aria-current="~[bind: this.scope.section === 'devbook' ? 'page' : null]"
                         href='/devbook' x-tap="go('/devbook')" > 'DevBook'
@@ -34,6 +37,10 @@ define App extends AppCtr {
                     import ContractsPage from '@www/pages/contracts/ContractsPage';
                     ContractsPage;
                 }
+                View route='accounts' {
+                    import AccountsPage from '@www/pages/accounts/AccountsPage';
+                    AccountsPage;
+                }
                 View route='intents' {
                     import IntentsPage from '@www/pages/intents/IntentsPage';
                     IntentsPage;
@@ -41,6 +48,10 @@ define App extends AppCtr {
                 View route='^contract/:addressOrName' {
                     import ContractPage from '@www/pages/contract/ContractPage/ContractPage';
                     ContractPage;
+                }
+                View route='intent/local/:localKey' {
+                    import IntentPage from '@www/pages/intent/IntentPage';
+                    IntentPage;
                 }
                 View route='intent/:key' {
                     import IntentPage from '@www/pages/intent/IntentPage';

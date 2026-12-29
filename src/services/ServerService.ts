@@ -23,6 +23,7 @@ import { CBlock } from '@core/commands/list/CBlock';
 import { CAuth } from '@core/commands/list/CAuth';
 import { CAccount } from '@core/commands/list/CAccount';
 import { CAccounts } from '@core/commands/list/CAccounts';
+import { CSafe } from '@core/commands/list/CSafe';
 import { CIntents } from '@core/commands/list/CIntents';
 import { CIntent } from '@core/commands/list/CIntent';
 import { ServerCommandExecutor } from './ServerCommandExecutor';
@@ -61,8 +62,8 @@ export class ServerService {
                 rewriteRules: [
                     {
                         rule: debug
-                            ? '^/(contracts|contract|tx|devbook|intents|intent)(/[\\w\\-_\\/]+)? /index.dev.html'
-                            : '^/(contracts|contract|tx|devbook|intents|intent)(/[\\w\\-_\\/]+)? /',
+                            ? '^/(contracts|contract|tx|devbook|intents|intent|accounts)(/[\\w\\-_\\/]+)? /index.dev.html'
+                            : '^/(contracts|contract|tx|devbook|intents|intent|accounts)(/[\\w\\-_\\/]+)? /',
                         conditions: [],
                     },
                     // {
@@ -327,9 +328,12 @@ namespace ServerCommands {
 }
 
 function createServerCommands() {
+    const safe = CSafe();
+    safe.params = {};
+    safe.subcommands = safe.subcommands.filter(command => command.command === 'wallet');
     const config = CConfig();
     const hardhat = CHardhat().find(command => command.command === 'hardhat');
-    hardhat.subcommands = hardhat.subcommands.filter(command => command.command === 'simulate' || command.command === 'trace');
+    hardhat.subcommands = hardhat.subcommands.filter(command => ['simulate', 'simulate-batch', 'trace'].includes(command.command));
 
     // Opening a desktop editor is only available through the CLI.
     delete config.params!['-e, --edit'];
@@ -338,6 +342,7 @@ function createServerCommands() {
         CBlock(),
         CContract(),
         CAccounts(),
+        safe,
         CIntents(),
         CIntent(),
         CAccount(),

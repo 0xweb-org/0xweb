@@ -98,73 +98,83 @@ export class HardhatService {
         chain?: string | number
         raw?: boolean
     }) {
+        const results = await this.simulateBatch({ ...params, calls: [params] });
+        return results[0];
+    }
+
+    async simulateBatch(params: {
+        from: string
+        calls: { to: string, data: string, value?: string | number | bigint }[]
+        block?: number
+        chain?: string | number
+        raw?: boolean
+        trace?: boolean
+    }) {
         const from = $require.Address(params.from, 'Invalid sender');
-        const to = $require.Address(params.to, 'Invalid target');
-        const data = $require.Hex(params.data, 'Data must be a hex-encoded byte string');
-        const value = BigInt(params.value ?? 0);
-        const chain = params.chain ?? 'eth';
-
-        $require.True(value >= 0n, 'Value must be non-negative');
+        $require.True(Array.isArray(params.calls) && params.calls.length > 0, 'Expected transactions');
+        const calls = params.calls.map(call => {
+            const to = $require.Address(call.to, 'Invalid target');
+            $require.True(typeof call.data === 'string' && /^0x(?:[0-9a-f]{2})*$/i.test(call.data), 'Invalid calldata');
+            const data = call.data as TEth.Hex;
+            const value = BigInt(call.value ?? 0);
+            $require.True(value >= 0n, 'Value must be non-negative');
+            return { to, data, value };
+        });
         if (params.block != null) {
-            $require.True(Number.isSafeInteger(params.block) && params.block >= 0, 'Block must be a non-negative safe integer');
+            $require.True(Number.isSafeInteger(params.block) && params.block >= 0, 'Invalid block');
         }
-
+        const chain = params.chain ?? 'eth';
         const run = async () => {
-            const client = await Web3ClientFactory.getAsync(`hh:memory:${chain}`, {
-                block: params.block
-            });
-            const platform = client.network;
-
-            let snapshot: number;
+            const client = await Web3ClientFactory.getAsync(`hh:memory:${chain}`, { block: params.block });
+            const source = params.trace ? await Web3ClientFactory.getAsync(chain) : null;
+            const snapshot = await client.debug.snapshot();
+            const account = { address: from, type: 'impersonated' } as TEth.IAccount;
+            const results: {
+                success: boolean, error?: string, tx?: TEth.TxLike, receipt?: TEth.TxReceipt,
+                logs: unknown[], traces?: $traces.TTraceResult
+            }[] = [];
+            let traces: $traces.TTraceResult;
             try {
-
-                snapshot = await client.debug.snapshot();
-
-                const account = {
-                    address: from,
-                    type: 'impersonated'
-                } as TEth.IAccount;
-                const builder = new TxDataBuilder(client, account, {
-                    to,
-                    data,
-                    value
-                });
-                await builder.setNonce({ overriding: true });
-
-                const writer = TxWriter.create(client, builder, account);
-                // The default helper is memoized across writers; a reset fork needs fresh funding.
-                writer.debugEnsureBalance = async address => {
-                    await client.debug.setBalance(address, value + 10n ** 18n);
-                };
-                writer.send({ retries: 0 });
-                const receipt = await writer.onCompleted;
-                const parsed = params.raw
-                    ? { result: null }
-                    : await $promise.caught(TxLogParser.parseWithAbiLookup(receipt, { platform }));
-                const success = receipt.status != null && BigInt(receipt.status) === 1n;
-                return {
-                    success,
-                    tx: builder.getTxData(),
-                    receipt,
-                    logs: parsed.result ?? receipt.logs ?? [],
-                    error: success ? undefined : 'Transaction reverted',
-                };
-            } catch (error) {
-                return {
-                    success: false,
-                    error: error.message || String(error),
-                    traces: error.traces,
-                    logs: []
-                };
-            } finally {
-                if (client && snapshot != null) {
-                    try {
-                        await client.debug.stopImpersonatingAccount(from);
-                    } finally {
-                        await client.debug.revert(snapshot);
+                // Fund the sender once so later calls see the balances left by earlier calls.
+                const funding = calls.reduce((sum, call) => sum + call.value, 10n ** 18n);
+                if (await client.getBalance(from) < funding) {
+                    await client.debug.setBalance(from, funding);
+                }
+                for (const call of calls) {
+                    traces = undefined;
+                    const builder = new TxDataBuilder(client, account, call);
+                    await builder.setNonce({ overriding: true });
+                    const writer = TxWriter.create(client, builder, account);
+                    writer.debugEnsureBalance = async () => {};
+                    const tx = { ...call, from };
+                    traces = source ? await $traces.load(source, {
+                        tx, traces: await client.debug.traceCall(tx, 'latest'), color: false, shortAddress: false
+                    }) : undefined;
+                    writer.send({ retries: 0 });
+                    const receipt = await writer.onCompleted;
+                    const parsed = params.raw ? null : await $promise.caught(
+                        TxLogParser.parseWithAbiLookup(receipt, { platform: client.network })
+                    );
+                    const success = receipt.status != null && BigInt(receipt.status) === 1n;
+                    results.push({
+                        success, tx: builder.getTxData(), receipt, traces,
+                        logs: parsed?.result ?? receipt.logs ?? [],
+                        error: success ? undefined : 'Transaction reverted'
+                    });
+                    if (!success) {
+                        break;
                     }
                 }
+            } catch (error) {
+                results.push({ success: false, error: error.message || String(error), traces: traces ?? error.traces, logs: [] });
+            } finally {
+                try {
+                    await client.debug.stopImpersonatingAccount(from);
+                } finally {
+                    await client.debug.revert(snapshot);
+                }
             }
+            return results;
         };
         const pending = HardhatService.simulationQueue.then(run);
         HardhatService.simulationQueue = pending.catch(() => {});

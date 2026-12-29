@@ -1,4 +1,5 @@
-﻿import './TxTraces.less';
+import UiAnsiText from '@controls/ui/UiAnsiText';
+import './TxTraces.less';
 import TxTracesCtr from './TxTracesCtr.ts';
 import UiButton from '@controls/ui/UiButton';
 import UiIcon from '@controls/ui/UiIcon';
@@ -45,7 +46,7 @@ define TxTraces extends TxTracesCtr {
                     }
                 }
                 +if (error) {
-                    .tx-traces-message.ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+                    .tx-traces-message.ui-notice.ui-notice-error role='alert' > UiAnsiText value='~[bind: error]';
                 }
                 +if (completed && !busy) {
                     .tx-traces-toolbar {
@@ -193,7 +194,7 @@ define TxTraces extends TxTracesCtr {
                             }
                         }
                     } else if (tab === 'text') {
-                        pre .tx-traces-output > '~[bind: formatted]';
+                        pre .tx-traces-output > UiAnsiText value='~[bind: formatted]';
                     } else {
                         pre .tx-traces-output > '~[bind: raw]';
                     }

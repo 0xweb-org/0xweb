@@ -1,3 +1,4 @@
+import UiAnsiText from '@controls/ui/UiAnsiText';
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
 import UiNumberLabel from '@controls/ui/UiNumberLabel';
 import UiAddressLink from '@controls/ui/UiAddressLink';
@@ -11,6 +12,7 @@ import UiField from '@controls/ui/UiField';
 import UiInlineSelect from '@controls/ui/UiInlineSelect';
 import UiIcon from '@controls/ui/UiIcon';
 import UiDialog from '@controls/ui/UiDialog';
+import AccountPicker from '@controls/AccountPicker/AccountPicker';
 import BlockPicker from '@controls/BlockPicker/BlockPicker';
 import DevBookUiCtr from './DevBookUiCtr.ts';
 
@@ -35,6 +37,7 @@ define DevBookUi extends DevBookUiCtr {
                 a href='/devbook/ui#bigint' > 'Big integer labels'
                 a href='/devbook/ui#numbers' > 'Number labels'
                 a href='/devbook/ui#explorer' > 'Explorer links'
+                a href='/devbook/ui#ansi' > 'ANSI text'
                 a href='/devbook/ui#dialogs' > 'Dialogs'
             }
             .ui-stack {
@@ -181,12 +184,18 @@ define DevBookUi extends DevBookUiCtr {
                                     }
                                 }
                                 p .text-muted role='status' > 'Recipient: ~[bind: recipient || "No address entered"]'
+                                .ui-stack.devbook-account-picker {
+                                    h3 .ui-panel-title > 'Account picker';
+                                    AccountPicker > dualbind value='pickedAccount';
+                                    p .text-muted > '~[bind: pickedAccount.address || "No account selected"]';
+                                    pre .devbook-code > "AccountPicker > dualbind value='pickedAccount';";
+                                }
                                 .ui-stack.devbook-block-picker {
                                     h3 .ui-panel-title > 'Block picker';
                                     div > BlockPicker hint='Block number or local date' {
                                         dualbind value='block' x-signal='dom: blockChanged';
                                     }
-                                    p .text-muted > 'Value: ~[bind: block] · Changes: ~[bind: blockChanges]';
+                                    p .text-muted > 'Value: ~[bind: block] Â· Changes: ~[bind: blockChanges]';
                                     div > UiButton variant='secondary' x-tap='resetBlock' > 'Reset block from model';
                                     p .text-muted > 'Accepts latest, a block number, or a Date in local time. Dates serialize to UTC ISO strings for the backend.';
                                     pre .devbook-code > "BlockPicker hint='Block number or local date' { dualbind value='block' x-signal='dom: blockChanged'; }";
@@ -220,6 +229,16 @@ define DevBookUi extends DevBookUiCtr {
                                 }
                                 .ui-notice > 'Preview data only. DevBook does not connect a wallet or submit transactions.'
                                 pre .devbook-code > "UiPanel title='Transaction summary' { @status > UiBadge > 'Ready'; @content { /* content */ } }"
+                            }
+                        }
+                    }
+                }
+                section #ansi .devbook-section {
+                    UiPanel title='ANSI text' description='Terminal colors and indentation in simulation output.' {
+                        @content {
+                            .ui-stack {
+                                UiAnsiText value='~[bind: ansiExample]';
+                                pre .devbook-code > "UiAnsiText value='~[bind: error]';";
                             }
                         }
                     }

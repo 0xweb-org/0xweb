@@ -1,3 +1,6 @@
+import UiAnsiText from '@controls/ui/UiAnsiText';
+import AccountPicker from '@controls/AccountPicker/AccountPicker';
+import TxReceipt from '../../compos/TxReceipt/TxReceipt';
 import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
 import TxSimulation from '../../compos/TxSimulation/TxSimulation';
 import TxTraces from '../../compos/TxTraces/TxTraces';
@@ -17,9 +20,14 @@ define IntentPage extends IntentPageCtr {
     .page.intent-page {
         header .page-heading {
             div {
-                .page-eyebrow > 'Transaction intent'
-                h1 > 'Review transaction'
-                p > 'Review the request and verify your wallet before signing.'
+                a .page-eyebrow href='/intents' x-dynamic > 'Intents';
+                h1 > 'Transaction review';
+            }
+            +if (request && !busy && !error) {
+                UiButton .intent-ai variant='secondary' x-tap='askAi' {
+                    UiIcon name='ai';
+                    span > 'Ask AI';
+                }
             }
         }
         +if (busy) {
@@ -40,71 +48,180 @@ define IntentPage extends IntentPageCtr {
         } else if (intent) {
             .ui-stack.intent-layout {
                 .intent-overview {
-                    .ui-stack {
-                        UiPanel title='Transaction details' {
-                            @status {
-                                UiBadge > '~[key]'
-                                +if (signature) { UiBadge tone='success' > 'Decoded ABI'; }
+                    UiPanel .intent-details title='Transaction details' {
+                        @status {
+                            UiBadge > '~[bind: calls.length]';
+                            UiBadge tone='info' title='~[bind: chain]' > '~[bind: platform]';
+                            +if (grouped) {
+                                UiButton variant='secondary' x-tap='expand(true)' > 'Expand all';
+                                UiButton variant='secondary' x-tap='expand(false)' > 'Collapse all';
                             }
-                            @content > .ui-stack {
-                                // .ui-row {
-                                //     UiBadge > '~[bind: key]'
-                                //     +if (signature) { UiBadge tone='success' > 'Decoded ABI'; }
-                                // }
-                                div {
-                                    .ui-key-value {
-                                        span > 'Network';
-                                        UiBadge tone='info' title='~[bind: chain]' > '~[bind: platform]';
-                                    }
-                                    .ui-key-value { span > 'Expected sender'; +if (intent.tx.from) { UiAddressLink address='~[bind: intent.tx.from]' chain='~[bind: intent.tx.chainId]'; } else { code > 'Not specified'; } }
-                                    .ui-key-value { span > 'Target contract'; +if (intent.tx.to) { UiAddressLink address='~[bind: intent.tx.to]' chain='~[bind: intent.tx.chainId]'; } else { code > 'Contract creation'; } }
-                                    .ui-key-value { span > 'Function'; code > '~[bind: signature || "Not decoded"]'; }
-                                }
-                                +if (signature) {
-                                    div {
-                                        h3 .ui-panel-title > 'Decoded arguments'
-                                        for (arg of args) {
-                                            .ui-key-value {
-                                                span { '~arg.name'; ' '; code .text-muted > '~arg.type'; }
-                                                if (arg.type === 'address') {
-                                                    UiAddressLink address='~arg.value' chain='~[intent.tx.chainId]';
-                                                } else if (arg.type.match('^u?int[0-9]*$')) {
-                                                    UiBigIntLabel value='~arg.value';
-                                                } else {
-                                                    code > '~arg.value';
+                        }
+                        @content {
+                            +if (editError) {
+                                .ui-notice.ui-notice-error role='alert' > '~[bind: editError]';
+                            }
+                            ol .review-list > +for (call of calls) {
+                                li .review-call {
+                                    .review-heading {
+                                        button .review-toggle type='button' aria-expanded='~[bind: call.open]' x-tap='toggleCall(call.index)' {
+                                            span .review-number > '~call.number';
+                                            span .review-title {
+                                                span .mono {
+                                                    span .text-muted > '~[bind: call.target]';
+                                                    strong > '.~call.name';
+                                                }
+                                                span .review-preview.mono > for (arg of call.args) {
+                                                    span {
+                                                        span .text-muted > '~arg.name=';
+                                                        span > '~arg.preview';
+                                                    }
                                                 }
                                             }
+                                            svg .review-chevron viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                                                stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' {
+                                                path d='M9 6l6 6-6 6';
+                                            }
                                         }
-                                        if (args.length === 0) { p .text-muted > 'No arguments'; }
+                                        +if (editable) {
+                                            .review-tools {
+                                                UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || call.index === 0]' x-tap='move(call.index, -1)' title='Move up' > '↑';
+                                                UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || call.number === calls.length]' x-tap='move(call.index, 1)' title='Move down' > '↓';
+                                                UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || calls.length === 1]' x-tap='move(call.index, 0)' title='Return to pending intents' > UiIcon name='close';
+                                            }
+                                        }
+                                    }
+                                    +if (call.open) {
+                                        .review-body {
+                                            .review-meta {
+                                                span .text-muted > 'Target';
+                                                if (call.tx.to) {
+                                                    UiAddressLink address='~[call.tx.to]' chain='~[chain]';
+                                                } else {
+                                                    span > 'Contract creation';
+                                                }
+                                                span .text-muted > 'Value (wei)';
+                                                code > '~call.value';
+                                            }
+                                            if (call.signature) {
+                                                code .review-signature > '~call.signature';
+                                            }
+                                            if (call.args.length) {
+                                                .ui-table-wrap > table .ui-table.review-args {
+                                                    thead > tr {
+                                                        th > 'Argument';
+                                                        th > 'Type';
+                                                        th {
+                                                            .review-value-heading {
+                                                                span > 'Value';
+                                                                if (call.tx.to && !call.error) {
+                                                                    +if (editingIndex === call.index) {
+                                                                        .review-actions {
+                                                                            UiButton .review-cancel variant='secondary' disabled='~[bind: changing]' x-tap='editArguments(-1)' > 'Cancel';
+                                                                            UiButton .review-save variant='secondary' busy='~[bind: changing]' x-tap='saveArguments' > 'Save';
+                                                                        }
+                                                                    } else if (!request.submission && !transactionHash && !done) {
+                                                                        UiButton .review-edit-args variant='secondary' disabled='~[bind: editingIndex >= 0 || submitting || changing]' x-tap='editArguments(call.index)' {
+                                                                            UiIcon name='pencil';
+                                                                            span > 'Edit';
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    tbody > for (arg of call.args) {
+                                                        tr {
+                                                            td > code > '~arg.name';
+                                                            td .review-type > code > '~arg.type';
+                                                            td {
+                                                                +if (editingIndex === call.index) {
+                                                                    .ui-field {
+                                                                        input .ui-input.review-input type='text' aria-label='~arg.name' disabled='~[bind: changing ? true : null]' aria-invalid='~[bind: arg.input.error ? "true" : "false"]' >
+                                                                            dualbind value='arg.input.value';
+                                                                        if (arg.input.hint) {
+                                                                            span .ui-field-hint > '~[arg.input.hint]';
+                                                                        }
+                                                                        +if (arg.input.error) {
+                                                                            span .ui-field-error role='alert' > '~[bind: arg.input.error]';
+                                                                        }
+                                                                    }
+                                                                } else if (arg.type === 'address') {
+                                                                    UiAddressLink address='~arg.value' chain='~[chain]';
+                                                                } else if (arg.type.match('^uint[0-9]*$')) {
+                                                                    UiBigIntLabel value='~arg.value';
+                                                                } else {
+                                                                    code > '~arg.value';
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if (call.error) {
+                                                .ui-notice > '~call.error';
+                                            }
+                                            details .intent-technical {
+                                                summary > 'Raw calldata';
+                                                pre > '~call.data';
+                                            }
+                                        }
                                     }
                                 }
-                                +if (decodeError) { .ui-notice > '~[bind: decodeError]'; }
-                                div {
-                                    h3 .ui-panel-title > 'Value & fee'
-                                    .ui-key-value { span > 'Native value (wei)'; code > '~[bind: value]'; }
-                                    .ui-key-value { span > 'Estimated gas units'; span > '~[bind: gasBusy ? "Estimating..." : gasEstimate || "Unavailable"]'; }
-                                }
-                                details .intent-technical {
-                                    summary > 'Technical details & raw calldata'
-                                    h3 .ui-panel-title > 'Calldata'
-                                    pre > '~[bind: calldata]'
-                                    h3 .ui-panel-title > 'Intent JSON'
-                                    pre > '~[bind: raw]'
-                                }
+                            }
+                            +if (editable) {
+                                p .review-hint > 'Calls run in order. Use the arrows to reorder or × to return a call to pending intents.';
+                            }
+                            details .intent-technical.review-raw {
+                                summary > 'Intent JSON';
+                                pre > '~[bind: raw]';
                             }
                         }
                     }
-                    aside > UiPanel title='Submission checks' {
+                    aside > UiPanel title='Submission' {
+                        @status {
+                            UiBadge tone='info' > '~[bind: done ? "Executed" : request.submission.status || "Pending"]';
+                            UiButton variant='secondary' x-tap='retry' disabled='~[bind: submitting || changing || editingIndex >= 0 || transactionHash]' title='Refresh submission' > UiIcon name='refresh';
+                        }
                         @content {
                             .ui-stack {
-                                .intent-checks aria-live='polite' {
+                                .review-sender {
+                                    .review-caption > 'Sender';
+                                    +if (!request.submission && !transactionHash && !submitting && !changing) {
+                                        AccountPicker platform='~[bind: platform]' > dualbind value='senderAccount' x-signal='dom: selectSender';
+                                        +if (senderChanged) {
+                                            UiButton variant='secondary' x-tap='resetSender' > 'Reset sender';
+                                        }
+                                    } else {
+                                        UiAddressLink address='~[bind: sender]' chain='~[bind: chain]';
+                                        UiBadge tone='info' > '~[bind: route]';
+                                    }
+                                    +if (routeError) {
+                                        .ui-notice.ui-notice-error > '~[bind: routeError]';
+                                    }
+                                    +if (sender && intent.tx.from && sender !== intent.tx.from) {
+                                        .ui-notice > 'Sender changed from ~[bind: intent.tx.from]';
+                                    }
+                                }
+                                +if (!direct && accounts.length > 1) {
+                                    .review-route {
+                                        .review-caption > 'Execution accounts';
+                                        +for (node of accounts) {
+                                            .review-node {
+                                                UiBadge > '~node.type';
+                                                UiAddressLink address='~node.address' chain='~[chain]' short;
+                                            }
+                                        }
+                                    }
+                                }
+                                .intent-checks.review-checks aria-live='polite' {
                                     .intent-check {
                                         .intent-check-icon class='~[bind: wallet ? "is-success" : "is-warning"]' {
                                             +if (wallet) { UiIcon name='check'; } else { UiIcon name='warning'; }
                                         }
                                         .intent-check-content {
                                             div > '~[bind: wallet ? "Wallet connected" : "Wallet not connected"]'
-                                            .intent-check-value.mono > '~[bind: wallet || "Connect a wallet to continue"]'
+                                            .intent-check-value.mono title='~[bind: wallet]' > '~[bind: wallet ? wallet.slice(0, 8) + "…" + wallet.slice(-6) : "Connect a wallet to continue"]'
                                         }
                                     }
                                     .intent-check {
@@ -113,7 +230,7 @@ define IntentPage extends IntentPageCtr {
                                         }
                                         .intent-check-content {
                                             div > '~[bind: senderCheck]'
-                                            .intent-check-value > '~[bind: senderMatches ? "Account verified" : "Expected: " + (intent.tx.from || "Not specified")]'
+                                            .intent-check-value > '~[bind: senderMatches ? "Account verified" : "Expected: " + (signer || "Operator required")]'
                                         }
                                     }
                                     .intent-check {
@@ -126,64 +243,175 @@ define IntentPage extends IntentPageCtr {
                                         }
                                     }
                                 }
-                                .intent-check {
-                                    .intent-check-icon class='~[bind: gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError ? "is-success" : "is-warning"]' {
-                                        +if (gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError) { UiIcon name='check'; } else { UiIcon name='warning'; }
-                                    }
-                                    .intent-check-content {
-                                        .intent-gas-heading {
-                                            span > 'Gas'
-                                            UiButton .intent-gas-refresh variant='secondary' disabled='~[bind: gasBusy]' x-tap='checkGas' title='Refresh estimate' aria-label='Refresh estimate' > UiIcon name='refresh';
+                                +if (direct || plan.tx) {
+                                    .intent-check {
+                                        .intent-check-icon class='~[bind: gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError ? "is-success" : "is-warning"]' {
+                                            +if (gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError) { UiIcon name='check'; } else { UiIcon name='warning'; }
                                         }
-                                        +if (gasBusy) { UiSpinner label='Estimating gas...'; }
-                                        else {
-                                            +if (gasError) {
-                                                .ui-notice.ui-notice-error role='alert' > '~[bind: gasError]';
+                                        .intent-check-content {
+                                            .intent-gas-heading {
+                                                span > 'Gas'
+                                                UiButton .intent-gas-refresh variant='secondary' disabled='~[bind: gasBusy]' x-tap='checkGas' title='Refresh estimate' aria-label='Refresh estimate' > UiIcon name='refresh';
                                             }
-                                            +if (gasPriceError) {
-                                                .ui-notice.ui-notice-error role='alert' > '~[bind: gasPriceError]';
-                                            }
-                                            +if (ethPriceError) {
-                                                .ui-notice.ui-notice-error role='alert' > '~[bind: ethPriceError]';
-                                            }
-                                            table .intent-gas-table.intent-check-value > tbody {
-                                                tr {
-                                                    th scope='row' > 'Estimated';
-                                                    td > UiNumberLabel value='~[bind: gasEstimate]';
+                                            +if (gasBusy) { UiSpinner label='Estimating gas...'; }
+                                            else {
+                                                +if (gasError) {
+                                                    .ui-notice.ui-notice-error role='alert' > UiAnsiText value='~[bind: gasError]';
                                                 }
-                                                tr {
-                                                    th scope='row' > 'Gas price';
-                                                    td > UiNumberLabel value='~[bind: gasPrice]' type='gwei';
+                                                +if (gasPriceError) {
+                                                    .ui-notice.ui-notice-error role='alert' > '~[bind: gasPriceError]';
                                                 }
-                                                tr {
-                                                    th scope='row' > 'Estimated ($)';
-                                                    td > UiNumberLabel value='~[bind: gasUsd]' type='$';
+                                                +if (ethPriceError) {
+                                                    .ui-notice.ui-notice-error role='alert' > '~[bind: ethPriceError]';
                                                 }
-                                                tr {
-                                                    th scope='row' > 'ETH';
-                                                    td > UiNumberLabel value='~[bind: ethPrice]' type='$';
+                                                table .intent-gas-table.intent-check-value > tbody {
+                                                    tr {
+                                                        th scope='row' > 'Estimated';
+                                                        td > UiNumberLabel value='~[bind: gasEstimate]';
+                                                    }
+                                                    tr {
+                                                        th scope='row' > 'Gas price';
+                                                        td > UiNumberLabel value='~[bind: gasPrice]' type='gwei';
+                                                    }
+                                                    tr {
+                                                        th scope='row' > 'Estimated ($)';
+                                                        td > UiNumberLabel value='~[bind: gasUsd]' type='$';
+                                                    }
+                                                    tr {
+                                                        th scope='row' > 'ETH';
+                                                        td > UiNumberLabel value='~[bind: ethPrice]' type='$';
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                .intent-action {
-                                    +if (!wallet) {
+                                +if (direct) {
+                                    .intent-action {
+                                        +if (!wallet) {
+                                            ConnectButton variant='primary';
+                                        } else {
+                                            UiButton busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || changing || !senderMatches || !chainMatches || transactionHash]' x-tap='submit' > 'Submit transaction'
+                                        }
+                                    }
+                                    +if (submissionStatus) {
+                                        p role='status' > '~[bind: submissionStatus]'
+                                        UiButton variant='secondary' x-tap='showProgress' > 'View progress'
+                                    }
+                                } else {
+                                    .review-progress {
+                                        .review-caption > 'Submission progress';
+                                        +for (step of progress) {
+                                            .review-step {
+                                                span .text-muted > '~step.label';
+                                                code > '~step.value';
+                                            }
+                                        }
+                                        +if (!progress.length) {
+                                            p > '~[bind: route === "timelock" ? "Schedule through the timelock proposer." : route === "safe" ? "Review and propose the calls in Safe." : "Check the sender before continuing."]';
+                                        }
+                                    }
+                                    +if (route === 'timelock' && !request.submission) {
+                                        .review-route {
+                                            .review-caption > 'Timelock settings';
+                                            label {
+                                                'Execution delay (seconds)';
+                                                input .ui-input type='number' min='0' placeholder='Minimum delay' disabled='~[bind: submitting ? true : null]' > dualbind value='delay' x-signal='dom: refreshPlan';
+                                            }
+                                            +if (plan.minimum != null) {
+                                                small .text-muted > 'Minimum ~[bind: plan.minimum] seconds';
+                                            }
+                                            details .review-edit {
+                                                summary > 'Advanced settings';
+                                                input .ui-input placeholder='Salt (bytes32)' aria-label='Salt' > dualbind value='salt' x-signal='dom: refreshPlan';
+                                                input .ui-input placeholder='Predecessor (bytes32)' aria-label='Predecessor' > dualbind value='predecessor' x-signal='dom: refreshPlan';
+                                            }
+                                        }
+                                    }
+                                    +if (done) {
+                                        .ui-notice role='status' > 'Execution confirmed';
+                                        code .intent-transaction-hash > '~[bind: transactionHash]';
+                                    } else if (!wallet) {
                                         ConnectButton variant='primary';
                                     } else {
-                                        UiButton busy='~[bind: submitting]' disabled='~[bind: !senderMatches || !chainMatches || transactionHash]' x-tap='submit' > 'Submit transaction'
+                                        +if (plan.nonce != null) {
+                                            .review-step {
+                                                .review-caption > 'Safe transaction';
+                                                span > 'Nonce ~[bind: plan.nonce]';
+                                                span > '~[bind: plan.state.confirmations] of ~[bind: plan.state.threshold] confirmations';
+                                            }
+                                        }
+                                        +if (plan.tx) {
+                                            details .intent-technical {
+                                                summary > 'Wallet transaction';
+                                                code .intent-transaction-hash > '~[bind: plan.tx.to]';
+                                                pre > '~[bind: plan.tx.data]';
+                                            }
+                                        }
+                                        +if (planError) {
+                                            .ui-notice.ui-notice-error role='alert' > UiAnsiText value='~[bind: planError]';
+                                        }
+                                        +if (plan) {
+                                            UiButton x-tap='performAction' busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || plan.waiting || changing || !chainMatches || !senderMatches]' > '~[bind: plan.label]';
+                                        } else {
+                                            UiButton variant='secondary' x-tap='refreshPlan' busy='~[bind: preparing]' disabled='~[bind: !chainMatches || routeError]' > 'Check permissions';
+                                        }
                                     }
-                                }
-                                +if (submissionStatus) {
-                                    p role='status' > '~[bind: submissionStatus]'
-                                    UiButton variant='secondary' x-tap='showProgress' > 'View progress'
+                                    UiButton variant='secondary' x-tap='exportCalls' disabled='~[bind: editingIndex >= 0 || changing || routeError]' > 'Download calls JSON';
                                 }
                             }
                         }
                     }
                 }
-                .intent-simulation-row > TxSimulation tx='~[bind: intent.tx]';
-                .intent-traces-row > TxTraces tx='~[bind: intent.tx]';
+                +if (grouped || !direct) {
+                    UiPanel title='Simulation' description='Run calls in order on one local fork. A failed call stops the sequence.' {
+                        @status > UiButton variant='secondary' disabled='~[bind: editingIndex >= 0 || changing || routeError]' busy='~[bind: simulation.busy]' x-tap='analyze(false)' > 'Run simulation';
+                        @content {
+                            +if (simulation.error) {
+                                .ui-notice.ui-notice-error > UiAnsiText value='~[bind: simulation.error]';
+                            }
+                            +for (entry of simulation.results) {
+                                details .review-result {
+                                    summary {
+                                        span > '~[entry.call.number]. ~[entry.call.name]';
+                                        UiBadge tone='~[entry.result.success ? "success" : "neutral"]' > '~entry.status';
+                                    }
+                                    if (entry.result.error) {
+                                        .ui-notice.ui-notice-error > UiAnsiText value='~[entry.result.error]';
+                                    }
+                                    if (entry.result.receipt) {
+                                        TxReceipt tx='~[entry.tx]' receipt='~[entry.result.receipt]';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    UiPanel title='Transaction traces' description='Inspect each call with the state changes from preceding calls.' {
+                        @status > UiButton variant='secondary' disabled='~[bind: editingIndex >= 0 || changing || routeError]' busy='~[bind: traces.busy]' x-tap='analyze(true)' > 'Run trace';
+                        @content {
+                            +if (traces.error) {
+                                .ui-notice.ui-notice-error > UiAnsiText value='~[bind: traces.error]';
+                            }
+                            +for (entry of traces.results) {
+                                details .review-result {
+                                    summary {
+                                        span > '~[entry.call.number]. ~[entry.call.name]';
+                                        UiBadge > '~entry.status';
+                                    }
+                                    if (entry.result.error) {
+                                        .ui-notice.ui-notice-error > UiAnsiText value='~[entry.result.error]';
+                                    }
+                                    if (entry.result.traces.call) {
+                                        TxTraces tx='~[entry.tx]' result='~[entry.result.traces]';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    .intent-simulation-row > +with (review) > TxSimulation tx='~[tx]';
+                    .intent-traces-row > +with (review) > TxTraces tx='~[tx]';
+                }
             }
         }
     }
@@ -197,7 +425,7 @@ define IntentPage extends IntentPageCtr {
                     code .intent-transaction-hash > '~[bind: transactionHash]'
                 }
             }
-            +if (submissionError) { .ui-notice.ui-notice-error role='alert' > '~[bind: submissionError]'; }
+            +if (submissionError) { .ui-notice.ui-notice-error role='alert' > UiAnsiText value='~[bind: submissionError]'; }
             +if (syncError) {
                 .ui-notice.ui-notice-error role='alert' > '~[bind: syncError]'
                 UiButton busy='~[bind: syncing]' disabled='~[bind: submitting]' x-tap='retrySave' > 'Retry saving result'

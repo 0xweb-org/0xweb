@@ -1,5 +1,6 @@
 import "./IntentsPage.less";
 import IntentsPageCtr from './IntentsPageCtr.ts';
+import UiCheckbox from '@controls/ui/UiCheckbox';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
 import UiSpinner from '@controls/ui/UiSpinner';
@@ -15,7 +16,14 @@ define IntentsPage extends IntentsPageCtr {
             UiButton variant='secondary' busy='~[bind: busy]' x-tap='refresh' > 'Refresh'
         }
         UiPanel title='Pending intents' {
+            @status > UiButton variant='secondary' busy='~[bind: grouping]' x-tap='group' > 'Group selected';
             @content {
+                +if (warning && !busy && !error) {
+                    .ui-notice role='alert' > '~[bind: warning]';
+                }
+                +if (groupError) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: groupError]';
+                }
                 +if (busy) {
                     .ui-empty > UiSpinner label='Loading intents...'
                 } else if (error) {
@@ -23,15 +31,22 @@ define IntentsPage extends IntentsPageCtr {
                 } else if (intents.length) {
                     .ui-table-wrap > table .ui-table {
                         thead > tr {
+                            th scope='col' > 'Select';
                             th scope='col' > 'Intent';
                             th scope='col' > 'Chain ID';
                             th scope='col' > 'Sender';
                             th scope='col' > 'Target';
                             th scope='col' > 'Action';
                         }
-                        tbody > for (intent of intents) {
+                        tbody > +for (intent of intents) {
                             tr {
-                                td > a .mono href='~intent.href' x-tap='openIntent(intent.href)' > '~intent.key'
+                                td > if (intent.selectable) {
+                                    UiCheckbox value='intent.checked' label='Select';
+                                }
+                                td {
+                                    a .mono href='~intent.href' x-tap='openIntent(intent.href)' > '~intent.key';
+                                    div .text-muted > '~intent.sourceLabel';
+                                }
                                 td > code > '~intent.chain'
                                 td > code > '~intent.from'
                                 td > code > '~intent.to'

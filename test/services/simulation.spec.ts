@@ -30,10 +30,20 @@ UTest.create({
             const response = await TestUtils.api({ url: '/api/hardhat/simulate', method: 'post', body: { chain: 'eth', from, to, data: '0x', value: '123' } });
             eq_(response.success, true, response.error);
             eq_(response.logs.length, 1);
-            eq_(forks, 0);
+            eq_(forks, 2);
+            const batch = await TestUtils.api({
+                url: '/api/hardhat/simulate-batch', method: 'post',
+                body: { chain: 'eth', from, batch: { calls: [{ to, data: '0x' }, { to, data: '0x' }] } }
+            });
+            eq_(batch.length, 2);
+            eq_(batch[1].receipt.blockNumber, batch[0].receipt.blockNumber + 1);
+            eq_(await client.getBalance(to), balance);
+            const traced = await service.simulateBatch({ from, calls: [{ to, data: '0x' }], chain: 'hardhat', trace: true });
+            eq_(traced[0].success, true, traced[0].error);
+            eq_(traced[0].traces.call.to.toLowerCase(), to);
             const historical = await TestUtils.api({ url: '/api/hardhat/simulate', method: 'post', body: { chain: 'eth', from, to, data: '0x', block: 0 } });
             eq_(historical.success, true);
-            eq_(forks, 1);
+            eq_(forks, 5);
             eq_(forkBlock, 0);
             const concurrent = await Promise.all([
                 service.simulate({ from, to, data: '0x', value: '1' }),
@@ -43,7 +53,7 @@ UTest.create({
             eq_(await client.getBalance(to), balance);
             const invalidBlock = await $promise.caught(service.simulate({ from, to, data: '0x', block: -1 }));
             notEq_(invalidBlock.error, null);
-            eq_(forks, 1);
+            eq_(forks, 7);
             await client.debug.setCode(to, '0x60006000fd');
             const failed = await service.simulate({ from, to, data: '0x' });
             eq_(failed.success, false);

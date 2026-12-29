@@ -1,3 +1,4 @@
+import UiAnsiText from '@controls/ui/UiAnsiText';
 import './TxSimulation.less';
 import TxSimulationCtr from './TxSimulationCtr.ts';
 import UiPanel from '@controls/ui/UiPanel';
@@ -21,7 +22,7 @@ define TxSimulation extends TxSimulationCtr {
         }
         @content {
             .ui-stack.tx-simulation {
-                +if (error) { .ui-notice.ui-notice-error role='alert' > '~[bind: error]'; }
+                +if (error) { .ui-notice.ui-notice-error role='alert' > UiAnsiText value='~[bind: error]'; }
                 +if (this.tx != null && receipt != null) {
                     TxReceipt tx='~[this.tx]' receipt='~[bind: receipt]';
                 }

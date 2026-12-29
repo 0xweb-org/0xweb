@@ -1,3 +1,4 @@
+import { SafeServiceTransport } from '@dequanto/safe/transport/SafeServiceTransport';
 import di from 'a-di';
 import alot from 'alot';
 import { ICommand } from '../ICommand';
@@ -27,6 +28,45 @@ export function CSafe() {
         ],
         subcommands: [
 
+            {
+                command: 'wallet',
+                description: ['Relay browser-signed proposals and confirmations to the configured Safe service'],
+                api: { method: 'post' },
+                params: {
+                    '--chain': { required: true, description: 'Network' },
+                    '--safe': { required: true, type: 'address', description: 'Safe address' },
+                    '--request': { required: true, type: 'object', description: 'Safe service action and signed payload' }
+                },
+                async process(args, { safe, request }, app) {
+                    const transport = new SafeServiceTransport(app.chain.client, []);
+                    const address = $address.toChecksum(safe);
+                    const { action, hash, signature, owner, data } = request;
+                    if (action === 'info') {
+                        return transport.getSafeInfo(address);
+                    }
+                    $require.TxHash(hash, 'Invalid Safe transaction hash');
+                    if (action === 'status') {
+                        const tx = await transport.getTx(hash);
+                        $require.True(tx.safe.toLowerCase() === address.toLowerCase(), 'Safe mismatch');
+                        return tx;
+                    }
+                    $require.Address(owner, 'Invalid signer address');
+                    $require.True(/^0x[0-9a-f]{130}$/i.test(signature), 'Expected a wallet signature');
+                    if (action === 'confirm') {
+                        return transport.confirmTx(hash, { signature, owner });
+                    }
+                    $require.True(action === 'propose', 'Unknown Safe request');
+                    const sender = $address.toChecksum(owner);
+                    await transport.proposeTransaction({
+                        safeAddress: address, senderAddress: sender, safeTxHash: hash,
+                        safeTransaction: {
+                            data: { ...data, to: $address.toChecksum(data.to) },
+                            signatures: new Map([[sender.toLowerCase(), { signer: sender, data: signature }]])
+                        } as any
+                    });
+                    return { hash };
+                }
+            },
             {
                 command: 'add',
                 description: [
