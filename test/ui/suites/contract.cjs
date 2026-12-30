@@ -302,7 +302,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.navigate', {url:baseUrl + '/contract/chainlink%2FToken/storage?chain=polygon'});
     await ready();
     await until("!!document.querySelector('.contract-result .ui-address-link')");
-    check(await evaluate("document.querySelector('.contract-tabs a:last-child.active').textContent === 'Storage' && storageReads[0] === '/api/c/var/chainlink/Token/admin'"), 'storage tab reads first sorted variable');
+    check(await evaluate("document.querySelector('.contract-tabs a.active').textContent === 'Storage' && storageReads[0] === '/api/c/var/chainlink/Token/admin'"), 'storage tab reads first sorted variable');
     await evaluate("document.querySelectorAll('.contract-function')[2].click()");
     await until("document.querySelector('.contract-result')?.textContent.includes('123456789')");
     check(await evaluate("storageReads[1].endsWith('/supply') && location.search.includes('var=supply')"), 'variable click automatically reads storage');
@@ -321,7 +321,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("storageTimeline.params.from && storageTimeline.params.to"), 'mapping timeline reuses the key and date range');
     await evaluate("document.querySelector('.contract-tabs a:first-child').click()");
     await until("!!document.querySelector('.contract-function[title*=balanceOf]')");
-    await evaluate("document.querySelector('.contract-tabs a:last-child').click()");
+    await evaluate("document.querySelector('.contract-tabs a[href*=storage]').click()");
     await until("document.querySelector('.contract-tabs .active').textContent === 'Storage'");
     check(await evaluate("!!document.querySelector('.contract-function[title*=balances]')"), 'storage view survives tab navigation');
     check(errors.length === 0, JSON.stringify(errors));

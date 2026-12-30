@@ -1,3 +1,5 @@
+import { IntentTemplateResolver } from '../../src/www/services/IntentTemplateResolver';
+import { IntentData } from '@core/models/IntentData';
 import type { TEth } from '@dequanto/models/TEth';
 import { SafeServiceTransport } from '@dequanto/safe/transport/SafeServiceTransport';
 import { EventFragment } from '@dequanto/abi/fragments';
@@ -239,6 +241,109 @@ UTest.create({
         }
         eq_(saved.intents[0].tx.data, data.slice(0, -1) + '2');
         eq_(saved.intents[1].tx.data, data.slice(0, -1) + '3');
+    },
+    async 'sender-dependent reads wait for a selection and refresh on change'() {
+        const owners = [];
+        const prepared = await IntentTemplateResolver.prepare({
+            id: 'test', name: 'Test', description: '', requires: [],
+            transactions: [{
+                abi: 'function redeem(uint256 shares)', to: '$contract',
+                args: {
+                    shares: {
+                        abi: 'function balanceOf(address owner) view returns (uint256)',
+                        to: '$contract', args: { owner: '$msg.sender' }
+                    }
+                }
+            }]
+        }, '0x' + '1'.repeat(40), 1, async (to, abi, args) => {
+            owners.push(args[0]);
+            return '10';
+        });
+        eq_(prepared.needsSender, true);
+        eq_((await prepared.preview()).calls[0].data, null);
+        eq_(owners.length, 0);
+        const accounts = ['0x' + '2'.repeat(40), '0x' + '3'.repeat(40)];
+        for (const address of accounts) {
+            await prepared.preview(address);
+        }
+        deepEq_(owners, accounts);
+    },
+    async 'templates resolve nested reads and append as one validated group update'() {
+        const response = await fetch(endpoint + '/api/intent-templates');
+        eq_(response.status, 200);
+        const group = (await response.json()).find(item => item.id === 'erc4626');
+        const vault = '0x1111111111111111111111111111111111111111';
+        const token = '0x2222222222222222222222222222222222222222';
+        const sender = '0x3333333333333333333333333333333333333333' as const;
+        const first = await agent.save({ from: sender, chainId: 1, data: '0x1234' });
+        const post = calls => fetch(endpoint + '/api/intent/' + first.key + '/append', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call: calls })
+        });
+        for (const template of group.templates) {
+            let quotes = 0;
+            const prepared = await IntentTemplateResolver.prepare(template, vault, 1, async (to, abi, args) => {
+                if (abi.includes('balanceOf(')) {
+                    eq_(to, token);
+                    eq_(args[0], sender);
+                    return '12345678';
+                }
+                if (abi.includes('preview')) {
+                    quotes++;
+                    eq_(to, vault);
+                    eq_(abi.includes('preview' + template.name + '('), true);
+                    eq_(args[0], '9007199254740993');
+                    return '123';
+                }
+                return abi.includes('asset(') ? token : to === token ? 6 : 18;
+            });
+            eq_(prepared.fields[0].decimals, ['withdraw', 'deposit'].includes(template.id) ? 6 : 18);
+            prepared.fields[0].value = '9007199254740993';
+            eq_(prepared.needsSender, true);
+            const preview = await prepared.preview(sender);
+            eq_(quotes, 1);
+            eq_(preview.rows[0].value, '12.345678');
+            eq_(preview.rows[1].value, ['deposit', 'withdraw'].includes(template.id) ? '0.000000000000000123' : '0.000123');
+            const calls = preview.calls.map(call => ({ ...call, sender: { type: 'eoa' as const, address: sender } }));
+            const batch = IntentData.createGroup(calls, () => 'id');
+            const tx = batch.intents.at(-1).tx;
+            eq_(tx.from, sender);
+            eq_(batch.senderLocked, true);
+            eq_(batch.intents.every(item => item.senderLocked), true);
+            eq_(tx.data.endsWith(sender.slice(2)), true);
+            if (template.id === 'mint') {
+                eq_(calls[0].data.endsWith('007b'), true);
+            }
+            if (template.id === 'deposit') {
+                const bad = await post([calls[0], { ...calls[1], data: '0x1234' }]);
+                eq_(bad.ok, false);
+                eq_((await new IntentsService().getIntent(first.key)).type, 'tx');
+                const wrong = calls.map(call => ({ ...call, sender: { type: 'eoa', address: vault } }));
+                eq_((await post(wrong)).ok, false);
+                const result = await post(calls);
+                if (!result.ok) {
+                    throw new Error(await result.text());
+                }
+                const stored = await new IntentsService().getIntent(first.key);
+                eq_(stored.type, 'group');
+                if (stored.type === 'group') {
+                    eq_(stored.intents.length, 3);
+                    eq_(stored.intents[2].tx.data, tx.data);
+                    eq_(IntentData.senderLocked(stored), true);
+                    const service = new IntentsService();
+                    const draft = { sender: { type: 'eoa' as const, name: 'Other', address: vault as TEth.Address }, delay: '', salt: '', predecessor: '' };
+                    const save = await $promise.caught(service.save(first.key, { ...stored, draft }));
+                    eq_(save.error?.message.includes('locked'), true);
+                    const sent = await $promise.caught(service.submitIntent({
+                        key: first.key, childKey: stored.intents[0].key, directSender: vault, transactionHash: hash
+                    }));
+                    eq_(sent.error?.message.includes('locked'), true);
+                    const { entries, updated } = IntentData.reorder([stored], first.key, [stored.intents[0].key]);
+                    eq_(IntentData.senderLocked(updated), false);
+                    eq_(IntentData.senderLocked(entries.find(item => item.key === stored.intents[2].key)), true);
+                }
+            }
+        }
+        await agent.remove(first.key);
     },
     async 'append promotes a single intent in place and preserves existing children'() {
         const from = '0x1111111111111111111111111111111111111111';

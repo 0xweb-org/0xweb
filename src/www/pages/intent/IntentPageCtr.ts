@@ -1,6 +1,7 @@
 import { AccountsService, BrowserAccount } from '../../services/AccountsService';
 import { BrowserIntent, IntentsService } from '../../services/IntentsService';
 import { WalletService } from '@core/www/services/WalletService';
+import { IntentData } from '../../../models/IntentData';
 import { WriterData } from '../../../models/WriterData';
 import { IntentReview } from './IntentReview';
 import { ContractsClient } from '../../clients/ContractsClient';
@@ -28,6 +29,7 @@ export class IntentPageCtr {
         request: null as BrowserIntent,
         calls: [] as ReturnType<typeof IntentReview.decode>[],
         grouped: false,
+        senderLocked: false,
         started: false,
         nextNumber: 1,
         editable: false,
@@ -236,7 +238,7 @@ export class IntentPageCtr {
             const { group } = await this.client.submitIntent(request, {
                 transactionHash: this.model.transactionHash as TEth.Hex,
                 ...(child ? { childKey: child.key } : {}),
-                ...(child || this.model.senderChanged ? { directSender: this.model.sender } : {}),
+                ...(child || this.model.senderLocked || this.model.senderChanged ? { directSender: this.model.sender } : {}),
                 ...(this.model.receipt ? { receipt: this.model.receipt } : {})
             });
             if (group && !this.abort.signal.aborted) {
@@ -294,6 +296,7 @@ export class IntentPageCtr {
         m.predecessor = state?.predecessor ?? '';
         m.source = request.source;
         m.request = request;
+        m.senderLocked = IntentData.senderLocked(request);
         m.intent = intent;
         m.grouped = request.type === 'group';
         m.started = request.type === 'group' && request.intents.some(item => !!item.transactionHash);
@@ -432,6 +435,13 @@ export class IntentPageCtr {
         } else if (!['safe', 'eoa', 'timelock'].includes(m.route)) {
             m.routeError = 'This account type is not supported for intent submission.';
         }
+        if (m.senderLocked) {
+            try {
+                IntentData.checkSender(m.request, m.senderAccount);
+            } catch (error) {
+                m.routeError = error.message;
+            }
+        }
         m.direct = m.route === 'eoa' && !m.request.submission && !m.routeError;
         const tx = { ...m.intent.tx, from: m.sender };
         if ((m.grouped && m.direct) || m.sender.toLowerCase() !== m.intent.tx.from?.toLowerCase()) {
@@ -548,6 +558,7 @@ export class IntentPageCtr {
         const items = updated.type === 'group' ? updated.intents : [updated];
         const open = new Set(m.calls.filter(call => call.open).map(call => call.key));
         m.request = updated;
+        m.senderLocked = IntentData.senderLocked(updated);
         m.intent = items[0];
         m.raw = JSON.stringify(updated, null, 2);
         m.calls = items.map(IntentReview.decode).map(call => ({ ...call, open: open.has(call.key) }));

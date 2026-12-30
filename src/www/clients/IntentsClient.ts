@@ -30,7 +30,7 @@ export class IntentsClient {
         return this.http.post({ url: '/intents/group', body: { keys: keys.join(',') }, signal: options.signal });
     }
 
-    appendCall(key: string, call: IIntentCall) {
+    appendCall(key: string, call: IIntentCall | IIntentCall[]) {
         return this.http.post<IGroupIntent>({ url: this.getUrl(key, 'append'), body: { call } });
     }
 

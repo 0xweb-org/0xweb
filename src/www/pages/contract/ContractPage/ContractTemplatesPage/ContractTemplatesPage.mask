@@ -1,0 +1,28 @@
+import '../ContractFunctionsPage/ContractFunctionsPage.less';
+import ContractTemplatesPageCtr from './ContractTemplatesPageCtr.ts';
+import UiSpinner from '@controls/ui/UiSpinner';
+import IntentTemplate from '@www/compos/IntentTemplate/IntentTemplate';
+
+define ContractTemplatesPage extends ContractTemplatesPageCtr {
+    +if (busy) {
+        .ui-empty > UiSpinner label='Loading templates…';
+    } else if (error) {
+        .ui-notice.ui-notice-error > '~[bind: error]';
+    } else if (selected) {
+        .contract-explorer {
+            aside .contract-functions aria-label='Intent templates' {
+                for (group of groups) {
+                    h2 .contract-function-group-title > '~group.standard';
+                    for (item of group.templates) {
+                        button .contract-function type='button' class='~[bind: selected.key === item.key ? "active" : ""]' x-tap='select(item)' > '~item.name';
+                    }
+                }
+            }
+            .contract-detail > +with (selected) {
+                IntentTemplate definition='~[page.selected]' address='~[page.address]' chain='~[page.chain]' chain-id='~[page.chainId]';
+            }
+        }
+    } else {
+        .ui-empty > 'No templates match this contract ABI.';
+    }
+}

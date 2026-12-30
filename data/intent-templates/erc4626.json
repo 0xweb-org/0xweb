@@ -1,0 +1,276 @@
+{
+    "id": "erc4626",
+    "kind": "group",
+    "description": "Tokenized vaults",
+    "standard": "ERC4626",
+    "templates": [
+        {
+            "id": "deposit",
+            "name": "Deposit",
+            "description": "Approve assets and deposit them for vault shares.",
+            "requires": [
+                "asset()",
+                "deposit(uint256,address)",
+                "decimals()",
+                "previewDeposit(uint256)"
+            ],
+            "transactions": [
+                {
+                    "abi": "function approve(address spender, uint256 amount) returns (bool)",
+                    "to": {
+                        "abi": "function asset() view returns (address)",
+                        "to": "$contract",
+                        "ref": "asset"
+                    },
+                    "args": {
+                        "spender": "$contract",
+                        "amount": {
+                            "input": "Assets to deposit",
+                            "type": "uint256",
+                            "decimals": {
+                                "abi": "function decimals() view returns (uint8)",
+                                "to": "$ref.asset",
+                                "ref": "assetDecimals"
+                            },
+                            "ref": "amount"
+                        }
+                    }
+                },
+                {
+                    "abi": "function deposit(uint256 assets, address receiver) returns (uint256 shares)",
+                    "to": "$contract",
+                    "args": {
+                        "assets": "$ref.amount",
+                        "receiver": "$msg.sender"
+                    }
+                }
+            ],
+            "preview": [
+                {
+                    "label": "Asset balance",
+                    "abi": "function balanceOf(address owner) view returns (uint256)",
+                    "to": "$ref.asset",
+                    "args": {
+                        "owner": "$msg.sender"
+                    },
+                    "format": {
+                        "decimals": "$ref.assetDecimals"
+                    }
+                },
+                {
+                    "label": "Expected shares",
+                    "abi": "function previewDeposit(uint256 assets) view returns (uint256 shares)",
+                    "to": "$contract",
+                    "args": {
+                        "assets": "$ref.amount"
+                    },
+                    "format": {
+                        "decimals": {
+                            "abi": "function decimals() view returns (uint8)",
+                            "to": "$contract"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "mint",
+            "name": "Mint",
+            "description": "Approve the quoted assets and mint shares. Refresh the quote if the exchange rate changes.",
+            "requires": [
+                "asset()",
+                "mint(uint256,address)",
+                "previewMint(uint256)",
+                "decimals()"
+            ],
+            "transactions": [
+                {
+                    "abi": "function approve(address spender, uint256 amount) returns (bool)",
+                    "to": {
+                        "abi": "function asset() view returns (address)",
+                        "to": "$contract",
+                        "ref": "asset"
+                    },
+                    "args": {
+                        "spender": "$contract",
+                        "amount": {
+                            "abi": "function previewMint(uint256 shares) view returns (uint256 assets)",
+                            "to": "$contract",
+                            "args": {
+                                "shares": {
+                                    "input": "Shares to mint",
+                                    "type": "uint256",
+                                    "decimals": {
+                                        "abi": "function decimals() view returns (uint8)",
+                                        "to": "$contract"
+                                    },
+                                    "ref": "amount"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "abi": "function mint(uint256 shares, address receiver) returns (uint256 assets)",
+                    "to": "$contract",
+                    "args": {
+                        "shares": "$ref.amount",
+                        "receiver": "$msg.sender"
+                    }
+                }
+            ],
+            "preview": [
+                {
+                    "label": "Asset balance",
+                    "abi": "function balanceOf(address owner) view returns (uint256)",
+                    "to": "$ref.asset",
+                    "args": {
+                        "owner": "$msg.sender"
+                    },
+                    "format": {
+                        "decimals": {
+                            "abi": "function decimals() view returns (uint8)",
+                            "to": "$ref.asset",
+                            "ref": "assetDecimals"
+                        }
+                    }
+                },
+                {
+                    "label": "Assets required",
+                    "abi": "function previewMint(uint256 shares) view returns (uint256 assets)",
+                    "to": "$contract",
+                    "args": {
+                        "shares": "$ref.amount"
+                    },
+                    "format": {
+                        "decimals": "$ref.assetDecimals"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "redeem",
+            "name": "Redeem",
+            "description": "Redeem shares for the underlying assets.",
+            "requires": [
+                "asset()",
+                "redeem(uint256,address,address)",
+                "decimals()",
+                "previewRedeem(uint256)"
+            ],
+            "transactions": [
+                {
+                    "abi": "function redeem(uint256 shares, address receiver, address owner) returns (uint256 assets)",
+                    "to": "$contract",
+                    "args": {
+                        "shares": {
+                            "input": "Shares to redeem",
+                            "type": "uint256",
+                            "decimals": {
+                                "abi": "function decimals() view returns (uint8)",
+                                "to": "$contract"
+                            },
+                            "ref": "amount"
+                        },
+                        "receiver": "$msg.sender",
+                        "owner": "$msg.sender"
+                    }
+                }
+            ],
+            "preview": [
+                {
+                    "label": "Asset balance",
+                    "abi": "function balanceOf(address owner) view returns (uint256)",
+                    "to": {
+                        "abi": "function asset() view returns (address)",
+                        "to": "$contract",
+                        "ref": "asset"
+                    },
+                    "args": {
+                        "owner": "$msg.sender"
+                    },
+                    "format": {
+                        "decimals": {
+                            "abi": "function decimals() view returns (uint8)",
+                            "to": "$ref.asset",
+                            "ref": "assetDecimals"
+                        }
+                    }
+                },
+                {
+                    "label": "Expected assets",
+                    "abi": "function previewRedeem(uint256 shares) view returns (uint256 assets)",
+                    "to": "$contract",
+                    "args": {
+                        "shares": "$ref.amount"
+                    },
+                    "format": {
+                        "decimals": "$ref.assetDecimals"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "withdraw",
+            "name": "Withdraw",
+            "description": "Withdraw assets by burning your vault shares.",
+            "requires": [
+                "asset()",
+                "withdraw(uint256,address,address)",
+                "decimals()",
+                "previewWithdraw(uint256)"
+            ],
+            "transactions": [
+                {
+                    "abi": "function withdraw(uint256 assets, address receiver, address owner) returns (uint256 shares)",
+                    "to": "$contract",
+                    "args": {
+                        "assets": {
+                            "input": "Assets to withdraw",
+                            "type": "uint256",
+                            "decimals": {
+                                "abi": "function decimals() view returns (uint8)",
+                                "to": {
+                                    "abi": "function asset() view returns (address)",
+                                    "to": "$contract",
+                                    "ref": "asset"
+                                },
+                                "ref": "assetDecimals"
+                            },
+                            "ref": "amount"
+                        },
+                        "receiver": "$msg.sender",
+                        "owner": "$msg.sender"
+                    }
+                }
+            ],
+            "preview": [
+                {
+                    "label": "Asset balance",
+                    "abi": "function balanceOf(address owner) view returns (uint256)",
+                    "to": "$ref.asset",
+                    "args": {
+                        "owner": "$msg.sender"
+                    },
+                    "format": {
+                        "decimals": "$ref.assetDecimals"
+                    }
+                },
+                {
+                    "label": "Shares required",
+                    "abi": "function previewWithdraw(uint256 assets) view returns (uint256 shares)",
+                    "to": "$contract",
+                    "args": {
+                        "assets": "$ref.amount"
+                    },
+                    "format": {
+                        "decimals": {
+                            "abi": "function decimals() view returns (uint8)",
+                            "to": "$contract"
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -8,13 +8,14 @@ import type { BrowserAccount } from './BrowserAccount';
 import type { IIntentCall } from './IIntentCall';
 
 export type IntentSettings = { sender?: BrowserAccount, delay: string, salt: string, predecessor: string };
-export type IntentChild = IGroupIntent['intents'][number] & { transactionHash?: TEth.Hex };
-export type StoredGroup = Omit<IGroupIntent, 'intents'> & {
+type SenderLock = { senderLocked?: boolean };
+export type IntentChild = SenderLock & IGroupIntent['intents'][number] & { transactionHash?: TEth.Hex };
+export type StoredGroup = SenderLock & Omit<IGroupIntent, 'intents'> & {
     intents: IntentChild[];
     directSender?: TEth.Address;
     originalChildKey?: string;
 };
-export type StoredIntent = (ITxIntent | StoredGroup) & { draft?: IntentSettings };
+export type StoredIntent = SenderLock & (ITxIntent | StoredGroup) & { draft?: IntentSettings };
 type ChildResult = IIntentResult & { parentIntent?: string, directSender?: string };
 
 export type IntentSubmission = IIntentResult & { directSender?: string, childKey?: string };
@@ -26,6 +27,17 @@ export interface ArgumentEdit {
 }
 
 export namespace IntentData {
+    export function senderLocked(intent: StoredIntent): boolean {
+        return !!intent?.senderLocked || (intent?.type === 'group' && intent.intents.some(item => item.senderLocked));
+    }
+
+    export function checkSender(intent: StoredIntent, sender: { type: string, address: string }) {
+        if (senderLocked(intent) && (!intent.account || sender?.type !== intent.account.type
+            || sender.address?.toLowerCase() !== intent.account.address.toLowerCase())) {
+            throw new Error('The sender is locked because this template uses the selected account. Create a new batch to change it.');
+        }
+    }
+
     export function started(intent: StoredIntent) {
         return intent?.type === 'group' && intent.intents.some(x => !!x.transactionHash);
     }
@@ -40,6 +52,7 @@ export namespace IntentData {
             throw new Error('Invalid child transaction or conflicting hash.');
         }
         const group = root?.type === 'group' ? root : null;
+        checkSender(root, { type: 'eoa', address: directSender });
         const child = group?.intents.find(item => item.key === childKey);
         if (root && (!child || group.submission || child.submission
             || (group.directSender && group.directSender.toLowerCase() !== directSender.toLowerCase())
@@ -82,6 +95,9 @@ export namespace IntentData {
                 || typeof sender.type !== 'string' || (sender.platform != null && typeof sender.platform !== 'string')
                 || (sender.operatorId != null && typeof sender.operatorId !== 'string')))) {
             throw new Error('Invalid sender or timelock settings.');
+        }
+        if (sender) {
+            checkSender(current, sender);
         }
         const account = sender && {
             name: sender.name, type: sender.type, address: sender.address,
@@ -136,19 +152,51 @@ export namespace IntentData {
         return { ...root, tx };
     }
 
-    export function append(pending: StoredIntent[], key: string, call: IIntentCall, nextKey: () => string, allowDraft = false): IGroupIntent {
-        if (!call || !Number.isSafeInteger(call.chainId) || typeof call.to !== 'string' || typeof call.data !== 'string'
+    function child(call: IIntentCall, key: string, parentIntent: string, account?: TIntentAccount): IntentChild {
+        if (!call || !Number.isSafeInteger(call.chainId) || typeof call.to !== 'string'
             || !/^0x[\da-f]{40}$/i.test(call.to)
-            || !/^0x[\da-f]{8}(?:[\da-f]{2})*$/i.test(call.data)
             || typeof call.value !== 'string' || !/^\d{1,78}$/.test(call.value) || BigInt(call.value) >= 2n ** 256n
             || typeof call.abi !== 'string') {
             throw new Error('Invalid contract call');
         }
         const abi = FunctionFragment.from(call.abi);
-        if (abi.selector.toLowerCase() !== call.data.slice(0, 10).toLowerCase()) {
+        if (typeof call.data !== 'string' || !/^0x[\da-f]{8}(?:[\da-f]{2})*$/i.test(call.data)
+            || abi.selector.toLowerCase() !== call.data.slice(0, 10).toLowerCase()) {
             throw new Error('The function signature does not match the calldata');
         }
+        return {
+            type: 'tx', key, parentIntent, account,
+            ...(call.sender ? { senderLocked: true } : {}),
+            tx: { from: account?.address, chainId: call.chainId, to: call.to, data: call.data, value: call.value },
+            abis: [abi.format('full')]
+        };
+    }
 
+    function batchSender(calls: IIntentCall[]): TIntentAccount {
+        const first = calls[0];
+        if (!first || calls.some(call => !call || call.chainId !== first.chainId
+            || call.sender?.address?.toLowerCase() !== first.sender?.address?.toLowerCase() || call.sender?.type !== first.sender?.type)) {
+            throw new Error('Expected calls with the same sender and network.');
+        }
+        if (first.sender) {
+            const { type, address } = first.sender;
+            return publicAccount({ type, address });
+        }
+    }
+
+    export function createGroup(calls: IIntentCall[], nextKey: () => string): StoredGroup {
+        const account = batchSender(calls);
+        const key = nextKey();
+        return {
+            key, type: 'group', account, senderLocked: !!account,
+            intents: calls.map(call => child(call, nextKey(), key, account))
+        };
+    }
+
+    export function append(pending: StoredIntent[], key: string, input: IIntentCall | IIntentCall[], nextKey: () => string, allowDraft = false): StoredGroup {
+        const calls = Array.isArray(input) ? input : [input];
+        const sender = batchSender(calls);
+        const chainId = calls[0].chainId;
         const root = pending.find(item => item.key === key);
         if (!root || started(root) || root.submission || (root.type === 'tx' && root.parentIntent != null)) {
             throw new Error('Select a pending top-level intent');
@@ -156,11 +204,15 @@ export namespace IntentData {
         const items = root.type === 'group' ? root.intents : [root];
         const from = root.account?.address ?? items[0]?.tx.from;
         if ((!from && !allowDraft) || (from && !/^0x[\da-f]{40}$/i.test(from)) || !items.length || items.some(item =>
-            item.submission || item.tx.chainId == null || BigInt(item.tx.chainId) !== BigInt(call.chainId)
+            item.submission || item.tx.chainId == null || BigInt(item.tx.chainId) !== BigInt(chainId)
             || item.tx.from?.toLowerCase() !== from?.toLowerCase())) {
             throw new Error('All calls must use the same network and sender');
         }
         const account = root.account ?? (from ? { type: 'eoa' as const, address: from as TIntentAccount['address'] } : undefined);
+        if (sender && [account, root.draft?.sender].some(item => item
+            && (item.address.toLowerCase() !== sender.address.toLowerCase() || item.type !== sender.type))) {
+            throw new Error('Choose a batch with the same sender as the template.');
+        }
         const { draft, ...original } = root;
         const group: StoredGroup & { draft?: IntentSettings } = {
             key, type: 'group', account, draft,
@@ -169,15 +221,18 @@ export namespace IntentData {
             ]
         };
         group.originalChildKey = root.type === 'group' ? root.originalChildKey : group.intents[0].key;
-        group.intents.push({
-            type: 'tx', key: nextKey(), parentIntent: key, account,
-            tx: { from: account?.address, chainId: call.chainId, to: call.to, data: call.data, value: call.value },
-            abis: [abi.format('full')]
-        });
+        if (!account && sender) {
+            group.account = sender;
+            group.intents = group.intents.map(item => ({ ...item, account: sender, tx: { ...item.tx, from: sender.address } }));
+        }
+        group.intents.push(...calls.map(call => child(call, nextKey(), key, group.account)));
+        if (sender || senderLocked(root)) {
+            group.senderLocked = true;
+        }
         return group;
     }
 
-    export function reorder(pending: TIntent[], key: string, keys: string[]) {
+    export function reorder(pending: StoredIntent[], key: string, keys: string[]) {
         const group = pending.find(item => item.key === key);
         if (group?.type !== 'group' || started(group) || group.submission || !keys.length || new Set(keys).size !== keys.length) {
             throw new Error('Expected distinct transactions from a pending group');
@@ -185,6 +240,9 @@ export namespace IntentData {
         const intents = keys.map(id => $require.notNull(group.intents.find(item => item.key === id), 'Unknown transaction'));
         const detached = group.intents.filter(item => !keys.includes(item.key));
         const updated = { ...group, intents };
+        if (group.intents.some(item => item.senderLocked)) {
+            updated.senderLocked = intents.some(item => item.senderLocked);
+        }
         // Detached requests retain the original keys so waiting writers remain reachable.
         const entries = [
             ...pending.filter(item => item.key !== key), updated,
@@ -205,6 +263,9 @@ export namespace IntentData {
             if (prior.receipt) {
                 return;
             }
+        }
+        if (senderLocked(intent)) {
+            checkSender(intent, submission?.account ?? { type: 'eoa', address: directSender ?? receipt?.from });
         }
         if (receipt && transactionHash && receipt.transactionHash !== transactionHash) {
             throw new Error('Receipt transaction hash mismatch');

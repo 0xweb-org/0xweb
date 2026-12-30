@@ -39,6 +39,10 @@ export class IntentsService {
         return { ...this.local.create(call, from), source: 'local' as const };
     }
 
+    createGroup(calls: IIntentCall[]) {
+        return this.local.createGroup(calls);
+    }
+
     removeIntent({ source, key }: BrowserIntent) {
         return this.write(source, store => store.removeIntent(key));
     }
@@ -49,7 +53,7 @@ export class IntentsService {
         return { ...saved, source };
     }
 
-    async appendCall(key: string, call: IIntentCall) {
+    async appendCall(key: string, call: IIntentCall | IIntentCall[]) {
         const { source } = await this.getIntent(key);
         return this.write(source, store => store.appendCall(key, call));
     }
@@ -181,7 +185,15 @@ class LocalIntents {
         return intent;
     }
 
-    async appendCall(key: string, call: IIntentCall) {
+    createGroup(calls: IIntentCall[]) {
+        const data = this.read();
+        const group = IntentData.createGroup(calls, () => crypto.randomUUID());
+        data.pending.push(group);
+        this.persist(data);
+        return group;
+    }
+
+    async appendCall(key: string, call: IIntentCall | IIntentCall[]) {
         const data = this.read();
         const group = IntentData.append(data.pending, key, call, () => crypto.randomUUID(), true);
         data.pending = data.pending.map(x => x.key === key ? group : x);
@@ -212,6 +224,9 @@ class LocalIntents {
             throw new Error('Use the same sender and settings before grouping browser intents.');
         }
         const group: StoredIntent = { key, type: 'group', account, intents, draft };
+        if (IntentData.senderLocked(group)) {
+            group.senderLocked = true;
+        }
         data.pending = [...data.pending.filter(item => !keys.includes(item.key)), group];
         this.persist(data);
         return group;

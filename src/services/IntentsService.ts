@@ -32,8 +32,9 @@ export class IntentsService {
         return this.agent.group(keys);
     }
 
-    async appendCall(key: string, call: IIntentCall): Promise<IGroupIntent> {
-        const ids = [await $crypto.randomUUID(), await $crypto.randomUUID()];
+    async appendCall(key: string, call: IIntentCall | IIntentCall[]): Promise<IGroupIntent> {
+        const count = Array.isArray(call) ? call.length : 1;
+        const ids = await Promise.all(Array.from({ length: count + 1 }, () => $crypto.randomUUID()));
         const pending = await this.getIntents();
         const group = IntentData.append(pending, key, call, () => ids.pop());
         // upsert merges fields, which would leave the original tx on a promoted group.

@@ -198,7 +198,7 @@ define IntentPage extends IntentPageCtr {
                             .ui-stack {
                                 .review-sender {
                                     .review-caption > 'Sender';
-                                    +if (!started && !request.submission && !transactionHash && !submitting && !changing) {
+                                    +if (!senderLocked && !started && !request.submission && !transactionHash && !submitting && !changing) {
                                         AccountPicker platform='~[bind: platform]' > dualbind value='senderAccount' x-signal='dom: selectSender';
                                         +if (senderChanged) {
                                             UiButton variant='secondary' x-tap='resetSender' > 'Reset sender';
@@ -210,7 +210,9 @@ define IntentPage extends IntentPageCtr {
                                     +if (routeError) {
                                         .ui-notice.ui-notice-error > '~[bind: routeError]';
                                     }
-                                    +if (sender && intent.tx.from && sender !== intent.tx.from) {
+                                    +if (senderLocked) {
+                                        .ui-notice > 'Sender locked. This template uses the selected account. Create a new batch to change it.';
+                                    } else if (sender && intent.tx.from && sender !== intent.tx.from) {
                                         .ui-notice > 'Sender changed from ~[bind: intent.tx.from]';
                                     }
                                 }

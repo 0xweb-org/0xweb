@@ -1,5 +1,5 @@
 import { IntentsService } from '../../services/IntentsService';
-import { IntentReview } from '../intent/IntentReview';
+import { IntentBatchPicker } from '../../services/IntentBatchPicker';
 import { FunctionFragment } from '@dequanto/abi/fragments';
 import di from 'a-di';
 import { WalletService } from '../../services/WalletService';
@@ -146,51 +146,7 @@ export class WriterCtr {
             return;
         }
         m.error = '';
-        const rect = (event.target as HTMLElement).closest('button').getBoundingClientRect();
-        const menu = this.batches;
-        const above = innerHeight - rect.bottom < 300 && rect.top > innerHeight / 2;
-        menu.style.top = above ? 'auto' : rect.bottom + 6 + 'px';
-        menu.style.bottom = above ? innerHeight - rect.top + 6 + 'px' : 'auto';
-        menu.style.left = Math.max(12, Math.min(rect.left, innerWidth - 392)) + 'px';
-        menu.style.maxHeight = Math.min(360, (above ? rect.top : innerHeight - rect.bottom) - 18) + 'px';
-        menu.showPopover();
-        if (m.listing) {
-            return;
-        }
-        m.listing = true;
-        m.batchMessage = '';
-        if (m.choices.length) {
-            m.choices = [];
-        }
-        try {
-            const { entries, warning } = await this.intents.list({ signal: this.abort.signal });
-            m.batchMessage = warning;
-            const choices = [];
-            for (const item of entries) {
-                if (item.submission || (item.type === 'group' ? item.directSender : item.parentIntent != null)) {
-                    continue;
-                }
-                const calls = item.type === 'group' ? item.intents : [item];
-                if (!calls.length || calls.some(x => (item.source === 'server' && !x.tx.from) || Number(x.tx.chainId) !== this.chainId)) {
-                    continue;
-                }
-                const preview = calls.slice(0, 3).map(IntentReview.decode)
-                    .map(call => call.target + '.' + call.name);
-                if (calls.length > 3) {
-                    preview.push('+' + (calls.length - 3) + ' more');
-                }
-                choices.push({ key: item.key, preview: preview.join(' · ') });
-            }
-            if (choices.length) {
-                m.choices = choices;
-            } else {
-                m.batchMessage = 'No pending intents on this network.';
-            }
-        } catch (error) {
-            m.batchMessage = error.message;
-        } finally {
-            m.listing = false;
-        }
+        await IntentBatchPicker.open(event, this.batches, m, this.intents, this.chainId, this.abort.signal);
     }
 
     @mask.deco.slotPrivate()

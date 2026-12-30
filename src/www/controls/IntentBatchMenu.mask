@@ -1,0 +1,21 @@
+import './IntentBatchMenu.less';
+import UiSpinner from '@controls/ui/UiSpinner';
+
+define IntentBatchMenu {
+    .writer-batches popover='auto' role='dialog' aria-label='Add to batch' {
+        button .writer-create type='button' x-tap='appendCall' > '+ New browser intent';
+        .writer-batch-caption > 'Pending intents on this network';
+        +if (listing) {
+            UiSpinner label='Loading intents…';
+        }
+        +if (batchMessage) {
+            p > '~[bind: batchMessage]';
+        }
+        +for (choice of choices) {
+            button type='button' x-tap='appendCall(choice.key)' {
+                strong > '~choice.key';
+                span > '~choice.preview';
+            }
+        }
+    }
+}

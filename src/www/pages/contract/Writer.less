@@ -10,40 +10,6 @@
     .writer-form, .writer-checks, .writer-check > div { min-width: 0; }
     .writer-form .ui-input { width: 100%; min-width: 0; }
     .writer-add > span { display: inline-flex; align-items: center; gap: 8px; }
-    .writer-batches {
-        position: fixed;
-        inset: auto;
-        width: 380px;
-        max-width: calc(100vw - 24px);
-        margin: 0;
-        padding: 6px;
-        overflow: auto;
-        overscroll-behavior: contain;
-        border: 1px solid var(--border-card);
-        border-radius: 12px;
-        box-shadow: 0 12px 32px #0001, 0 2px 8px #0001;
-        background: var(--bg-page);
-        color: var(--ink-body);
-        font-size: 13px;
-
-        .writer-create { color: var(--action-blue); font: 500 13px var(--font-sans); }
-        .writer-batch-caption, p, .ui-spinner { margin: 8px 10px; }
-        button {
-            display: grid;
-            width: 100%;
-            text-align: left;
-            background: transparent;
-            color: inherit;
-            padding: 10px;
-            gap: 4px;
-            border: 0;
-            border-radius: var(--r-input);
-            font: 12px/1.5 var(--font-mono);
-            overflow-wrap: anywhere;
-            &:hover, &:focus-visible { background: var(--state-mainnet-bg); }
-            strong { color: var(--ink-primary); }
-        }
-    }
     .writer-checks .ui-button { max-width: 100%; }
     .writer-check { display: flex; align-items: flex-start; gap: 10px; }
     .writer-check svg { width: 20px; height: 20px; flex-shrink: 0; }

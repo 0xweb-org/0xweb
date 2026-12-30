@@ -56,7 +56,7 @@ export function CIntent(): ICommand {
                 description: ['Append a contract call to a pending intent, promoting a single transaction to a batch'],
                 api: { method: 'post' },
                 params: {
-                    '--call': { description: 'Contract call with chainId, to, data, value in wei and function ABI', type: 'object', required: true }
+                    '--call': { description: 'Contract call or ordered array of calls with chainId, to, data, value in wei and function ABI', type: 'object', required: true }
                 },
                 async process([key], params) {
                     const call = typeof params.call === 'string' ? JSON.parse(params.call) : params.call;

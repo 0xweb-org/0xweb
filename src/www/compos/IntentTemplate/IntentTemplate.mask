@@ -1,0 +1,96 @@
+import IntentBatchMenu from '@controls/IntentBatchMenu';
+import './IntentTemplate.less';
+import AccountPicker from '@controls/AccountPicker/AccountPicker';
+import UiButton from '@controls/ui/UiButton';
+import IntentTemplateCtr from './IntentTemplateCtr.ts';
+import UiPanel from '@controls/ui/UiPanel';
+import UiSpinner from '@controls/ui/UiSpinner';
+import UiField from '@controls/ui/UiField';
+import UintPicker from '@controls/UintPicker/UintPicker';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+
+define IntentTemplate extends IntentTemplateCtr {
+    .ui-stack.intent-template {
+        UiPanel title='~title' description='~description' {
+            @content > .ui-stack {
+                +if (loading) {
+                    UiSpinner label='Loading template…';
+                }
+                +if (needsSender) {
+                    .ui-field {
+                        span .ui-field-label > 'Sender';
+                        AccountPicker platform='~[platform]' > dualbind value='sender' x-signal='dom: changed';
+                    }
+                }
+                +for (field of fields) {
+                    if (field.decimals != null) {
+                        label .ui-field {
+                            span .ui-field-label > '~field.label';
+                            UintPicker decimals='~[field.decimals]' label='~field.label' {
+                                dualbind value='field.value' x-signal='dom: changed';
+                            }
+                        }
+                    } else {
+                        UiField label='~field.label' type='~field.type' {
+                            input .ui-input > dualbind value='field.value' x-signal='dom: changed';
+                        }
+                    }
+                }
+                div > UiButton x-tap='showBatches' disabled='~[bind: !ready || appending]' busy='~[bind: appending]' busyText='Adding…' > 'Add to batch';
+                IntentBatchMenu;
+                +if (batchUrl) {
+                    .ui-notice role='status' {
+                        'Batch saved. '
+                        a href='~[bind: batchUrl]' x-dynamic > 'Review intent';
+                    }
+                }
+                +if (error) {
+                    .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+                }
+            }
+        }
+        if (hasPreview) {
+            UiPanel title='Preview' {
+                @content {
+                    +if (quoting) {
+                        UiSpinner label='Updating preview…';
+                    }
+                    table .ui-table.template-preview > tbody > +for (row of rows) {
+                        tr {
+                            th scope='row' > '~row.label';
+                            td {
+                                if (row.error) {
+                                    span .ui-field-error > '~row.error';
+                                } else {
+                                    code title='~row.raw' > '~row.value';
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        UiPanel title='Transactions' {
+            @content > .ui-stack {
+                +if (quoting && !hasPreview) {
+                    UiSpinner label='Updating transactions…';
+                }
+                +for (call of calls) {
+                    .template-call {
+                        .ui-row {
+                            span .text-muted > '~[call.number]';
+                            strong .mono > '~call.name';
+                            UiAddressLink address='~[call.to]' chain='~[call.chainId]';
+                        }
+                        table .ui-table > tbody > for (param of call.parameters) {
+                            tr {
+                                th scope='row' > '~param.name';
+                                td > code > '~[param.value || "—"]';
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

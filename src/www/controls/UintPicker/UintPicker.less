@@ -3,6 +3,15 @@
     min-width: 0;
     > .ui-input { padding-right: 48px; }
     > input:is(:disabled, [readonly]) + .uint-picker-trigger { display: none; }
+    .uint-picker-fixed {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--ink-secondary);
+        font: 500 14px var(--font-mono);
+        pointer-events: none;
+    }
     .uint-picker-trigger {
         position: absolute;
         inset: 3px 4px 3px auto;

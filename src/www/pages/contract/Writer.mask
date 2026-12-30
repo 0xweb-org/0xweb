@@ -1,3 +1,4 @@
+import IntentBatchMenu from '@controls/IntentBatchMenu';
 import './Writer.less';
 import WriterCtr from './WriterCtr.ts';
 import UiPanel from '@controls/ui/UiPanel';
@@ -44,22 +45,7 @@ define Writer extends WriterCtr {
                         }
                     }
                 }
-                .writer-batches popover='auto' role='dialog' aria-label='Add to batch' {
-                    button .writer-create type='button' x-tap='appendCall' > '+ New browser intent';
-                    .writer-batch-caption > 'Pending intents on this network';
-                    +if (listing) {
-                        UiSpinner label='Loading intents…';
-                    }
-                    +if (batchMessage) {
-                        p > '~[bind: batchMessage]';
-                    }
-                    +for (choice of choices) {
-                        button type='button' x-tap='appendCall(choice.key)' {
-                            strong > '~choice.key';
-                            span > '~choice.preview';
-                        }
-                    }
-                }
+                IntentBatchMenu;
                 +if (batchUrl) {
                     .ui-notice role='status' {
                         '~[bind: batchStatus] '
