@@ -68,14 +68,19 @@ UTest.create({
     async 'discovers block, contract and account tools with original argument names'() {
         let { tools } = await client.listTools();
         deepEq_(tools.map(x => x.name), [
-            'block_get', 'contract_info', 'contract_list', 'contract_abi', 'contract_read',
+            'block_get', 'contract_events', 'contract_events-summary', 'contract_events-parsed',
+            'contract_info', 'contract_list', 'contract_abi', 'contract_read', 'contract_timeline',
             'contract_write', 'contract_simulate', 'contract_calldata', 'contract_calldata-parse',
             'contract_logs', 'contract_dump', 'contract_dump-restore', 'contract_slot',
-            'contract_var', 'contract_var-set', 'contract_vars', 'accounts_list',
+            'contract_var', 'contract_var-timeline', 'contract_var-set', 'contract_vars',
+            'accounts_list', 'safe_wallet', 'intents_group', 'intents_list', 'intent-templates',
+            'intent_view', 'intent_submit', 'intent_append', 'intent_save', 'intent_edit', 'intent_reorder', 'intent_remove',
             'account_balance', 'account_view', 'account_current', 'account_rename', 'rpc',
             'abi_get', 'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',
             'tx_sign', 'tx_send', 'tx_view',
-            'auth_2fa_status', 'auth_2fa_disable', 'auth_2fa_setup', 'auth_status', 'auth_login', 'gas_price', 'gas_estimate', 'hardhat_simulate', 'config', 'ns_view', 'deployment_fetch', 'info_network', 'token_price', 'tokens_add', 'tokens_find', 'tokens_for'
+            'auth_2fa_status', 'auth_2fa_disable', 'auth_2fa_setup', 'auth_status', 'auth_login',
+            'gas_price', 'gas_estimate', 'hardhat_trace', 'hardhat_simulate-batch', 'hardhat_simulate',
+            'config', 'ns_view', 'deployment_fetch', 'info_network', 'token_price', 'tokens_add', 'tokens_find', 'tokens_for'
         ]);
         let decode = tools.find(x => x.name === 'contract_calldata-parse').inputSchema;
         deepEq_(decode.required, ['NameOrAddress', 'calldata']);
@@ -89,7 +94,7 @@ UTest.create({
         has_((schema.properties.NumberOrDate as { description: string }).description, 'timezone');
     },
 
-    async 'config tools view, get and write isolated configuration'() {
+    async 'config tools redact reads and reject writes'() {
         let fetchConfig = Config.fetch;
         let getSession = AccountsService.getSession;
         let writes: { values: unknown; deep: boolean }[] = [];
@@ -125,31 +130,30 @@ UTest.create({
             deepEq_(JSON.parse(got.content[0].text), 'cjs');
             let missing = await call({ get: 'settings.missing' });
             deepEq_(missing.structuredContent, { result: null });
-            let set = await call({ set: 'settings.target=esm;enabled=true;count=2;url=https://example.test/?a=b', local: true });
-            eq_(set.isError, undefined);
+            const defaults = await call({});
+            deepEq_(defaults.structuredContent, viewed.structuredContent);
+            const set = await call({ set: 'settings.target=esm', local: true });
+            eq_(set.isError, true);
+            has_(set.content[0].text, 'Setting configuration is only supported in the CLI');
             eq_(received.local, true);
             eq_(received.isLocal, true);
-            let expected = { settings: { target: 'esm' }, enabled: true, count: 2, url: 'https://example.test/?a=b' };
-            deepEq_(writes[0], { values: expected, deep: true });
-            deepEq_(set.structuredContent, { path: './test/bin/mcp-config/config.yml', values: expected });
-            let json = { settings: { target: 'esm' }, endpoints: ['one', 'two'], enabled: false };
-            let setJson = await call({ set: JSON.stringify(json), global: true });
-            eq_(setJson.isError, undefined);
+            const setJson = await call({ set: JSON.stringify({ enabled: false }), global: true });
+            eq_(setJson.isError, true);
+            has_(setJson.content[0].text, 'Setting configuration is only supported in the CLI');
             eq_(received.global, true);
-            deepEq_(writes[1], { values: json, deep: true });
-            let invalid = [{}, { get: 'settings', set: 'x=1' }, { view: true, local: true, global: true }, { set: '__proto__.polluted=true' }, { get: 'constructor' }, { edit: true }, { set: '{invalid' }, { set: '[]' }, { set: 'missing-assignment' }, { view: 'true' }];
+            let invalid = [{ get: 'settings', set: 'x=1' }, { view: true, local: true, global: true }, { set: '__proto__.polluted=true' }, { get: 'constructor' }, { edit: true }, { set: '{invalid' }, { set: '[]' }, { set: 'missing-assignment' }, { view: 'true' }];
             for (let args of invalid) {
                 let result = await call(args);
                 eq_(result.isError, true);
             }
-            eq_(writes.length, 2);
+            eq_(writes.length, 0);
         } finally {
             Config.fetch = fetchConfig;
             AccountsService.getSession = getSession;
         }
     },
 
-    async 'config MCP reads fresh values after a file-backed write'() {
+    async 'config MCP leaves the configuration file unchanged after a rejected write'() {
         let getSession = AccountsService.getSession;
         let path = './test/bin/mcp-config/fresh.json';
         try {
@@ -160,11 +164,11 @@ UTest.create({
             let before = await get();
             deepEq_(before.structuredContent, { result: 'before' });
             let set = await client.callTool({ name: 'config', arguments: { set: 'reviewValue=after', local: true } });
-            eq_(set.isError, undefined);
+            eq_(set.isError, true);
             let saved = await File.readAsync<any>(path, { cached: false });
-            eq_(saved.reviewValue, 'after');
+            eq_(saved.reviewValue, 'before');
             let after = await get();
-            deepEq_(after.structuredContent, { result: 'after' });
+            deepEq_(after.structuredContent, before.structuredContent);
         } finally {
             AccountsService.getSession = getSession;
             Config.clean();
@@ -204,7 +208,7 @@ UTest.create({
             local: AccountsService.DEFAULTS_PATH_LOCAL, global: AccountsService.DEFAULTS_PATH_GLOBAL,
             fetch: Config.fetch, ask: $cli.ask,
         };
-        let sessionPath = './test/bin/mcp-auth/session.json';
+        const sessionPath = `./test/bin/mcp-auth/session-${process.pid}.json`;
         let account = { name: 'Alice', address: '0x0000000000000000000000000000000000000001', key: 'private-key-fixture' };
         let seed = '0x3132333435363738393031323334353637383930' as const;
         let call = (name: string, args: Record<string, unknown> = {}) => client.callTool({ name, arguments: args });
@@ -239,7 +243,7 @@ UTest.create({
             eq_(missingSeed.isError, true);
             has_(missingSeed.content[0].text, 'Provide seed');
             let enabled = await call('auth_2fa_setup', { pin: 'test-pin', seed });
-            eq_(enabled.isError, undefined);
+            eq_(enabled.isError, undefined, enabled.content[0].text);
             deepEq_(enabled.structuredContent, { success: true });
             eq_(JSON.stringify(enabled).includes(seed), false);
             let enabledStatus = await call('auth_2fa_status');
@@ -252,7 +256,7 @@ UTest.create({
             has_(replacement.content[0].text, '2FA');
             let { code } = await new TotpService().generateTotpCode(seed);
             let disabled = await call('auth_2fa_disable', { '2fa': code });
-            eq_(disabled.isError, undefined);
+            eq_(disabled.isError, undefined, disabled.content[0].text);
             deepEq_(disabled.structuredContent, { success: true });
             let final = await call('auth_2fa_status');
             deepEq_(final.structuredContent, { enabled: false, account: account.name });
