@@ -23,7 +23,7 @@ export function CGas(): ICommand {
                 params: { ...commonParams },
                 async process(args, params, app) {
                     const result = await new GasService(app).getPrice();
-                    if (!$console.isJsonOnly() && app.config?.env !== 'api') {
+                    if (!$console.isJsonOnly() && app.env !== 'api') {
                         const format = (value: string | null) => value == null
                             ? 'Unavailable'
                             : $bigint.toGweiFromWei(BigInt(value)).toString() + ' gwei';
@@ -50,7 +50,7 @@ export function CGas(): ICommand {
                 },
                 async process(args, params, app) {
                     const result = await new GasService(app).estimate(params);
-                    if (!$console.isJsonOnly() && app.config?.env !== 'api') {
+                    if (!$console.isJsonOnly() && app.env !== 'api') {
                         $console.table([['Chain', result.chain], ['Gas', result.gas]]);
                     }
                     return result;

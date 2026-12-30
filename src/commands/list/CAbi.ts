@@ -2,7 +2,6 @@ import { ICommand } from '../ICommand';
 import { Parameters } from '@core/utils/Parameters';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
 import { $abiParser } from '@dequanto/utils/$abiParser';
-import { $logger } from '@dequanto/utils/$logger';
 import { $require } from '@dequanto/utils/$require';
 import { $console } from '@core/utils/$console';
 import { TEth } from '@dequanto/models/TEth';
@@ -218,7 +217,7 @@ export function CAbi() {
 
                     let abi = $abiParser.parseMethod(event.trim());
                     let topic0 = $abiUtils.getTopicSignature(abi);
-                    $logger.log(`bold<${topic0}>`);
+                    $console.log(`bold<${topic0}>`);
                     return topic0;
                 }
             },
@@ -242,7 +241,7 @@ export function CAbi() {
 
                     let abi = $abiParser.parseMethod(event.trim());
                     let sig = $abiUtils.getMethodSignature(abi);
-                    $logger.log(`bold<${sig}>`);
+                    $console.log(`bold<${sig}>`);
                     return sig;
                 }
             }

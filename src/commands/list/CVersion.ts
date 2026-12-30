@@ -16,7 +16,7 @@ export const CVersion: ICommand = {
         let path = env.applicationDir.combine(`/package.json`).toString();
         let json = await File.readAsync<any>( path);
         const result = { name: json.name, version: json.version };
-        if (!$console.isJsonOnly() && app?.config?.env !== 'api') {
+        if (!$console.isJsonOnly() && app?.env !== 'api') {
             $console.log(`${result.name}@${result.version}`);
         }
         return result;

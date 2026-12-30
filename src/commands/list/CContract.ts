@@ -79,7 +79,7 @@ export function CContract() {
                     }
                     for await (const chunk of stream) {
                         if (chunk.type === 'completed') {
-                            if (app.config.env !== 'api' && !$console.isJsonOnly()) {
+                            if (app.env !== 'api' && !$console.isJsonOnly()) {
                                 $console.json(chunk.summary);
                             }
                             return chunk.summary;
@@ -106,7 +106,7 @@ export function CContract() {
                 },
                 async process(args, params, app, command, signal) {
                     const service = di.resolve(ContractEventsService, app);
-                    const api = app.config.env === 'api';
+                    const api = app.env === 'api';
                     $require.True(api || params.max == null && !params.cursor, 'max and cursor are API-only options');
                     $require.True(!api && !params.stream || params.output == null && params.format == null, 'File and format options require a non-streaming CLI command');
                     if (params.stream) {

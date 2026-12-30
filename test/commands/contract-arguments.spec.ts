@@ -76,7 +76,7 @@ UTest.create({
         let requests: string[][] = [];
         let address = "0x0000000000000000000000000000000000000001";
         let service = new ContractService({
-            config: { env: "api" },
+            env: "api", config: {},
             chain: {
                 client: {
                     async getStorageAt(_address, slot) {

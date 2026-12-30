@@ -2,45 +2,54 @@ import { $logger } from '@dequanto/utils/$logger';
 
 export namespace $console {
 
-    let jsonOnly = false;
-    export function setJsonOnly(jsonOnly_: boolean) {
-        jsonOnly = jsonOnly_;
+    let mode: 'cli' | 'json' | 'silent' = 'cli';
+
+    export function setMode (env: 'cli' | 'api', jsonOnly = false) {
+        mode = env === 'api' ? 'silent' : jsonOnly ? 'json' : 'cli';
     }
-    export function isJsonOnly() {
-        return jsonOnly;
+
+    export function setJsonOnly (jsonOnly: boolean) {
+        setMode('cli', jsonOnly);
+    }
+
+    export function isJsonOnly () {
+        return mode === 'json';
     }
 
     export function log(...args: any[]) {
-        if (jsonOnly) {
+        if (mode !== 'cli') {
             return;
         }
         $logger.log(...args)
     }
-    export function result(str: string | any) {
-        if (jsonOnly) {
+    export function result(...args: any[]) {
+        if (mode !== 'cli') {
             return;
         }
-        $logger.result(str);
+        $logger.result(...args);
     }
     export function error(str: string | any) {
         $logger.error(str);
     }
 
     export function toast(str: string) {
-        if (jsonOnly) {
+        if (mode !== 'cli') {
             return;
         }
         $logger.toast(str);
     }
 
     export function table(arr: (string | number | bigint)[][]) {
-        if (jsonOnly) {
+        if (mode !== 'cli') {
             return;
         }
         return $logger.table(arr)
     }
 
     export function json (mix: any) {
+        if (mode === 'silent') {
+            return;
+        }
         console.log(stringify(mix));
     }
 

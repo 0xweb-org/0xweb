@@ -6,7 +6,7 @@ import { $promise } from '@dequanto/utils/$promise';
 UTest.create({
     async 'rejects invalid heights before querying RPC'() {
         let calls = 0;
-        let service = new BlockService({ config: { env: 'api' }, chain: {
+        let service = new BlockService({ env: 'api', config: {}, chain: {
             client: { async getBlock() { calls++; return null; } },
         } } as any);
 
@@ -19,7 +19,7 @@ UTest.create({
 
     async 'reports missing blocks and permits genesis'() {
         let requested: number;
-        let service = new BlockService({ config: { env: 'api' }, chain: {
+        let service = new BlockService({ env: 'api', config: {}, chain: {
             client: { async getBlock(number: number) { requested = number; return null; } },
         } } as any);
 
@@ -35,7 +35,7 @@ UTest.create({
             resolvedDate = date;
             return 1;
         };
-        let service = new BlockService({ config: { env: 'api' }, chain: {
+        let service = new BlockService({ env: 'api', config: {}, chain: {
             client: { async getBlock() { return { number: 1, timestamp: 1, transactions: [] }; } },
         } } as any);
 

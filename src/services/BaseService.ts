@@ -6,7 +6,7 @@ export class BaseService {
     public opts: { logger?: boolean } = {};
 
     constructor(public app: App) {
-        this.opts.logger = app.config?.env !== 'api';
+        this.opts.logger = app.env !== 'api';
     }
 
 
@@ -21,7 +21,7 @@ export class BaseService {
         if (this.opts?.logger === false) {
             return;
         }
-        $logger.result(...args);
+        $console.result(...args);
     }
     protected printLogTable (...args: Parameters<typeof $logger.table>) {
         if (this.opts?.logger === false) {

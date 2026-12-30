@@ -63,7 +63,7 @@ export function CAuth() {
                         },
                         async process(args: string[], params, app: App) {
                             let providedSeed = params.seed;
-                            if (app.config?.env === 'api') {
+                            if (app.env === 'api') {
                                 $require.notNull(providedSeed, 'Provide seed for non-interactive 2FA setup');
                             }
                             if (providedSeed != null) {

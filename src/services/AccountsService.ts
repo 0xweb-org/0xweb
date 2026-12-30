@@ -204,6 +204,44 @@ interface IAccountSession {
     }
 }
 
+namespace SessionCache {
+    let cache = {
+        maxAge: null,
+        session: null,
+        key: null,
+    } as {
+        maxAge?: number | null
+        session?: { value: IAccountSession | null } | null,
+        key?: string | null
+    };
+    export function set (params: { pin?: string | null, totp?: string | null }, value: IAccountSession | null) {
+        cache = {
+            maxAge: value == null ? Number.POSITIVE_INFINITY : Date.now() + 30_000,
+            session: { value },
+            key: (params?.pin ?? '') + (params?.totp ?? '')
+        };
+    }
+    export function get(params: { pin?: string | null, totp?: string | null }) {
+        if (cache.maxAge == null) {
+            return null;
+        }
+        if (cache.maxAge === Number.POSITIVE_INFINITY) {
+            return cache.session;
+        }
+        if (Date.now() > cache.maxAge) {
+            return null;
+        }
+        let key = (params?.pin ?? '') + (params?.totp ?? '');
+        if (cache.key === key) {
+            return cache.session;
+        }
+        return null;
+    }
+    export function clean () {
+        cache = {};
+    }
+}
+
 class SessionStorage {
     constructor (private opts: { isLocal: boolean }) {
 
@@ -212,6 +250,7 @@ class SessionStorage {
         let sessionPath = this.getSessionPath();
         let machineSecret = await $machine.id();
         let encryptedSession = await $crypto.encrypt(JSON.stringify(session), { secret: machineSecret, encoding: 'hex' });
+        SessionCache.clean();
         await File.writeAsync(sessionPath, encryptedSession, { skipHooks: true });
     }
 
@@ -219,17 +258,24 @@ class SessionStorage {
      * A stored PIN is removed unless the session's TOTP check succeeds.
      * After validation, the accepted TOTP window index is persisted.
      */
-    @memd.deco.memoize({ key: () => '' })
     async load (params: { pin?: string | null, totp?: string | null }, isSafe: boolean) {
+
+        let cache = SessionCache.get(params);
+        if (cache != null) {
+            return cache.value;
+        }
+
         let hasPin = params.pin != null;
         let session = await this.read();
         if (session == null) {
+            SessionCache.set(params, null);
             return null;
         }
         if (hasPin) {
             if (!isSafe) {
                 delete session.pin;
             }
+            SessionCache.set(params, session);
             return session;
         }
         let code = params.totp!;
@@ -239,6 +285,7 @@ class SessionStorage {
                 // Do not expose the stored PIN when 2FA is not configured.
                 delete session.pin;
             }
+            SessionCache.set(params, session);
             return session;
         }
 
@@ -250,12 +297,14 @@ class SessionStorage {
         $require.Number(totp.index, `The previously accepted TOTP window index is required`);
         if (totp.index === validation.totpWindowIndex) {
             // Reuse within the previously accepted window does not update storage.
+            SessionCache.set(params, session);
             return session;
         }
 
         $require.gte(validation.totpWindowIndex, totp.index, `The TOTP window index is older than the previously accepted window`);
         session.totp!.index = validation.totpWindowIndex!;
         await this.save(session);
+        SessionCache.set(params, session);
         return session;
     }
 

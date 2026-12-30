@@ -58,7 +58,9 @@ declare const global;
 
 export class App {
     commands = new CommandsHandler();
-    config: AppConfig & IConfigData & { env?: 'cli' | 'api' };
+    configSource: Record<string, any> = { isLocal: $cli.isLocal({}) };
+    env: 'cli' | 'api' = 'cli';
+    config: AppConfig & IConfigData;
 
     chain?: IPlatformTools
 
@@ -84,9 +86,7 @@ export class App {
         if ($cli.getParamValue('--silent') || jsonOnly) {
             $logger.config({ level: ELogLevel.ERROR })
         }
-        if (jsonOnly) {
-            $console.setJsonOnly(true);
-        }
+        $console.setMode(this.env, Boolean(jsonOnly));
 
         let { params: cliParams, args: cliArgs } = $cli.parse();
 
@@ -99,9 +99,8 @@ export class App {
                 }
             }
         }
-        if ($cli.isLocal(cliParams)) {
-            cliParams['isLocal'] = true;
-        }
+        cliParams.isLocal = $cli.isLocal(cliParams);
+        this.configSource = { isLocal: cliParams.isLocal };
 
         File.registerExtensions({
             yml: [
@@ -231,6 +230,6 @@ export class App {
     }
 
     isJsonOnly () {
-        return $console.isJsonOnly() || this.config?.env === 'api';
+        return $console.isJsonOnly() || this.env === 'api';
     }
 }

@@ -32,8 +32,8 @@ UTest.create({
             return points as any;
         };
         AccountsService.getSession = async () => ({});
-        Config.fetch = async () => ({ env: 'api' }) as any;
-        app = Object.assign(new App(), { config: { env: 'api' }, chain: { client: { platform: 'eth' } } });
+        Config.fetch = async () => ({}) as any;
+        app = Object.assign(new App(), { env: 'api', config: {}, chain: { client: { platform: 'eth' } } });
         requests = [];
     },
     $after() {
@@ -80,7 +80,7 @@ UTest.create({
                     : '0x' + ((i + 1) * 256 + 7).toString(16).padStart(64, '0'));
             }
         };
-        const service = new ContractService({ config: { env: 'api' }, chain: { client } } as any);
+        const service = new ContractService({ env: 'api', config: {}, chain: { client } } as any);
         (service as any).getPackage = async () => ({ address });
         (service as any).getSlots = async () => [{ slot: 2, position: 8, size: 8, type: 'uint8', name: 'count' }];
         const result = await service.varTimeline('Token', 'count', resolved.params as any);

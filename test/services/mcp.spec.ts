@@ -37,13 +37,15 @@ const client = {
     listTools: () => rpc('tools/list'),
     callTool: (params: { name: string; arguments: Record<string, unknown> }) => rpc('tools/call', params)
 };
+let startup: App;
 let endpoint: string;
 let chain = new HardhatProvider().client('localhost');
 
 UTest.create({
     async $before() {
         await TestNode.start();
-        let app = await new ServerService(new App()).createServer();
+        startup = new App();
+        let app = await new ServerService(startup).createServer();
         app.processor({ middleware: [middleware.bodyJson()] });
         http = createServer((req, res) => app.process(req, res));
         await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
@@ -95,23 +97,23 @@ UTest.create({
     },
 
     async 'config tools redact reads and reject writes'() {
-        let fetchConfig = Config.fetch;
+        const originalConfig = startup.config;
         let getSession = AccountsService.getSession;
         let writes: { values: unknown; deep: boolean }[] = [];
         let received: Record<string, any>;
         let config = { pin: 'mcp-fixture-secret', accounts: [{ key: 'mcp-fixture-key' }], settings: { target: 'cjs' }, e: false, edit: false, v: true, view: true };
         try {
-            AccountsService.getSession = async () => ({});
-            Config.fetch = async params => {
+            AccountsService.getSession = async params => {
                 received = params;
-                return {
-                    toJSON: () => ({ ...config }),
-                    $sources: { array: [{
-                        data: { name: 'main', path: './test/bin/mcp-config/config.yml' },
-                        write: async (values, deep) => { writes.push({ values, deep }); },
-                    }] },
-                } as any;
+                return {};
             };
+            startup.config = {
+                toJSON: () => ({ ...config }),
+                $sources: { array: [{
+                    data: { name: 'main', path: './test/bin/mcp-config/config.yml' },
+                    write: async (values, deep) => { writes.push({ values, deep }); },
+                }] },
+            } as any;
             let { tools } = await client.listTools();
             let schema = tools.find(x => x.name === 'config').inputSchema;
             deepEq_(Object.keys(schema.properties), ['view', 'local', 'global', 'set', 'get']);
@@ -135,31 +137,37 @@ UTest.create({
             const set = await call({ set: 'settings.target=esm', local: true });
             eq_(set.isError, true);
             has_(set.content[0].text, 'Setting configuration is only supported in the CLI');
-            eq_(received.local, true);
-            eq_(received.isLocal, true);
+            const isLocal = $cli.isLocal({});
+            eq_(received.local, isLocal);
+            eq_(received.isLocal, isLocal);
             const setJson = await call({ set: JSON.stringify({ enabled: false }), global: true });
             eq_(setJson.isError, true);
             has_(setJson.content[0].text, 'Setting configuration is only supported in the CLI');
-            eq_(received.global, true);
-            let invalid = [{ get: 'settings', set: 'x=1' }, { view: true, local: true, global: true }, { set: '__proto__.polluted=true' }, { get: 'constructor' }, { edit: true }, { set: '{invalid' }, { set: '[]' }, { set: 'missing-assignment' }, { view: 'true' }];
+            eq_(received.global, !isLocal);
+            eq_(received.isLocal, isLocal);
+            const conflicting = await call({ view: true, local: true, global: true });
+            deepEq_(conflicting.structuredContent, viewed.structuredContent);
+            let invalid = [{ get: 'settings', set: 'x=1' }, { set: '__proto__.polluted=true' }, { get: 'constructor' }, { edit: true }, { set: '{invalid' }, { set: '[]' }, { set: 'missing-assignment' }, { view: 'true' }];
             for (let args of invalid) {
                 let result = await call(args);
                 eq_(result.isError, true);
             }
             eq_(writes.length, 0);
         } finally {
-            Config.fetch = fetchConfig;
+            startup.config = originalConfig;
             AccountsService.getSession = getSession;
         }
     },
 
     async 'config MCP leaves the configuration file unchanged after a rejected write'() {
         let getSession = AccountsService.getSession;
+        const originalConfig = startup.config;
         let path = './test/bin/mcp-config/fresh.json';
         try {
             await File.writeAsync(path, { reviewValue: 'before' });
-            AccountsService.getSession = async () => ({ 'config-global': path } as any);
+            AccountsService.getSession = async () => ({});
             Config.clean();
+            startup.config = await Config.fetch({ configGlobal: path });
             let get = () => client.callTool({ name: 'config', arguments: { get: 'reviewValue', local: true } });
             let before = await get();
             deepEq_(before.structuredContent, { result: 'before' });
@@ -171,6 +179,7 @@ UTest.create({
             deepEq_(after.structuredContent, before.structuredContent);
         } finally {
             AccountsService.getSession = getSession;
+            startup.config = originalConfig;
             Config.clean();
             if (await File.existsAsync(path)) await File.removeAsync(path);
         }
@@ -206,7 +215,7 @@ UTest.create({
     async 'auth tools manage an isolated session without interactive prompts'() {
         let originals = {
             local: AccountsService.DEFAULTS_PATH_LOCAL, global: AccountsService.DEFAULTS_PATH_GLOBAL,
-            fetch: Config.fetch, ask: $cli.ask,
+            config: startup.config, ask: $cli.ask,
         };
         const sessionPath = `./test/bin/mcp-auth/session-${process.pid}.json`;
         let account = { name: 'Alice', address: '0x0000000000000000000000000000000000000001', key: 'private-key-fixture' };
@@ -216,9 +225,9 @@ UTest.create({
             AccountsService.DEFAULTS_PATH_LOCAL = sessionPath;
             AccountsService.DEFAULTS_PATH_GLOBAL = sessionPath;
             if (await File.existsAsync(sessionPath)) await File.removeAsync(sessionPath);
-            Config.fetch = async () => ({
+            startup.config = {
                 $sources: { array: [{ data: { name: 'accounts' }, config: { accounts: [account] } }] }
-            } as any);
+            } as any;
             $cli.ask = (async () => { throw new Error('Unexpected interactive prompt'); }) as typeof $cli.ask;
             let { tools } = await client.listTools();
             let login = tools.find(x => x.name === 'auth_login').inputSchema;
@@ -263,7 +272,7 @@ UTest.create({
         } finally {
             AccountsService.DEFAULTS_PATH_LOCAL = originals.local;
             AccountsService.DEFAULTS_PATH_GLOBAL = originals.global;
-            Config.fetch = originals.fetch;
+            startup.config = originals.config;
             $cli.ask = originals.ask;
             if (await File.existsAsync(sessionPath)) await File.removeAsync(sessionPath);
         }
@@ -336,7 +345,7 @@ UTest.create({
 
     async 'lists only public account metadata and supports empty storage'() {
         let getSession = AccountsService.getSession;
-        let fetchConfig = Config.fetch;
+        const originalConfig = startup.config;
         let accounts = [{
             name: 'Operator', address: '0x0000000000000000000000000000000000000001',
             key: 'private-key-fixture',
@@ -350,9 +359,9 @@ UTest.create({
         try {
             // Isolate account storage and session credentials from the developer's machine.
             AccountsService.getSession = async () => ({});
-            Config.fetch = async () => ({
+            startup.config = {
                 $sources: { array: [{ data: { name: 'accounts' }, config: { accounts } }] }
-            } as any);
+            } as any;
             let { tools } = await client.listTools();
             let schema = tools.find(x => x.name === 'accounts_list').inputSchema;
             deepEq_(Object.keys(schema.properties), ['pin', '2fa']);
@@ -369,7 +378,7 @@ UTest.create({
             deepEq_(result.structuredContent, { result: expected });
             deepEq_(JSON.parse(result.content[0].text), expected);
 
-            accounts = [];
+            accounts.length = 0;
             let empty = await client.callTool({ name: 'accounts_list', arguments: { '2fa': '123456' } });
             eq_(empty.isError, undefined);
             deepEq_(empty.structuredContent, { result: [] });
@@ -381,7 +390,7 @@ UTest.create({
             has_(invalid.content[0].text, 'Unknown argument: key');
         } finally {
             AccountsService.getSession = getSession;
-            Config.fetch = fetchConfig;
+            startup.config = originalConfig;
         }
     },
 
@@ -411,7 +420,7 @@ UTest.create({
 
     async 'views, selects and renames accounts through MCP without exposing keys by default'() {
         let getSession = AccountsService.getSession;
-        let fetchConfig = Config.fetch;
+        const originalConfig = startup.config;
         const address = '0x0000000000000000000000000000000000000001';
         let accounts = [{ name: 'Operator', address, key: 'p2:encrypted-key-fixture' }];
         let source = {
@@ -421,7 +430,7 @@ UTest.create({
         };
         try {
             AccountsService.getSession = async () => ({ pin: 'test-pin', 'session-account': 'Operator' });
-            Config.fetch = async () => ({ $sources: { array: [source] } } as any);
+            startup.config = { $sources: { array: [source] } } as any;
             let calls = [
                 { name: 'account_view', arguments: { accountName: 'Operator' } },
                 { name: 'account_current', arguments: {} },
@@ -459,7 +468,7 @@ UTest.create({
             }
         } finally {
             AccountsService.getSession = getSession;
-            Config.fetch = fetchConfig;
+            startup.config = originalConfig;
         }
     },
 

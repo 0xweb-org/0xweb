@@ -34,7 +34,9 @@ export function CInfo() {
                             ...(node.error ? { error: { name: node.error.name, message: node.error.message } } : {}),
                         })),
                     };
-                    if ($console.isJsonOnly() || app.config?.env === 'api') return result;
+                    if ($console.isJsonOnly() || app.env === 'api') {
+                        return result
+                    }
 
                     $console.table([
                         [

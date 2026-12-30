@@ -666,7 +666,7 @@ export class ContractService extends BaseService {
             },
             writerConfig,
         });
-        if (this.app.config.env === 'api') {
+        if (this.app.env === 'api') {
             let hash = await tx.onSent;
             return { hash };
         }
@@ -685,7 +685,7 @@ export class ContractService extends BaseService {
     }
     private async getArguments(abi: TAbiItem, params: Record<string, any>) {
         return $abiInput.parseArgumentsFromCli(abi as TEth.Abi.Item, params, {
-            env: this.app.config.env
+            env: this.app.env
         });
     }
     private async getAddress(nameOrAddress: string): Promise<TAddress> {

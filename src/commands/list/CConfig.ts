@@ -70,7 +70,7 @@ export function CConfig() {
             $require.True(!(params.local && params.global), 'Choose either --local or --global');
 
             if (params.edit) {
-                $require.True(app.config?.env !== 'api', 'Opening a configuration editor is only supported in the CLI');
+                $require.True(app.env !== 'api', 'Opening a configuration editor is only supported in the CLI');
 
                 File.registerExtensions({
                     'yml': [
@@ -103,7 +103,7 @@ export function CConfig() {
             }
 
             if (params.set != null) {
-                $require.True(app.config?.env !== 'api', 'Setting configuration is only supported in the CLI');
+                $require.True(app.env !== 'api', 'Setting configuration is only supported in the CLI');
 
                 let json = {};
                 let source = app.config.$sources.array.find(x => x.data?.name === 'main');

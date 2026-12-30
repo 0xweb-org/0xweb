@@ -75,7 +75,9 @@ export function CNs() {
                     let result = { ...record, url: null as string | null, opened: false };
                     if (!content) {
                         result.errors.content ??= 'No content record found';
-                        $console.error(result.errors.content);
+                        if (app.env !== 'api') {
+                            $console.error(result.errors.content);
+                        }
                         return result;
                     }
                     result.url = getContentUrl(content);

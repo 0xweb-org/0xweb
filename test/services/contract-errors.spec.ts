@@ -10,7 +10,7 @@ UTest.create({
         const address = '0x0000000000000000000000000000000000000001';
         let reads = 0;
         let code: string = null;
-        const service = new ContractService({ config: { env: 'api' }, chain: { client: {
+        const service = new ContractService({ env: 'api', config: {}, chain: { client: {
             platform: 'hardhat', getCode: async () => code,
         } } } as any);
         try {

@@ -1,4 +1,5 @@
 import alot from 'alot';
+import { Config } from '@dequanto/config/Config';
 import memd from 'memd';
 import { env } from 'atma-io';
 import { Application, HttpResponse, HttpService, middleware } from 'atma-server';
@@ -49,6 +50,8 @@ export class ServerService {
     @memd.deco.memoize({ perInstance: true })
     async createServer(params?: { dev?: boolean }) {
 
+        // Programmatic callers may supply an App that has not run the CLI startup.
+        this.app.config ??= await Config.fetch(this.app.configSource);
         const debug = Boolean(params?.dev ?? false);
         this.server = await Application.create({
             configs: null,
@@ -209,8 +212,8 @@ namespace ServerCommands {
         return async function (req: { body?: Record<string, any> }, res: ServerResponse, params: Record<string, any>) {
 
             let cliArgs = [];
-            let cliParams = { ...params };
-            for (let key in params) {
+            const cliParams = { ...params, ...req.body };
+            for (const key of Object.keys(params)) {
                 let index = /^cliArg(?<i>\d+)$/.exec(key);
                 if (index) {
                     cliArgs[Number(index[1])] = decodeURIComponent(params[key]);
@@ -220,11 +223,6 @@ namespace ServerCommands {
                 if (named > -1) {
                     cliArgs[named] = command.arguments![named].query ? params[key] : decodeURIComponent(params[key]);
                     continue;
-                }
-            }
-            if (req.body != null) {
-                for (let key in req.body) {
-                    cliParams[key] = req.body[key];
                 }
             }
 

@@ -238,7 +238,7 @@ export class HardhatService {
         let args = ctorAbi == null
             ? []
             : await $abiInput.parseArgumentsFromCli(ctorAbi as TEth.Abi.Item, params, {
-                env: this.app.config.env
+                env: this.app.env
             });
 
         let id = params.name ?? source.contractName;

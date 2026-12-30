@@ -13,7 +13,7 @@ const tx = { hash, to: address, input: '0x' } as unknown as TEth.Tx;
 
 function service(receipt: TEth.TxReceipt | null) {
     return new TxService({
-        config: { env: 'api' },
+        env: 'api', config: {},
         chain: { client: {
             platform: 'eth', network: 'eth',
             getTransaction: async () => tx,

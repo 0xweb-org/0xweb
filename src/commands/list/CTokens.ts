@@ -81,7 +81,7 @@ export function CTokens() {
 
                     try {
                         let token = $require.notNull(await chainTools.tokens.getKnownToken(query), `Token '${query}' not found`);
-                        if ($console.isJsonOnly() || app.config?.env === 'api') {
+                        if ($console.isJsonOnly() || app.env === 'api') {
                             return token;
                         }
                         $console.table([
@@ -169,7 +169,7 @@ export function CTokens() {
                         .toArrayAsync();
 
                     let result = { chain: chainTools.client.platform, address: eoa, balances };
-                    if ($console.isJsonOnly() || app.config?.env === 'api') {
+                    if ($console.isJsonOnly() || app.env === 'api') {
                         return result;
                     }
                     let table = balances.map(result => {
