@@ -1,5 +1,5 @@
 import { App } from '@core/app/App';
-import { CContract } from '@core/commands/list/CContract';
+import { TestNode } from '../../dequanto/test/hardhat/TestNode';
 import { ContractBase } from '@dequanto/contracts/ContractBase';
 import { HardhatProvider } from '@dequanto/hardhat/HardhatProvider';
 import { l } from '@dequanto/utils/$logger';
@@ -7,13 +7,14 @@ import { run } from 'shellbee';
 
 
 const hh = new HardhatProvider();
-const client = hh.client();
+const client = hh.client('localhost');
 const app = await new App().setChain(client);
 
 let contract: ContractBase;
 
 UTest({
     async '$before'() {
+        await TestNode.start();
         let path = './test/fixtures/contracts/StorageCounter.sol';
 
         l`Deploy: ${path}`;
@@ -91,6 +92,7 @@ UTest({
             let receipt = await app.execute([
                 `tx`,
                 `send`,
+                `--chain`, `hardhat`,
                 `--to`, `Counter`,
                 `--data`, result.data,
                 `--account`, deployer.key,
