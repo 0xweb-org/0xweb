@@ -1,9 +1,11 @@
-import { ContractsClient } from '@www/clients/ContractsClient';
+import { $abiParser } from '@dequanto/utils/$abiParser';
+import { $abiType } from '@dequanto/utils/$abiType';
+import { ContractsClient, type StorageVariable } from '../../../../clients/ContractsClient';
 import { FunctionFragment } from '@dequanto/abi/fragments';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
 import { $config } from '@dequanto/utils/$config';
 import type { TAbiItem, TAbiInput } from '@dequanto/types/TAbi';
-import type { BlockPickerValue } from '@controls/BlockPicker/BlockPickerCtr';
+import type { BlockPickerValue } from '../../../../controls/BlockPicker/BlockPickerCtr';
 
 interface ContractInput {
     name: string;
@@ -18,6 +20,7 @@ interface ContractFunction {
     id: number;
     abi: TAbiItem;
     name: string;
+    variable?: StorageVariable;
     signature: string;
     read: boolean;
     active: boolean;
@@ -33,7 +36,11 @@ interface ContractOutput {
 }
 
 export class ContractFunctionsPageCtr {
+    @mask.deco.attr({ type: 'boolean', default: false })
+    storage: boolean;
+
     model = {
+        storage: false,
         busy: true, error: '', name: '', address: '', chain: '', chainId: 1,
         block: 'latest' as BlockPickerValue,
         search: '', functions: [] as ContractFunction[], visible: [] as ContractFunction[],
@@ -48,6 +55,7 @@ export class ContractFunctionsPageCtr {
     private target = '';
 
     onRenderStart(model, ctx) {
+        this.model.storage = this.storage;
         this.target = decodeURIComponent(ctx.params.addressOrName);
         this.model.name = this.target;
         void this.load();
@@ -67,21 +75,27 @@ export class ContractFunctionsPageCtr {
             this.model.chainId = $config.getWeb3Options(this.model.chain as any).chainId;
             this.model.name = pkg?.name || this.target;
             this.model.address = pkg?.address || (/^0x[\da-f]{40}$/i.test(this.target) ? this.target : '');
-            const abi = await this.client.abi(pkg?.name || this.target, this.model.chain, options);
-            this.model.functions = abi.filter(item => item.type === 'function').map((item, id) => ({
-                id, abi: item, name: item.name,
-                signature: FunctionFragment.from(item).format('full'),
-                read: $abiUtils.isReadMethod(item), active: false,
-                inputs: (item.inputs || []).map((input, i) => ({
-                    name: input.name || `arg${i}`, type: input.type, value: '', abi: input, error: '',
-                    hint: input.type.includes('[') || input.type.startsWith('tuple')
-                        ? 'Enter JSON. Quote large integers to preserve precision.' : input.type === 'bool' ? 'true or false' : ''
-                }))
-            }));
+            if (this.storage) {
+                const vars = await this.client.variables(this.target, this.model.chain, this.abort.signal);
+                this.model.functions = vars.filter(slot => slot.name && !slot.name.endsWith('$'))
+                    .map((slot, id) => this.storageEntry(slot, id));
+            } else {
+                const abi = await this.client.abi(pkg?.name || this.target, this.model.chain, options);
+                this.model.functions = abi.filter(item => item.type === 'function').map((item, id) => ({
+                    id, abi: item, name: item.name,
+                    signature: FunctionFragment.from(item).format('full'),
+                    read: $abiUtils.isReadMethod(item), active: false,
+                    inputs: (item.inputs || []).map((input, i) => ({
+                        name: input.name || `arg${i}`, type: input.type, value: '', abi: input, error: '',
+                        hint: input.type.includes('[') || input.type.startsWith('tuple')
+                            ? 'Enter JSON. Quote large integers to preserve precision.' : input.type === 'bool' ? 'true or false' : ''
+                    }))
+                }));
+            }
             this.filter();
-            const requested = new URLSearchParams(location.search).get('fn');
+            const requested = new URLSearchParams(location.search).get(this.storage ? 'var' : 'fn');
             const functions = this.model.groups.flatMap(group => group.functions);
-            const selected = functions.find(item => FunctionFragment.from(item.abi).format('sighash') === requested)
+            const selected = functions.find(item => !item.variable && FunctionFragment.from(item.abi).format('sighash') === requested)
                 || functions.find(item => item.name === requested)
                 || functions[0];
             this.select(null, selected?.id);
@@ -94,13 +108,37 @@ export class ContractFunctionsPageCtr {
         }
     }
 
+    private storageEntry(variable: StorageVariable, id: number): ContractFunction {
+        let type = variable.type;
+        const inputs: ContractInput[] = [];
+        while (type.startsWith('mapping') || type.endsWith(']')) {
+            const mapping = !type.endsWith(']');
+            const key = mapping ? $abiType.mapping.getKeyType(type) : 'uint256';
+            const name = (mapping ? 'key' : 'index') + (inputs.length + 1);
+            inputs.push({ name, type: key, value: '', hint: '', error: '', abi: { name, type: key } });
+            type = mapping ? $abiType.mapping.getValueType(type) : type.slice(0, type.lastIndexOf('['));
+        }
+        const name = variable.name;
+        const outputs = type.startsWith('(') && !type.includes('mapping')
+            ? $abiParser.parseArguments(type + ' ' + name)
+            : [{ name, type }];
+        return {
+            id, name, variable, inputs, active: false, read: true,
+            signature: variable.type + ' ' + name,
+            abi: {
+                type: 'function', name, stateMutability: 'view',
+                inputs: inputs.map(input => input.abi), outputs
+            }
+        };
+    }
+
     @mask.deco.slotPrivate()
     filter() {
         const search = this.model.search.trim().toLowerCase();
         this.model.visible = this.model.functions.filter(item => item.signature.toLowerCase().includes(search))
             .sort((a, b) => a.name.localeCompare(b.name) || a.signature.localeCompare(b.signature));
         this.model.groups = [
-            { name: 'Read', functions: this.model.visible.filter(item => item.read) },
+            { name: this.storage ? 'Variables' : 'Read', functions: this.model.visible.filter(item => item.read) },
             { name: 'Write', functions: this.model.visible.filter(item => !item.read) }
         ].filter(group => group.functions.length > 0);
     }
@@ -130,7 +168,13 @@ export class ContractFunctionsPageCtr {
     private updateFunctionQuery() {
         const selected = this.model.selected;
         const url = new URL(location.href);
-        if (selected) {
+        if (this.storage) {
+            if (selected) {
+                url.searchParams.set('var', selected.name);
+            } else {
+                url.searchParams.delete('var');
+            }
+        } else if (selected) {
             const overloaded = this.model.functions.filter(item => item.name === selected.name).length > 1;
             url.searchParams.set('fn', overloaded
                 ? FunctionFragment.from(selected.abi).format('sighash')
@@ -194,12 +238,14 @@ export class ContractFunctionsPageCtr {
             if (invalid) {
                 throw new Error(invalid.error);
             }
-            // Validate ABI types and integer bounds before requesting a read.
-            $abiUtils.serializeMethodCallData(fn.abi, values);
-            const result = await this.client.read(this.model.address || this.target, fn.signature, this.model.chain,
-                fn.inputs.map(input => input.type === 'string' ? input.value : input.value.trim()), {
-                    signal: this.abort.signal, block: this.model.block
-                });
+            const args = fn.inputs.map(input => input.type === 'string' ? input.value : input.value.trim());
+            const options = { signal: this.abort.signal, block: this.model.block };
+            if (!fn.variable) {
+                $abiUtils.serializeMethodCallData(fn.abi, values);
+            }
+            const result = fn.variable
+                ? await this.client.variable(this.target, fn.name, this.model.chain, args, options)
+                : await this.client.read(this.model.address || this.target, fn.signature, this.model.chain, args, options);
             if (id === this.requestId && !this.abort.signal.aborted) {
                 this.model.result = JSON.stringify(result, null, 2);
                 const outputs = fn.abi.outputs || [];

@@ -15,6 +15,17 @@ export function CContract() {
         global: false,
     }, app);
 
+    const variableArgs: ICommand['arguments'] = [
+        { name: 'NameOrAddress', description: 'Contract address or installed contract name', required: true },
+        { name: 'Accessor', description: 'State variable path, e.g. users[5].balance', required: true },
+    ];
+    const timelineParams: ICommand['params'] = {
+        '--from': { description: 'Starting block number or ISO date', required: true },
+        '--to': { description: 'Ending block number, ISO date, or latest', default: 'latest' },
+        '--step, --interval': { description: 'Positive interval in seconds or duration such as 2h or 1d', required: true },
+        '--timestamp-sample-every': { description: 'Load a timestamp every N points; 1 loads exact timestamps', type: 'number' },
+    };
+
     const eventParams: ICommand['params'] = {
         ...Parameters.chain(),
         '--from': { description: 'Inclusive ISO start date', required: true },
@@ -283,10 +294,7 @@ export function CContract() {
                 ],
                 params: {
                     '-c, --chain': { description: "Chain to use. Defaults to the installed contract's chain" },
-                    '--from': { description: 'Starting block number or ISO date', required: true },
-                    '--to': { description: 'Ending block number, ISO date, or latest', default: 'latest' },
-                    '--step, --interval': { description: 'Positive interval in seconds or duration such as 2h or 1d', required: true },
-                    '--timestamp-sample-every': { description: 'Load a timestamp every N points; 1 loads exact timestamps', type: 'number' },
+                    ...timelineParams,
                     '--address': { description: 'Override the contract address', type: 'address' },
                     '--account': { description: 'Account name or address to use as the caller' },
                     '--abi': { description: 'Explicit function ABI, including read mutability and outputs' },
@@ -602,23 +610,13 @@ export function CContract() {
             {
                 command: 'var',
                 description: [ `Read a contract state variable` ],
-                arguments: [
-                    {
-                        name: 'NameOrAddress',
-                        description: 'Contract address or name of an installed contract',
-                        required: true
-                    },
-                    {
-                        name: 'Accessor',
-                        description: 'State variable path, e.g. users[5].balance',
-                        required: true
-                    },
-                ],
+                arguments: variableArgs,
                 params: {
                     ...Parameters.chain({ required: false }),
                     '--json': {
                         description: 'Print the state variable value as JSON to stdout'
                     },
+                    '--block': { description: 'Block number, ISO date, or latest' },
                     '--slot': {
                         description: 'Override the storage slot for this variable',
                         type: 'string'
@@ -633,11 +631,27 @@ export function CContract() {
                     let [ nameOrAddress, selector ] = args;
                     let service = di.resolve(ContractService, app);
                     let value = await service.varLoad(nameOrAddress, selector, {
+                        block: params.block,
                         slot: params.slot,
                         type: params.type,
                         offset: params.offset,
                     });
                     return value;
+                }
+            },
+            {
+                command: 'var-timeline',
+                description: ['Read a storage variable at up to 240 historical blocks using batched RPC. Historical state requires an archive RPC.'],
+                example: '0xweb contract var-timeline WETH name --chain eth --from 20000000 --to 20001000 --interval 1h --json',
+                arguments: variableArgs,
+                params: {
+                    ...Parameters.chain({ required: false }),
+                    ...timelineParams,
+                    '--json': { description: 'Print timeline points as JSON' },
+                },
+                api: {},
+                async process([name, path], params, app) {
+                    return di.resolve(ContractService, app).varTimeline(name, path, params);
                 }
             },
             {

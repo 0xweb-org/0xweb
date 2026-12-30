@@ -15,6 +15,9 @@ export class TimelineChartViewerCtr {
     @mask.deco.attr()
     abi: TAbiItem;
 
+    @mask.deco.attr({ default: '' })
+    variable: string;
+
     @mask.deco.attr({ default: null })
     args: string[];
 
@@ -70,7 +73,7 @@ export class TimelineChartViewerCtr {
             this.chart.clear();
             Object.assign(this.model, { busy: true, error: '', points: null, failures: [], missingTimestamps: 0 });
             const points = await this.loader.load({
-                address: this.address, chain: this.chain, abi: this.abi, args: this.model.inputs.map(input => input.value),
+                address: this.address, chain: this.chain, abi: this.abi, variable: this.variable, args: this.model.inputs.map(input => input.value),
                 fromTimestamp: new Date(this.model.range.from), toTimestamp: new Date(this.model.range.to), interval: this.model.interval
             }, abort.signal);
             if (id !== this.requestId || abort.signal.aborted) {

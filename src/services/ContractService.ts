@@ -4,7 +4,7 @@ import { Directory, File, env } from 'atma-io';
 import { PackageService } from './PackageService';
 import { GeneratorFromAbi } from '@dequanto/gen/GeneratorFromAbi';
 import { IPackageItem } from '@core/models/IPackageJson';
-import { ContractReader } from '@dequanto/contracts/ContractReader';
+import { ContractReader, type ContractTimelinePoint } from '@dequanto/contracts/ContractReader';
 import { TxTopicInMemoryProvider } from '@dequanto/txs/receipt/TxTopicInMemoryProvider';
 import { ContractWriter } from '@dequanto/contracts/ContractWriter';
 import { AccountsService } from './AccountsService';
@@ -22,6 +22,7 @@ import { ITxLogItem } from '@dequanto/txs/receipt/ITxLogItem';
 import { BlockDateResolver } from '@dequanto/blocks/BlockDateResolver';
 import { Web3Client } from '@dequanto/clients/Web3Client';
 import { $abiParser } from '@dequanto/utils/$abiParser';
+import { StorageTimeline } from './StorageTimeline';
 import { SlotsStorage } from '@dequanto/solidity/SlotsStorage';
 import { ISlotVarDefinition } from '@dequanto/solidity/SlotsParser/models';
 import { ContractDumpService } from './ContractDumpService';
@@ -194,6 +195,10 @@ export class ContractService extends BaseService {
                 interval, timestampSampleEvery: params.timestampSampleEvery
             }
         });
+        return this.printTimeline(points);
+    }
+
+    private printTimeline(points: ContractTimelinePoint[]) {
         this.printLogTable([
             ['Block', 'Timestamp (Unix seconds)', 'Value', 'Error'],
             ...points.map(point => [
@@ -484,33 +489,51 @@ export class ContractService extends BaseService {
         ]);
         return slots;
     }
+
+    async varTimeline(nameOrAddress: string, path: string, params: ITimelineParams) {
+        const from = this.parseTimelineBound(params.from, 'from');
+        const to = params.to == null || params.to === 'latest' ? null : this.parseTimelineBound(params.to, 'to');
+        const pkg = await this.getPackage(nameOrAddress);
+        const slots = await this.getSlots(pkg);
+        const points = await StorageTimeline.load(this.chain.client, pkg.address, slots, path, {
+            from, to, interval: params.interval, timestampSampleEvery: params.timestampSampleEvery
+        });
+        return this.printTimeline(points);
+    }
+
     async varLoad(nameOrAddress: string | TAddress, path: string, info?: {
+        block?: number | string
         slot?: number | string
         type?: string
         offset?: string
     }) {
         $require.True(info?.offset == null, '--offset is not supported');
         $require.True((info?.slot != null) === (info?.type != null), 'Provide --slot and --type together');
-        let storage: SlotsStorage;
+        const bound = info?.block == null || info.block === 'latest' ? null : this.parseTimelineBound(info.block, 'block');
+        let address: TAddress;
+        let slots: ISlotVarDefinition[];
         if (info?.slot != null && info?.type != null) {
             $require.True(/^(0x[\da-f]+|\d+)$/i.test(String(info.slot)), '--slot must be a nonnegative integer');
             let slot = BigInt(info.slot);
             $require.True(slot < (1n << 256n), 'Storage slots must fit in 256 bits');
-            let address = await this.getAddress(nameOrAddress);
+            address = await this.getAddress(nameOrAddress);
             let name = $require.notNull(/^[\w_]+/.exec(path), `Invalid storage path: ${path}`)[0];
-            let slots = [
+            slots = [
                 { name, type: info.type, slot, position: 0, size: null },
             ];
-            storage = SlotsStorage.createWithClient(this.chain.client, address, slots);
         } else {
-            let pkg = await this.getPackage(nameOrAddress);
-            let slots = await this.getSlots(pkg);
-            storage = SlotsStorage.createWithClient(this.chain.client, pkg.address, slots);
+            const pkg = await this.getPackage(nameOrAddress);
+            address = pkg.address;
+            slots = await this.getSlots(pkg);
         }
+        const blockNumber = bound?.timestamp != null
+            ? await new BlockDateResolver(this.chain.client).getBlockNumberFor(new Date(bound.timestamp * 1_000))
+            : bound?.block;
+        const storage = SlotsStorage.createWithClient(this.chain.client, address, slots, { blockNumber });
         this.printLogToast(`Loading storage of "${path}"`);
         let result = await storage.get(path);
         if (result != null && typeof result === 'object') {
-            this.printLog(JSON.stringify(result, null, '  '));
+            this.printLog(JSON.stringify(result, (_, v) => typeof v === 'bigint' ? String(v) : v, '  '));
         } else {
             this.printLog(result);
         }
@@ -705,12 +728,16 @@ export class ContractService extends BaseService {
         return mix as TAbiItem[];
     }
     private async getSlots(pkg: IPackageItem): Promise<ISlotVarDefinition[]> {
-        let code = await File.readAsync<string>(pkg.main, { skipHooks: true });
+        const code = pkg.binding ?? (pkg.main && await File.readAsync<string>(pkg.main, { skipHooks: true }));
+        $require.notNull(code, 'No storage layout available for this contract');
         // parse from ts-generated code (consider to output slots in extra file like abi json)
         let rgxStart = /^\s*\$slots\s*=\s*\[/mg;
         let rgxStartMatch = rgxStart.exec(code);
         if (rgxStartMatch == null) {
-            throw new Error(`${pkg.main} has no generated $slots field`);
+            throw new Error(`${pkg.main ?? pkg.name} has no generated $slots field`);
+        }
+        if (/^\s*\]/.test(code.slice(rgxStart.lastIndex))) {
+            return [];
         }
         let rgxEnd = /^\s*\]/mg;
         rgxEnd.lastIndex = rgxStartMatch.index;

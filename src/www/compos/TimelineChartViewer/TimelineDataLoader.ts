@@ -6,6 +6,7 @@ export interface TimelineRequest {
     address: string;
     chain: string;
     abi: TAbiItem;
+    variable?: string;
     args?: string[];
     fromTimestamp: Date;
     toTimestamp: Date;
@@ -39,6 +40,11 @@ export class TimelineDataLoader {
                 || input.type === 'bytes32' && !/^0x[\da-f]{64}$/i.test(value)) {
                 throw new Error(`Provide a valid ${input.type} value for ${input.name || `arg${i}`}.`);
             }
+        }
+        if (request.variable) {
+            return this.client.variableTimeline(request.address, request.variable, request.chain, request.args ?? [], {
+                from: fromTimestamp, to: toTimestamp, interval: duration, signal
+            });
         }
         return this.client.timeline(request.address, FunctionFragment.from(abi).format('full'), request.chain, request.args ?? [], {
             from: fromTimestamp, to: toTimestamp, interval: duration, signal

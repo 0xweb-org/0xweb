@@ -7,6 +7,13 @@ export interface InstalledContract {
     platform: string;
 }
 
+export interface StorageVariable {
+    name: string;
+    type: string;
+    slot: number | string;
+    position: number;
+}
+
 export interface ContractInfo {
     address: string;
     contractName?: string;
@@ -32,6 +39,37 @@ export interface ContractTimelineOptions extends HttpOptions {
 
 export class ContractsClient {
     constructor(private http = new HttpClient()) {}
+
+    variables(target: string, chain: string, signal?: AbortSignal) {
+        return this.http.get<StorageVariable[]>('/c/vars/' + encodeURIComponent(target), { params: { chain }, signal });
+    }
+
+    private storageUrl(command: 'var' | 'var-timeline', target: string, variable: string, args: string[]) {
+        const path = variable + args.map(value => {
+            if (/[\[\]'"]/.test(value)) {
+                throw new Error('Unsupported character in storage key.');
+            }
+            if (/^\d+$/.test(value) && !Number.isSafeInteger(Number(value))) {
+                throw new Error('This storage key exceeds the supported integer range.');
+            }
+            return '[' + value + ']';
+        }).join('');
+        return '/c/' + command + '/' + encodeURIComponent(target) + '/' + encodeURIComponent(path);
+    }
+
+    variable(target: string, name: string, chain: string, args: string[], options: ContractReadOptions) {
+        const { block, signal } = options;
+        return this.http.get<unknown>(this.storageUrl('var', target, name, args), {
+            signal, params: { chain, block: block instanceof Date ? block.toISOString() : block === 'latest' ? undefined : block }
+        });
+    }
+
+    variableTimeline(target: string, name: string, chain: string, args: string[], options: ContractTimelineOptions) {
+        return this.http.get<ContractTimelinePoint[]>(this.storageUrl('var-timeline', target, name, args), {
+            signal: options.signal,
+            params: { chain, from: options.from.toISOString(), to: options.to.toISOString(), interval: options.interval }
+        });
+    }
 
     timeline(nameOrAddress: string, signature: string, chain: string, args: string[], options: ContractTimelineOptions) {
         return this.http.get<ContractTimelinePoint[]>(`/c/timeline/${encodeURIComponent(nameOrAddress)}/${encodeURIComponent(signature)}`, {

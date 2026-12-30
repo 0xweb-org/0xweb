@@ -50,6 +50,7 @@ export interface IPackageItem {
     contractName: string
     id?: string
     main: string
+    binding?: string
     abi?: TAbiItem[]
     implementation?: TAddress
     source?: { path: string } | {

@@ -30,6 +30,19 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                 };
             } else if (url.pathname === '/api/c/list') {
                 result = [{name:'chainlink/Token',address,platform:'polygon'}, {name:'Token',address,platform:'polygon'}];
+            } else if (url.pathname.startsWith('/api/c/vars/')) {
+                window.storageReads = [];
+                result = [
+                    { name:'supply', type:'uint256', slot:2, position:0 },
+                    { name:'admin', type:'address', slot:1, position:0 },
+                    { name:'balances', type:'mapping(address => uint256)', slot:3, position:0 }
+                ];
+            } else if (url.pathname.startsWith('/api/c/var/')) {
+                storageReads.push(decodeURIComponent(url.pathname));
+                result = url.pathname.endsWith('/admin') ? address : '123456789';
+            } else if (url.pathname.startsWith('/api/c/var-timeline/')) {
+                window.storageTimeline = { path:decodeURIComponent(url.pathname), params:Object.fromEntries(url.searchParams) };
+                result = [{block:{number:1,timestamp:1797000000},value:'123456789',error:null}];
             } else if (url.pathname.startsWith('/api/c/abi/')) {
                 window.abiPath = url.pathname;
                 result = abi;
@@ -286,5 +299,30 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("document.querySelector('.ai-assistant-start').click()");
     await until('!!window.contractPrompt');
     check(await evaluate("contractPrompt.includes('contract Vault is Base') && contractPrompt.includes('<b>Base</b>') && contractPrompt.includes('0x'+'2'.repeat(40)) && contractPrompt.includes('0x'+'1'.repeat(40))"), 'model receives implementation files and both addresses');
+    await send('Page.navigate', {url:baseUrl + '/contract/chainlink%2FToken/storage?chain=polygon'});
+    await ready();
+    await until("!!document.querySelector('.contract-result .ui-address-link')");
+    check(await evaluate("document.querySelector('.contract-tabs a:last-child.active').textContent === 'Storage' && storageReads[0] === '/api/c/var/chainlink/Token/admin'"), 'storage tab reads first sorted variable');
+    await evaluate("document.querySelectorAll('.contract-function')[2].click()");
+    await until("document.querySelector('.contract-result')?.textContent.includes('123456789')");
+    check(await evaluate("storageReads[1].endsWith('/supply') && location.search.includes('var=supply')"), 'variable click automatically reads storage');
+    await evaluate("document.querySelector('.timeline-refresh').click()");
+    await until("!!window.storageTimeline && !!document.querySelector('.timeline-viewer .apexcharts-svg')");
+    check(await evaluate("storageTimeline.path.endsWith('/chainlink/Token/supply') && storageTimeline.params.interval === '6h' && storageTimeline.params.chain === 'polygon'"), 'storage timeline uses contract and range');
+    await screenshot('storage');
+    await evaluate("document.querySelectorAll('.contract-function')[1].click()");
+    await until("!!document.querySelector('.contract-argument')");
+    check(await evaluate("storageReads.length === 2"), 'mapping waits for a key');
+    await evaluate(`var keyField=document.querySelector('.contract-argument'); keyField.value='0x'+'3'.repeat(40); keyField.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('.contract-read-form').requestSubmit()`);
+    await until("storageReads.length === 3");
+    check(await evaluate("storageReads[2].endsWith('/balances[0x'+'3'.repeat(40)+']')"), 'mapping key passed to storage reader');
+    await evaluate("document.querySelector('.timeline-refresh').click()");
+    await until("storageTimeline.path.endsWith('/balances[0x'+'3'.repeat(40)+']')");
+    check(await evaluate("storageTimeline.params.from && storageTimeline.params.to"), 'mapping timeline reuses the key and date range');
+    await evaluate("document.querySelector('.contract-tabs a:first-child').click()");
+    await until("!!document.querySelector('.contract-function[title*=balanceOf]')");
+    await evaluate("document.querySelector('.contract-tabs a:last-child').click()");
+    await until("document.querySelector('.contract-tabs .active').textContent === 'Storage'");
+    check(await evaluate("!!document.querySelector('.contract-function[title*=balances]')"), 'storage view survives tab navigation');
     check(errors.length === 0, JSON.stringify(errors));
 };

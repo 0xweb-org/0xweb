@@ -173,9 +173,10 @@ export class PackageService {
         let abi = result.files?.find(x => x.kind === 'abi');
         return <IPackageItem> {
             platform: platform,
-            address: result.address,
+            address,
             name: result.contractName,
             contractName: result.contractName,
+            binding: result.files?.find(x => x.kind === 'binding')?.content,
             abi: JSON.parse(abi?.content ?? '[]'),
             implementation: result.implementation,
         }

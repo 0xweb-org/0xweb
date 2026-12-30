@@ -55,12 +55,17 @@ define ContractPage extends ContractPageCtr {
             a class="~[bind: section === 'events' ? 'active' : '']" aria-current="~[bind: section === 'events' ? 'page' : null]" href='~[bind: contractRoute.base + "/events" + contractRoute.query]' x-dynamic > 'Events';
             a class="~[bind: section === 'live' ? 'active' : '']" aria-current="~[bind: section === 'live' ? 'page' : null]" href='~[bind: contractRoute.base + "/live" + contractRoute.query]' x-dynamic > 'Live';
             a class="~[bind: section === 'code' ? 'active' : '']" aria-current="~[bind: section === 'code' ? 'page' : null]" href='~[bind: contractRoute.base + "/code" + contractRoute.query]' x-dynamic > 'Code';
+            a class="~[bind: section === 'storage' ? 'active' : '']" aria-current="~[bind: section === 'storage' ? 'page' : null]" href='~[bind: contractRoute.base + "/storage" + contractRoute.query]' x-dynamic > 'Storage';
         }
         +with (contractRoute) {
             ViewManager {
                 View route='contract/:addressOrName/?functions' {
                     import ContractFunctionsPage from './ContractFunctionsPage/ContractFunctionsPage';
                     ContractFunctionsPage;
+                }
+                View route='contract/:addressOrName/storage' {
+                    import ContractFunctionsPage from './ContractFunctionsPage/ContractFunctionsPage';
+                    ContractFunctionsPage storage;
                 }
                 View route='contract/:addressOrName/events' {
                     import ContractEventsPage from './ContractEventsPage/ContractEventsPage';
