@@ -23,6 +23,9 @@ import { BlockDateResolver } from '@dequanto/blocks/BlockDateResolver';
 import { Web3Client } from '@dequanto/clients/Web3Client';
 import { $abiParser } from '@dequanto/utils/$abiParser';
 import { StorageTimeline } from './StorageTimeline';
+import { ExplorerContract } from './ExplorerContract';
+import { SourceCodeProvider } from '@dequanto/solidity/SourceCodeProvider';
+import { SlotsParser } from '@dequanto/solidity/SlotsParser';
 import { SlotsStorage } from '@dequanto/solidity/SlotsStorage';
 import { ISlotVarDefinition } from '@dequanto/solidity/SlotsParser/models';
 import { ContractDumpService } from './ContractDumpService';
@@ -728,7 +731,14 @@ export class ContractService extends BaseService {
         return mix as TAbiItem[];
     }
     private async getSlots(pkg: IPackageItem): Promise<ISlotVarDefinition[]> {
-        const code = pkg.binding ?? (pkg.main && await File.readAsync<string>(pkg.main, { skipHooks: true }));
+        if (!pkg.main && pkg.address) {
+            const { client, explorer } = this.chain;
+            const source = await ExplorerContract.source(explorer, pkg.implementation ?? pkg.address);
+            $require.notEmpty(Object.keys(source.sources), 'No verified source available for storage layout');
+            const { main, files } = await new SourceCodeProvider(client, explorer).getSourceCode(source);
+            return SlotsParser.slots({ path: main.path, code: main.content }, main.contractName, { files });
+        }
+        const code = await File.readAsync<string>(pkg.main, { skipHooks: true });
         $require.notNull(code, 'No storage layout available for this contract');
         // parse from ts-generated code (consider to output slots in extra file like abi json)
         let rgxStart = /^\s*\$slots\s*=\s*\[/mg;

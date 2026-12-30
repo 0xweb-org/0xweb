@@ -16,6 +16,7 @@ de_**.bat
 
 # in progress
 src/www/v0
+src/www/spec/local
 index.html
 
 # local dev assets

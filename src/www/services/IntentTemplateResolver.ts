@@ -6,7 +6,7 @@ import { FunctionFragment } from '@dequanto/abi/fragments';
 import type { TAbiItem } from '@dequanto/types/TAbi';
 import type { TEth } from '@dequanto/models/TEth';
 
-type Read = (to: string, abi: string, args: string[]) => Promise<unknown>;
+type Read = (to: TEth.Address, abi: TAbiItem, args: string[]) => Promise<unknown>;
 type ReadContext = { sender?: string, reads: Map<string, Promise<unknown>> };
 export type PreviewRow = { label: string, value: string, raw: string, error?: string };
 export type TemplateField = { label: string, type: string, decimals?: number, value: string, ref: string };
@@ -16,7 +16,8 @@ export namespace IntentTemplateResolver {
     export function matches(template: IIntentTemplate, abi: TAbiItem[]) {
         const signatures = new Set(abi.filter(item => item.type === 'function')
             .map(item => FunctionFragment.from(item).format('sighash')));
-        return template.requires.every(signature => signatures.has(signature));
+        return template.requires.every(signature => signatures.has(signature))
+            && !template.excludes?.some(signature => signatures.has(signature));
     }
 
     export async function prepare(template: IIntentTemplate, contract: string, chainId: number, read: Read) {
@@ -42,7 +43,7 @@ export namespace IntentTemplateResolver {
                 if (!node.ref) {
                     throw new Error('Template inputs require a reference.');
                 }
-                fields.push({ label: node.input, type: node.type, ref: node.ref, value: '' });
+                fields.push({ label: node.input, type: node.type, ref: node.ref, value: node.defaultValue ?? '' });
                 if (typeof node.decimals === 'object') {
                     collect(node.decimals);
                 }
@@ -109,7 +110,7 @@ export namespace IntentTemplateResolver {
             const reads = args.length && ctx ? ctx.reads : cache;
             const key = JSON.stringify([to, node.abi, args]);
             if (!reads.has(key)) {
-                reads.set(key, read(to, node.abi, args).catch(error => {
+                reads.set(key, read(to, abi, args).catch(error => {
                     if (reads === cache) {
                         reads.delete(key);
                     }

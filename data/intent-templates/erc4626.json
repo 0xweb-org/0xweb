@@ -6,6 +6,7 @@
     "templates": [
         {
             "id": "deposit",
+            "excludes": ["requestDeposit(uint256,address,address)"],
             "name": "Deposit",
             "description": "Approve assets and deposit them for vault shares.",
             "requires": [
@@ -75,6 +76,7 @@
         },
         {
             "id": "mint",
+            "excludes": ["requestDeposit(uint256,address,address)"],
             "name": "Mint",
             "description": "Approve the quoted assets and mint shares. Refresh the quote if the exchange rate changes.",
             "requires": [
@@ -150,6 +152,7 @@
         },
         {
             "id": "redeem",
+            "excludes": ["requestRedeem(uint256,address,address)"],
             "name": "Redeem",
             "description": "Redeem shares for the underlying assets.",
             "requires": [
@@ -212,6 +215,7 @@
         },
         {
             "id": "withdraw",
+            "excludes": ["requestRedeem(uint256,address,address)"],
             "name": "Withdraw",
             "description": "Withdraw assets by burning your vault shares.",
             "requires": [

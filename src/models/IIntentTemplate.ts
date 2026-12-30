@@ -11,6 +11,7 @@ export interface IIntentTemplate {
     name: string;
     description: string;
     requires: string[];
+    excludes?: string[];
     transactions: TemplateCall[];
     preview?: TemplatePreview[];
 }
@@ -29,6 +30,7 @@ export interface TemplateCall {
 
 export interface TemplateInput {
     input: string;
+    defaultValue?: string;
     type: string;
     decimals?: number | TemplateCall;
     ref: string;

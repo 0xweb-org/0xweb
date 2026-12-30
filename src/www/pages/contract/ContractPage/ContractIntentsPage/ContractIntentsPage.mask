@@ -1,9 +1,9 @@
 import '../ContractFunctionsPage/ContractFunctionsPage.less';
-import ContractTemplatesPageCtr from './ContractTemplatesPageCtr.ts';
+import ContractIntentsPageCtr from './ContractIntentsPageCtr.ts';
 import UiSpinner from '@controls/ui/UiSpinner';
 import IntentTemplate from '@www/compos/IntentTemplate/IntentTemplate';
 
-define ContractTemplatesPage extends ContractTemplatesPageCtr {
+define ContractIntentsPage extends ContractIntentsPageCtr {
     +if (busy) {
         .ui-empty > UiSpinner label='Loading templates…';
     } else if (error) {

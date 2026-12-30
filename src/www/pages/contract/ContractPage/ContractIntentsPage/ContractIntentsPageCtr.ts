@@ -6,7 +6,7 @@ import type { IIntentTemplate, IIntentTemplateGroup } from '../../../../../model
 
 type Choice = IIntentTemplate & { key: string };
 
-export class ContractTemplatesPageCtr {
+export class ContractIntentsPageCtr {
     model = {
         busy: true, error: '', address: '', chain: '', chainId: 0,
         groups: [] as { standard: string, templates: Choice[] }[],

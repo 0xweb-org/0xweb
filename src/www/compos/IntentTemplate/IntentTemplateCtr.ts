@@ -3,7 +3,7 @@ import { AccountsService, BrowserAccount } from '../../services/AccountsService'
 import { IntentsService } from '../../services/IntentsService';
 import { IntentBatchPicker } from '../../services/IntentBatchPicker';
 import { IntentTemplateResolver, TemplateField, PreviewCall, PreviewRow } from '../../services/IntentTemplateResolver';
-import { ContractsClient } from '../../clients/ContractsClient';
+import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
 import type { IIntentTemplate } from '../../../models/IIntentTemplate';
 
 export class IntentTemplateCtr {
@@ -44,11 +44,14 @@ export class IntentTemplateCtr {
     }
 
     private async initialize() {
-        const client = new ContractsClient();
         const { signal } = this.abort;
         try {
+            const client = await Web3ClientFactory.getAsync(this.chainId);
             const prepared = await IntentTemplateResolver.prepare(this.definition, this.address, this.chainId,
-                (to, abi, args) => client.read(to, abi, this.chain, args, { signal }));
+                async (address, abi, params) => {
+                    signal.throwIfAborted();
+                    return client.readContract({ address, abi, method: abi.name, params });
+                });
             if (signal.aborted) {
                 return;
             }
@@ -58,7 +61,9 @@ export class IntentTemplateCtr {
             this.model.fields = prepared.fields;
             await this.refresh(++this.revision);
         } catch (error) {
-            this.model.error = error.message;
+            if (!signal.aborted) {
+                this.model.error = error.message;
+            }
         } finally {
             this.model.loading = false;
         }

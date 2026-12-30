@@ -32,7 +32,7 @@ export function CAbi() {
                 },
                 api: { method: 'get' },
                 async process(args, params, app) {
-                    const result = await AbiService.get(params.contracts, params.chain);
+                    const result = await AbiService.get(params.contracts, params.chain, app?.chain?.explorer);
                     if (!app?.isJsonOnly() && !$console.isJsonOnly()) {
                         $console.json(result);
                     }

@@ -42,10 +42,10 @@ UTest.create({
                 continue;
             }
             deepEq_(item.arguments, [
-                { name: 'value', value: BigInt(7 + index) },
-                { name: 'account', value: account },
-                { name: 'previous', value: BigInt(5 + index) },
-                { name: 'next', value: 9n },
+                { name: 'value', value: BigInt(7 + index), indexed: false },
+                { name: 'account', value: account, indexed: true },
+                { name: 'previous', value: BigInt(5 + index), indexed: false },
+                { name: 'next', value: 9n, indexed: true },
             ]);
             deepEq_(item.params, { value: BigInt(7 + index), account, previous: BigInt(5 + index), next: 9n });
             eq_(item.event, 'Changed');
@@ -82,7 +82,7 @@ UTest.create({
                 continue;
             }
             eq_(item.event, events[index].name);
-            deepEq_(item.arguments, [{ name: 'value', value: hash }]);
+            deepEq_(item.arguments, [{ name: 'value', value: hash, indexed: true }]);
             deepEq_(item.params, { value: hash });
             eq_(item.raw, logs[index]);
         }

@@ -36,7 +36,12 @@ define IntentTemplate extends IntentTemplateCtr {
                         }
                     }
                 }
-                div > UiButton x-tap='showBatches' disabled='~[bind: !ready || appending]' busy='~[bind: appending]' busyText='Adding…' > 'Add to batch';
+                div > UiButton .writer-add variant='secondary' x-tap='showBatches' disabled='~[bind: !ready || appending]' busy='~[bind: appending]' busyText='Adding…' aria-haspopup='dialog' {
+                    'Add to batch'
+                    svg viewBox='0 0 16 16' width='16' height='16' aria-hidden='true' {
+                        path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round';
+                    }
+                }
                 IntentBatchMenu;
                 +if (batchUrl) {
                     .ui-notice role='status' {

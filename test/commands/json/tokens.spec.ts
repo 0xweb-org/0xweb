@@ -44,17 +44,20 @@ UTest.create({
             TokenPriceService.prototype.getPrice = (async () => ({ price: 1, provider: 'test' })) as any;
             ERC20.prototype.getPastLogsTransfer = (async () => [{ address }]) as any;
             ERC20.prototype.balanceOf = async () => 1_234_567n;
-            let app = { chain: {
-                client: { platform: 'eth', network: 'eth' },
-                tokens: { getToken: async () => token, getKnownToken: async () => token },
-            } } as any;
+            const app = {
+                isJsonOnly: () => $console.isJsonOnly(),
+                chain: {
+                    client: { platform: 'eth', network: 'eth' },
+                    tokens: { getToken: async () => token, getKnownToken: async () => token },
+                }
+            } as any;
             let price = await CToken().subcommands[0].process(['JSONTEST'], {}, app);
             eq_(price.price, 1);
             deepEq_(price.token, token);
             let command = CTokens().subcommands.find(x => x.command === 'for');
             let result = await command.process([address], {}, app);
             eq_(result.balances[0].balanceWei, '1234567');
-            eq_(result.balances[0].balance, 1.23456);
+            eq_(result.balances[0].balance, 1.234567);
             deepEq_(JSON.parse(JSON.stringify(result)).balances[0].priceInfo, { price: 1, provider: 'test' });
         } finally {
             TokenPriceService.prototype.getPrice = original.price;

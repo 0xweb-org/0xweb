@@ -7,6 +7,8 @@ import { $abiUtils } from '@dequanto/utils/$abiUtils';
 import { $require } from '@dequanto/utils/$require';
 import { $is } from '@dequanto/utils/$is';
 import { $address } from '@dequanto/utils/$address';
+import { ExplorerContract } from './ExplorerContract';
+import type { IBlockchainExplorer } from '@dequanto/explorer/IBlockchainExplorer';
 import { BlockchainExplorerFactory } from '@dequanto/explorer/BlockchainExplorerFactory';
 import { TAbiItem } from '@dequanto/types/TAbi';
 import { $validate } from '@core/utils/$validate';
@@ -20,7 +22,7 @@ export type TAbiRequest = { contract: TEth.Address; selectors: TEth.Hex[] };
 
 export class AbiService {
 
-    static async get(contracts: string, chain: TPlatform = 'eth'): Promise<Record<string, TAbiItem[]>> {
+    static async get(contracts: string, chain: TPlatform = 'eth', explorer?: IBlockchainExplorer): Promise<Record<string, TAbiItem[]>> {
 
         // register once
         await Prebuilt.register();
@@ -33,10 +35,7 @@ export class AbiService {
                     return { contract, abis: known.flat() };
                 }
             }
-            const explorer = await BlockchainExplorerFactory.getAsync(chain);
-            const result = await explorer.getContractAbi(contract);
-            const abis: TAbiItem[] = typeof result?.abi === 'string' ? JSON.parse(result.abi) : result?.abi;
-            $require.Array(abis, `Invalid ABI returned for ${contract}`);
+            const { abi: abis } = await ExplorerContract.abi(explorer ?? await BlockchainExplorerFactory.getAsync(chain), contract);
             $contract.store.register({ address: contract, abi: abis });
             if (selectors.length === 0) {
                 return { contract, abis };

@@ -4,6 +4,8 @@ import { ContractService } from '@core/services/ContractService';
 import { $console } from '@core/utils/$console';
 import { Parameters } from '@core/utils/Parameters';
 import { $require } from '@dequanto/utils/$require';
+import { ExplorerContract } from '@core/services/ExplorerContract';
+import { $is } from '@dequanto/utils/$is';
 import { CInstall } from './CInstall';
 import { ContractEventsService } from '@core/services/ContractEventsService';
 
@@ -129,15 +131,13 @@ export function CContract() {
                         params.chain ??= params.c ?? 'eth';
                     },
                     async process(args, params, app) {
-                        const info = await getContractInfo(args, { chain: params.chain, name: 'Contract' }, app);
-                        const { address, contractName, implementation, platform } = info;
-                        const files = (info.files ?? []).filter(file => file.kind === 'source' && file.content?.trim());
-                        return { address, contractName, implementation, platform, files };
+                        const { abi, ...info } = await ExplorerContract.info(app.chain, args[0]);
+                        return info;
                     }
                 },
                 description: [
-                    'Return contract metadata, ABI, sources, and generated binding contents without installing files or package metadata',
-                    'Accepts the same address or local file inputs as install. Explorer dependencies may still use caches.',
+                    'Return explorer metadata, ABI and sources for an address. Local inputs also include generated bindings',
+                    'No files or package metadata are installed.',
                     'Example: 0xweb contract info ./Contract.sol --chain hardhat --json',
                 ],
                 arguments: [
@@ -175,7 +175,17 @@ export function CContract() {
                     await CInstall().prepare(args, params);
                 },
                 async process(args, params, app) {
-                    const result = await getContractInfo(args, params, app);
+                    let result;
+                    if ($is.Address(args[0]) && !params.source) {
+                        const { abi, ...info } = await ExplorerContract.info(app.chain, args[0], params.implementation);
+                        const name = params.name ?? 'Contract';
+                        result = {
+                            ...info, name,
+                            files: [...info.files, { kind: 'abi', path: name + '.json', written: false, content: JSON.stringify(abi) }]
+                        };
+                    } else {
+                        result = await getContractInfo(args, params, app);
+                    }
 
                     if (!$console.isJsonOnly()) {
                         $console.json(result);

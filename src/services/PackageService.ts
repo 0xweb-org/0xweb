@@ -11,10 +11,7 @@ import memd from 'memd';
 import { DeploymentsStorage, IDeployment } from '@dequanto/contracts/deploy/storage/DeploymentsStorage';
 import { $logger } from '@dequanto/utils/$logger';
 import { $require } from '@dequanto/utils/$require';
-import { platform } from 'process';
-import { IBlockchainExplorer } from '@dequanto/explorer/IBlockchainExplorer';
-import { Generator } from '@dequanto/gen/Generator';
-import { TEth } from '@dequanto/models/TEth';
+import { ExplorerContract } from './ExplorerContract';
 import { $is } from '@dequanto/utils/$is';
 
 type TDeploymentEntry = {
@@ -52,7 +49,7 @@ export class PackageService {
             pkg.address = deployment?.address;
         }
         if (pkg == null && $is.Address(name) && this.chain?.explorer != null) {
-            return this.fromExplorer(name as any)
+            return this.fromExplorer(name as TAddress);
         }
         return pkg;
     }
@@ -158,28 +155,13 @@ export class PackageService {
         };
     }
 
-    private async fromExplorer(address: TEth.Address) {
-        let platform = this.chain?.platform!;
-        let generator = new Generator({
-            name: 'Tmp',
-            platform,
-            output: `./0xc/${platform}/`,
-            source: {
-                abi: address,
-            },
-            save: false,
-        });
-        let result = await generator.generate();
-        let abi = result.files?.find(x => x.kind === 'abi');
-        return <IPackageItem> {
-            platform: platform,
-            address,
-            name: result.contractName,
-            contractName: result.contractName,
-            binding: result.files?.find(x => x.kind === 'binding')?.content,
-            abi: JSON.parse(abi?.content ?? '[]'),
-            implementation: result.implementation,
-        }
+    private async fromExplorer(address: TAddress): Promise<IPackageItem> {
+        const { explorer, platform } = this.chain;
+        const { abi, implementation } = await ExplorerContract.abi(explorer, address);
+        return {
+            platform, address, implementation, abi,
+            name: address, contractName: null, main: null
+        };
     }
 
     private async ensureChain (packageName: string, list: IPackageItem[]) {
