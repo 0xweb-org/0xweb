@@ -1,12 +1,23 @@
+import UintPicker from '@controls/UintPicker/UintPicker';
+import AddressPicker from '@controls/AddressPicker/AddressPicker';
+
 define UiField {
     label .ui-field {
-        .ui-field-heading {
-            span .ui-field-label > '~[this.attr.label]'
-            if (this.attr.type) {
-                span .ui-field-type > '~[this.attr.type]'
+        if (this.attr.label) {
+            .ui-field-heading {
+                span .ui-field-label > '~[this.attr.label]'
+                if (this.attr.type) {
+                    span .ui-field-type > '~[this.attr.type]'
+                }
             }
         }
-        @placeholder;
+        if (this.attr.type === 'address') {
+            AddressPicker > @placeholder;
+        } else if (this.attr.type && this.attr.type.startsWith('uint') && !this.attr.type.includes('[')) {
+            UintPicker > @placeholder;
+        } else {
+            @placeholder;
+        }
         +if (this.attr.hint) {
             span .ui-field-hint > '~[bind: this.attr.hint]'
         }

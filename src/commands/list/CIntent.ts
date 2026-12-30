@@ -27,6 +27,7 @@ export function CIntent(): ICommand {
                 api: { method: 'post' },
                 params: {
                     '--submission': { description: 'Submission snapshot with action, status, account and Safe or timelock identifiers', type: 'object' },
+                    '--childKey': { description: 'Next child transaction in a sequential EOA group', type: 'string' },
                     '--directSender': { description: 'Explicit wallet sender override for a pending single transaction', type: 'string' },
                     '--transactionHash': { description: 'Submitted transaction hash', type: 'hex' },
                     '--receipt': { description: 'Mined transaction receipt (JSON object; JSON string on the CLI)', type: 'object' },
@@ -44,8 +45,8 @@ export function CIntent(): ICommand {
                     }
                 },
                 async process([key], params) {
-                    await new IntentsService().submitIntent({ ...params, key });
-                    const result = { key };
+                    const group = await new IntentsService().submitIntent({ ...params, key });
+                    const result = group ? { key, group } : { key };
                     $console.result(result);
                     return result;
                 }
@@ -60,6 +61,20 @@ export function CIntent(): ICommand {
                 async process([key], params) {
                     const call = typeof params.call === 'string' ? JSON.parse(params.call) : params.call;
                     return new IntentsService().appendCall(key, call);
+                }
+            },
+            {
+                command: 'save',
+                description: ['Save the sender and timelock settings of a pending intent'],
+                api: { method: 'post' },
+                params: {
+                    '--intent': { description: 'Pending intent model', type: 'object', required: true },
+                    '--previous': { description: 'Previously saved settings', type: 'object' }
+                },
+                async process([key], params) {
+                    const intent = typeof params.intent === 'string' ? JSON.parse(params.intent) : params.intent;
+                    const previous = typeof params.previous === 'string' ? JSON.parse(params.previous) : params.previous;
+                    return new IntentsService().save(key, intent, previous);
                 }
             },
             {
@@ -100,7 +115,7 @@ export function CIntent(): ICommand {
             }
         ],
         async process() {
-            throw new Error('Usage: 0xweb intent <key> <view|submit|append|edit|reorder|remove>');
+            throw new Error('Usage: 0xweb intent <key> <view|submit|append|save|edit|reorder|remove>');
         }
     };
 }

@@ -1,3 +1,4 @@
+import type { TEth } from '@dequanto/models/TEth';
 import { SafeServiceTransport } from '@dequanto/safe/transport/SafeServiceTransport';
 import { EventFragment } from '@dequanto/abi/fragments';
 import { UTest } from 'atma-utest';
@@ -195,6 +196,27 @@ UTest.create({
         eq_((await post({ directSender: wallet, transactionHash: hash })).ok, true);
         eq_((await post({ directSender: wallet, receipt: { ...receipt, from: wallet } })).ok, true);
     },
+    async 'save persists sender settings without replacing the transaction'() {
+        const from = '0x1111111111111111111111111111111111111111';
+        const item = await agent.save({ from, to: from, chainId: 1, data: '0x1234' });
+        const draft = { sender: { type: 'safe', name: 'Safe', address: from }, delay: '', salt: '', predecessor: '' };
+        const post = (intent, previous?) => fetch(endpoint + '/api/intent/' + item.key + '/save', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ intent, previous })
+        });
+        const model = (await (await fetch(endpoint + '/api/intents/list')).json()).find(x => x.key === item.key);
+        const saved = await post({ ...model, draft });
+        if (!saved.ok) {
+            throw new Error(await saved.text());
+        }
+        deepEq_((await saved.json()).draft, draft);
+        eq_((await post(model)).ok, false);
+        eq_((await post({ ...model, tx: { ...model.tx, data: '0xbeef' } }, draft)).ok, false);
+        eq_((await post(model, draft)).ok, true);
+        const reset = await new IntentsService().getIntent(item.key);
+        eq_('draft' in reset, false);
+        deepEq_((reset as typeof item).tx, item.tx);
+    },
     async 'edit arguments validates and persists only the selected pending call'() {
         const from = '0x1111111111111111111111111111111111111111';
         const data: `0x${string}` = `0x095ea7b3${'1'.repeat(40).padStart(64, '0')}${'1'.padStart(64, '0')}`;
@@ -251,6 +273,56 @@ UTest.create({
             deepEq_(saved.intents.slice(0, 2), group.intents);
         }
         await agent.remove(first.key);
+    },
+    async 'EOA groups persist hashes in order and finalize writers individually'() {
+        const from = '0x1111111111111111111111111111111111111111';
+        const tx = { from, to: from, chainId: 1 } as const;
+        const first = await agent.save(tx);
+        const second = await agent.save(tx);
+        const service = new IntentsService();
+        const group = await service.groupIntents([first.key, second.key]);
+        const hashA = '0x' + 'a'.repeat(64);
+        const hashB = '0x' + 'b'.repeat(64);
+        const post = (childKey, transactionHash, extra = {}) => fetch(endpoint + '/api/intent/' + group.key + '/submit', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ childKey, transactionHash, directSender: from, ...extra })
+        });
+        eq_((await post(second.key, hashB)).ok, false);
+        const sent = await post(first.key, hashA);
+        eq_(sent.ok, true);
+        eq_((await sent.json()).group.intents[0].transactionHash, hashA);
+        eq_((await agent.storeReceipts.getSingle(first.key)).transactionHash, hashA);
+        eq_((await agent.storeReceipts.getAll()).some(x => x.key === second.key), false);
+        eq_((await post(first.key, hashB)).ok, false);
+        eq_((await post(second.key, hashA)).ok, false);
+        eq_((await post(second.key, hashB, { directSender: '0x' + '2'.repeat(40) })).ok, false);
+        eq_((await post(first.key, hashA, { receipt: { from, transactionHash: hashA, status: 1 } })).ok, true);
+        eq_((await post(second.key, hashB)).ok, true);
+        eq_((await service.getIntents()).some(x => x.key === group.key), false);
+        eq_((await post(second.key, hashB, { receipt: { from, transactionHash: hashB, status: 1 } })).ok, true);
+        agent.storeReceipts.cleanCache();
+        eq_((await agent.storeReceipts.getSingle(first.key)).receipt.transactionHash, hashA);
+        eq_((await agent.storeReceipts.getSingle(second.key)).receipt.transactionHash, hashB);
+    },
+    async 'promoted single receives its own transaction even after reordering'() {
+        const from = '0x1111111111111111111111111111111111111111';
+        const first = await agent.save({ from, to: from, chainId: 1 });
+        const service = new IntentsService();
+        const group = await service.appendCall(first.key, {
+            to: from, chainId: 1, data: '0xd0e30db0', value: '1', abi: 'function deposit() payable'
+        });
+        const [original, added] = group.intents;
+        await service.updateGroup(first.key, [added.key, original.key]);
+        const hash = '0x' + '1'.repeat(64) as TEth.Hex;
+        const hash2 = '0x' + '2'.repeat(64) as TEth.Hex;
+        await service.submitIntent({ key: first.key, childKey: added.key, directSender: from, transactionHash: hash });
+        eq_((await agent.storeReceipts.getAll()).some(x => x.key === first.key), false);
+        const update = { key: first.key, childKey: original.key, directSender: from, transactionHash: hash2 };
+        await service.submitIntent(update);
+        await service.submitIntent({ ...update, receipt: { from, transactionHash: hash2, status: 1 } as any });
+        agent.storeReceipts.cleanCache();
+        eq_((await agent.storeReceipts.getSingle(first.key)).receipt.transactionHash, hash2);
+        eq_((await agent.storeReceipts.getSingle(added.key)).transactionHash, hash);
     },
     async 'groups in request order and persists progress without releasing writers'() {
         const from = '0x1111111111111111111111111111111111111111';

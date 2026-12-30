@@ -19,7 +19,7 @@ export class TxSimulationCtr {
         busy: false,
         status: 'Not simulated',
         error: '',
-        receipt: null as TEth.TxReceipt,
+        result: { tx: null as TxSimulationCtr['tx'], receipt: null as TEth.TxReceipt },
         success: false,
         completed: false
     };
@@ -31,7 +31,7 @@ export class TxSimulationCtr {
         if (!this.tx || this.model.busy || this.abort.signal.aborted) {
             return;
         }
-        Object.assign(this.model, { busy: true, completed: false, success: false, error: '', receipt: null, status: 'Loading simulation data...' });
+        Object.assign(this.model, { busy: true, completed: false, success: false, error: '', result: { tx: null, receipt: null }, status: 'Loading simulation data...' });
         try {
             const result = await this.client.simulate({
                 chainId: this.tx.chainId, from: this.tx.from, to: this.tx.to,
@@ -44,7 +44,7 @@ export class TxSimulationCtr {
             this.model.status = result.success ? 'Simulation succeeded' : 'Simulation failed';
             this.model.error = result.error || (result.success ? '' : 'Transaction reverted');
             this.model.busy = false;
-            this.model.receipt = result.receipt ?? null;
+            this.model.result = { tx: this.tx, receipt: result.receipt ?? null };
             this.model.completed = true;
         } catch (error) {
             if (!this.abort.signal.aborted) {

@@ -34,11 +34,11 @@ define TimelineChartViewer extends TimelineChartViewerCtr {
             +if (error) {
                 .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
             }
-            +if (points != null && points.length === 0) {
+            +if (points != null && points?.length === 0) {
                 p role='status' > 'No samples returned for this range.';
             }
             TimelineChart;
-            +if (points != null && points.length > 0) {
+            +if (points != null && points?.length > 0) {
                 if (snapshots) {
                     p .timeline-note > '~[bind: points.length] samples. Hover or click a marker to inspect all fields. Numeric multipliers are configurable and do not imply token units; exact raw values remain available. Chart coordinates are approximate. Values between snapshots are unknown; sample timestamps may be interpolated.';
                 } else {

@@ -14,16 +14,24 @@ define App extends AppCtr {
                 nav .app-nav aria-label='Primary' {
                     a .nav-link class="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'active' : '']"
                         aria-current="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'page' : null]"
-                        href='/contracts' x-tap="go('/contracts')" > 'Contracts'
+                        href='/contracts'
+                        x-tap="go('/contracts')"
+                        x-dynamic > 'Contracts'
                     a .nav-link class="~[bind: this.scope.section === 'intents' || this.scope.section === 'intent' ? 'active' : '']"
                         aria-current="~[bind: this.scope.section === 'intents' ? 'page' : null]"
-                        href='/intents' x-tap="go('/intents')" > 'Intents'
+                        href='/intents'
+                        x-tap="go('/intents')"
+                        x-dynamic > 'Intents'
                     a .nav-link class="~[bind: this.scope.section === 'accounts' ? 'active' : '']"
                         aria-current="~[bind: this.scope.section === 'accounts' ? 'page' : null]"
-                        href='/accounts' x-tap="go('/accounts')" > 'Accounts'
+                        href='/accounts'
+                        x-tap="go('/accounts')"
+                        x-dynamic > 'Accounts'
                     a .nav-link class="~[bind: this.scope.section === 'devbook' ? 'active' : '']"
                         aria-current="~[bind: this.scope.section === 'devbook' ? 'page' : null]"
-                        href='/devbook' x-tap="go('/devbook')" > 'DevBook'
+                        href='/devbook'
+                        x-tap="go('/devbook')"
+                        x-dynamic > 'DevBook'
                 }
             }
             .topbar-right {
@@ -41,7 +49,7 @@ define App extends AppCtr {
                     import AccountsPage from '@www/pages/accounts/AccountsPage';
                     AccountsPage;
                 }
-                View route='intents' {
+                View route='intents' recycle {
                     import IntentsPage from '@www/pages/intents/IntentsPage';
                     IntentsPage;
                 }
@@ -49,11 +57,7 @@ define App extends AppCtr {
                     import ContractPage from '@www/pages/contract/ContractPage/ContractPage';
                     ContractPage;
                 }
-                View route='intent/local/:localKey' {
-                    import IntentPage from '@www/pages/intent/IntentPage';
-                    IntentPage;
-                }
-                View route='intent/:key' {
+                View route='intent/:key' recycle {
                     import IntentPage from '@www/pages/intent/IntentPage';
                     IntentPage;
                 }

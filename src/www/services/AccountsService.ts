@@ -1,20 +1,7 @@
-import type { IAccount } from '@dequanto/models/TAccount';
+import type { AccountAddress, AccountType, BrowserAccount } from '../../models/BrowserAccount';
 import { HttpClient } from '../clients/HttpClient';
 
-export type AccountType =
-    | Exclude<NonNullable<IAccount['type']>, 'impersonated' | 'intent'>
-    | 'token'
-    | 'contract';
-export type AccountAddress = NonNullable<IAccount['address']>;
-export type BrowserAccount = {
-    name: string;
-    address: AccountAddress;
-    platform?: string;
-    operatorId?: string;
-    symbol?: string;
-    decimals?: number;
-    type: AccountType;
-};
+export type { AccountAddress, AccountType, BrowserAccount } from '../../models/BrowserAccount';
 
 export const accountTypes: Record<AccountType, string> = {
     eoa: 'EOA',

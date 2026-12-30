@@ -3,6 +3,19 @@ declare const Prism: {
     highlight(content: string, grammar: object, language: string): string;
 };
 
+// Solidity's default grammar groups all primitive types under "builtin".
+const abiGrammar = {
+    number: /\bu?int\d*\b/,
+    address: /\baddress\b/,
+    boolean: /\bbool\b/,
+    bytes: /\bbytes\d*\b/,
+    string: /\bstring\b/,
+    tuple: /\btuple\b/,
+    keyword: /\b(?:function|event|error|returns|view|pure|payable|indexed|external|internal|memory|storage|calldata)\b/,
+    function: /[\w$]+(?=\s*\()/,
+    punctuation: /[(),\[\]]/
+};
+
 export class UiPrismCtr extends mask.Component {
     @mask.deco.attr({ default: '' })
     content: string;
@@ -27,7 +40,7 @@ export class UiPrismCtr extends mask.Component {
         // Mask forwards attributes to the host element for "as" components.
         this.code.parentElement!.removeAttribute('content');
         const content = this.content ?? '';
-        const grammar = Prism.languages[this.language];
+        const grammar = this.language === 'solidity-abi' ? abiGrammar : Prism.languages[this.language];
         if (!grammar) {
             this.code.textContent = content;
             return;

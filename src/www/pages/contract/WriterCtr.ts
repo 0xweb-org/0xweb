@@ -1,4 +1,4 @@
-import { IntentsService, IntentSource } from '../../services/IntentsService';
+import { IntentsService } from '../../services/IntentsService';
 import { IntentReview } from '../intent/IntentReview';
 import { FunctionFragment } from '@dequanto/abi/fragments';
 import di from 'a-di';
@@ -36,7 +36,7 @@ export class WriterCtr {
     batches: HTMLElement;
 
     model = {
-        choices: [] as { key: string, preview: string, source: IntentSource, label: string }[],
+        choices: [] as { key: string, preview: string }[],
         listing: false, appending: false, batchMessage: '', batchUrl: '', batchStatus: '',
         inputs: [] as WriterInput[], payable: false, value: '0', error: '',
         wallet: '', chainMatches: false, walletStatus: 'Connect a wallet', networkStatus: '',
@@ -166,12 +166,12 @@ export class WriterCtr {
             const { entries, warning } = await this.intents.list({ signal: this.abort.signal });
             m.batchMessage = warning;
             const choices = [];
-            for (const { source, intent: item } of entries) {
-                if (item.submission || (item.type !== 'group' && item.parentIntent != null)) {
+            for (const item of entries) {
+                if (item.submission || (item.type === 'group' ? item.directSender : item.parentIntent != null)) {
                     continue;
                 }
                 const calls = item.type === 'group' ? item.intents : [item];
-                if (!calls.length || calls.some(x => (source === 'server' && !x.tx.from) || Number(x.tx.chainId) !== this.chainId)) {
+                if (!calls.length || calls.some(x => (item.source === 'server' && !x.tx.from) || Number(x.tx.chainId) !== this.chainId)) {
                     continue;
                 }
                 const preview = calls.slice(0, 3).map(IntentReview.decode)
@@ -179,7 +179,7 @@ export class WriterCtr {
                 if (calls.length > 3) {
                     preview.push('+' + (calls.length - 3) + ' more');
                 }
-                choices.push({ key: item.key, source, label: source === 'local' ? 'Browser' : 'Server', preview: preview.join(' · ') });
+                choices.push({ key: item.key, preview: preview.join(' · ') });
             }
             if (choices.length) {
                 m.choices = choices;
@@ -194,7 +194,7 @@ export class WriterCtr {
     }
 
     @mask.deco.slotPrivate()
-    async appendCall(_event, key?: string, source?: IntentSource) {
+    async appendCall(_event, key?: string) {
         const m = this.model;
         if (m.appending || m.submitting || m.hash || m.reviewing) {
             return;
@@ -207,14 +207,14 @@ export class WriterCtr {
             const call = this.buildCall();
             const abi = FunctionFragment.from(this.abi).format('full');
             if (key) {
-                const group = await this.intents.store(source).appendCall(key, { ...call, abi });
+                const group = await this.intents.appendCall(key, { ...call, abi });
                 m.batchStatus = 'Added to batch.';
-                m.batchUrl = IntentsService.href(source, group.key);
+                m.batchUrl = IntentsService.href(group.key);
             } else {
                 const sender = m.chainMatches && m.wallet ? m.wallet as TEth.Address : undefined;
-                const intent = this.intents.local.create({ ...call, abi }, sender);
+                const intent = this.intents.create({ ...call, abi }, sender);
                 m.batchStatus = 'Intent saved in this browser.';
-                m.batchUrl = IntentsService.href('local', intent.key);
+                m.batchUrl = IntentsService.href(intent.key);
             }
         } catch (error) {
             m.error = error.message || String(error);

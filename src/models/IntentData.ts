@@ -1,11 +1,23 @@
-import type { IGroupIntent, IIntentResult, IIntentSubmission, TIntent, TIntentAccount } from '@dequanto/txs/agents/IntentsAgent';
+import type { TEth } from '@dequanto/models/TEth';
+import type { IGroupIntent, ITxIntent, IIntentResult, IIntentSubmission, TIntent, TIntentAccount } from '@dequanto/txs/agents/IntentsAgent';
 import { FunctionFragment, EventFragment } from '@dequanto/abi/fragments';
 import { $require } from '@dequanto/utils/$require';
 import { WriterData } from './WriterData';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
+import type { BrowserAccount } from './BrowserAccount';
 import type { IIntentCall } from './IIntentCall';
 
-export type IntentSubmission = IIntentResult & { directSender?: string };
+export type IntentSettings = { sender?: BrowserAccount, delay: string, salt: string, predecessor: string };
+export type IntentChild = IGroupIntent['intents'][number] & { transactionHash?: TEth.Hex };
+export type StoredGroup = Omit<IGroupIntent, 'intents'> & {
+    intents: IntentChild[];
+    directSender?: TEth.Address;
+    originalChildKey?: string;
+};
+export type StoredIntent = (ITxIntent | StoredGroup) & { draft?: IntentSettings };
+type ChildResult = IIntentResult & { parentIntent?: string, directSender?: string };
+
+export type IntentSubmission = IIntentResult & { directSender?: string, childKey?: string };
 
 export interface ArgumentEdit {
     callKey: string;
@@ -14,9 +26,83 @@ export interface ArgumentEdit {
 }
 
 export namespace IntentData {
+    export function started(intent: StoredIntent) {
+        return intent?.type === 'group' && intent.intents.some(x => !!x.transactionHash);
+    }
+
+    export function submitChild(root: StoredIntent, update: IntentSubmission, results: ChildResult[]) {
+        const { key, childKey, directSender, receipt } = update;
+        const hash = update.transactionHash ?? receipt?.transactionHash;
+        const prior = results.find(item => item.key === childKey);
+        if (!childKey || !hash || !/^0x[0-9a-f]{64}$/i.test(hash) || !directSender || update.submission
+            || (prior && (prior.parentIntent !== key || prior.transactionHash !== hash
+                || prior.directSender?.toLowerCase() !== directSender.toLowerCase()))) {
+            throw new Error('Invalid child transaction or conflicting hash.');
+        }
+        const group = root?.type === 'group' ? root : null;
+        const child = group?.intents.find(item => item.key === childKey);
+        if (root && (!child || group.submission || child.submission
+            || (group.directSender && group.directSender.toLowerCase() !== directSender.toLowerCase())
+            || (child.transactionHash && child.transactionHash !== hash)
+            || (!child.transactionHash && group.intents.find(item => !item.transactionHash) !== child)
+            || group.intents.some(item => item.key !== childKey && item.transactionHash === hash))) {
+            throw new Error('Submit the next pending transaction with the same sender.');
+        }
+        if (!root && !prior) {
+            throw new Error('Group not found.');
+        }
+        const submitted = submit(child, { ...update, key: childKey, transactionHash: hash }, prior);
+        const result: ChildResult = { ...prior, ...submitted, key: childKey, parentIntent: key, directSender };
+        const records = [result];
+        // A promoted single keeps its original writer waiting on the group key.
+        if (group?.originalChildKey === childKey || results.some(x => x.key === key && x.transactionHash === hash)) {
+            records.push({ ...result, key });
+        }
+        const updated = group && {
+            ...group, directSender: directSender as TEth.Address,
+            intents: group.intents.map(item => item === child ? { ...child, transactionHash: hash } : item)
+        };
+        return { records, updated, done: !updated?.intents.some(item => !item.transactionHash) };
+    }
+
+    // Sender and timelock settings are editable. Calls and submission state have separate validated commands.
+    export function save(current: StoredIntent, intent: StoredIntent, previous?: IntentSettings): StoredIntent {
+        if (!current || current.submission || started(current) || snapshotJson(current) !== snapshotJson({ ...intent, draft: previous })) {
+            throw new Error('Intent changed. Refresh before editing.');
+        }
+        const { draft } = intent;
+        if (draft == null) {
+            const updated = { ...current };
+            delete updated.draft;
+            return updated;
+        }
+        const { sender, delay, salt, predecessor } = draft;
+        if (![salt, predecessor].every(x => typeof x === 'string') || !['number', 'string'].includes(typeof delay)
+            || (sender && (!/^0x[0-9a-f]{40}$/i.test(sender.address) || typeof sender.name !== 'string'
+                || typeof sender.type !== 'string' || (sender.platform != null && typeof sender.platform !== 'string')
+                || (sender.operatorId != null && typeof sender.operatorId !== 'string')))) {
+            throw new Error('Invalid sender or timelock settings.');
+        }
+        const account = sender && {
+            name: sender.name, type: sender.type, address: sender.address,
+            platform: sender.platform, operatorId: sender.operatorId
+        };
+        return { ...current, draft: { sender: account, delay, salt, predecessor } };
+    }
+
+    // JSON object ordering may differ between the browser, HTTP transport and the store.
+    function snapshotJson(value: StoredIntent) {
+        return JSON.stringify(value, (_, v) => {
+            if (v && typeof v === 'object' && !Array.isArray(v)) {
+                return Object.fromEntries(Object.keys(v).sort().map(key => [key, v[key]]));
+            }
+            return typeof v === 'bigint' ? String(v) : v;
+        });
+    }
+
     export function updateArguments(root: TIntent, edit: ArgumentEdit): TIntent {
         const call = root?.type === 'group' ? root.intents.find(item => item.key === edit?.callKey) : root;
-        if (!call || call.key !== edit?.callKey || root.submission || call.submission
+        if (!call || started(root) || call.key !== edit?.callKey || root.submission || call.submission
             || (root.type !== 'group' && root.parentIntent) || !call.tx.to) {
             throw new Error('Select a pending contract call.');
         }
@@ -50,7 +136,7 @@ export namespace IntentData {
         return { ...root, tx };
     }
 
-    export function append(pending: TIntent[], key: string, call: IIntentCall, nextKey: () => string, allowDraft = false): IGroupIntent {
+    export function append(pending: StoredIntent[], key: string, call: IIntentCall, nextKey: () => string, allowDraft = false): IGroupIntent {
         if (!call || !Number.isSafeInteger(call.chainId) || typeof call.to !== 'string' || typeof call.data !== 'string'
             || !/^0x[\da-f]{40}$/i.test(call.to)
             || !/^0x[\da-f]{8}(?:[\da-f]{2})*$/i.test(call.data)
@@ -64,7 +150,7 @@ export namespace IntentData {
         }
 
         const root = pending.find(item => item.key === key);
-        if (!root || root.submission || (root.type === 'tx' && root.parentIntent != null)) {
+        if (!root || started(root) || root.submission || (root.type === 'tx' && root.parentIntent != null)) {
             throw new Error('Select a pending top-level intent');
         }
         const items = root.type === 'group' ? root.intents : [root];
@@ -75,12 +161,14 @@ export namespace IntentData {
             throw new Error('All calls must use the same network and sender');
         }
         const account = root.account ?? (from ? { type: 'eoa' as const, address: from as TIntentAccount['address'] } : undefined);
-        const group: IGroupIntent = {
-            key, type: 'group', account,
-            intents: root.type === 'group' ? [...root.intents] : [
-                { ...root, account, key: nextKey(), parentIntent: key }
+        const { draft, ...original } = root;
+        const group: StoredGroup & { draft?: IntentSettings } = {
+            key, type: 'group', account, draft,
+            intents: original.type === 'group' ? [...original.intents] : [
+                { ...original, account, key: nextKey(), parentIntent: key }
             ]
         };
+        group.originalChildKey = root.type === 'group' ? root.originalChildKey : group.intents[0].key;
         group.intents.push({
             type: 'tx', key: nextKey(), parentIntent: key, account,
             tx: { from: account?.address, chainId: call.chainId, to: call.to, data: call.data, value: call.value },
@@ -91,7 +179,7 @@ export namespace IntentData {
 
     export function reorder(pending: TIntent[], key: string, keys: string[]) {
         const group = pending.find(item => item.key === key);
-        if (group?.type !== 'group' || group.submission || !keys.length || new Set(keys).size !== keys.length) {
+        if (group?.type !== 'group' || started(group) || group.submission || !keys.length || new Set(keys).size !== keys.length) {
             throw new Error('Expected distinct transactions from a pending group');
         }
         const intents = keys.map(id => $require.notNull(group.intents.find(item => item.key === id), 'Unknown transaction'));
@@ -125,6 +213,9 @@ export namespace IntentData {
             || !/^0x[0-9a-f]{40}$/i.test(directSender)
             || (receipt && receipt.from?.toLowerCase() !== directSender.toLowerCase()))) {
             throw new Error('Invalid direct sender or mismatched receipt sender');
+        }
+        if (started(intent)) {
+            throw new Error('Complete the remaining transactions individually.');
         }
         const result: IIntentResult = { key };
         if (submission) {

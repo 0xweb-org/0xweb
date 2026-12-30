@@ -1,0 +1,10 @@
+import './AddressPicker.less';
+import AddressPickerCtr from './AddressPickerCtr.ts';
+import AccountPicker from '@controls/AccountPicker/AccountPicker';
+
+define AddressPicker extends AddressPickerCtr {
+    .address-picker {
+        @placeholder;
+        AccountPicker compact > dualbind value='addressPicker.account' x-signal='dom: insertAddress';
+    }
+}

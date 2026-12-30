@@ -7,6 +7,9 @@ export class AccountPickerCtr extends mask.Component {
     @mask.deco.attr({ type: 'boolean', default: false })
     operator: boolean;
 
+    @mask.deco.attr({ type: 'boolean', default: false })
+    compact: boolean;
+
     @mask.deco.attr({ default: '' })
     platform: string;
 
@@ -40,7 +43,7 @@ export class AccountPickerCtr extends mask.Component {
 
     onRenderEnd(elements: HTMLElement[]) {
         const root = elements[0];
-        this.trigger = root.querySelector('.account-picker-trigger');
+        this.trigger = root.querySelector('.account-picker-trigger, .address-picker-trigger');
         this.menu = root.querySelector('.account-picker-menu');
         this.search = this.menu.querySelector('input');
         this.trigger.popoverTargetElement = this.menu;
@@ -72,7 +75,7 @@ export class AccountPickerCtr extends mask.Component {
         const height = Math.min(innerHeight - 24, Math.max(220, up ? above : below));
         Object.assign(this.menu.style, {
             width: width + 'px', maxHeight: height + 'px',
-            left: Math.max(12, Math.min(rect.left, innerWidth - width - 12)) + 'px',
+            left: Math.max(12, Math.min(this.compact ? rect.right - width : rect.left, innerWidth - width - 12)) + 'px',
             top: up ? 'auto' : Math.max(12, Math.min(rect.bottom + 5, innerHeight - height - 12)) + 'px',
             bottom: up ? Math.max(12, Math.min(innerHeight - rect.top + 5, innerHeight - height - 12)) + 'px' : 'auto'
         });
@@ -120,7 +123,7 @@ export class AccountPickerCtr extends mask.Component {
         }
         try {
             const book = this.service.list();
-            if (opening && !this.operator && state.value?.address) {
+            if (opening && !this.compact && !this.operator && state.value?.address) {
                 const { address, platform } = state.value;
                 const chain = this.platform || platform;
                 const saved = book.some(x => x.address.toLowerCase() === address.toLowerCase()

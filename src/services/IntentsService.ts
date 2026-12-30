@@ -1,7 +1,7 @@
 import { $crypto } from '@dequanto/utils/$crypto';
 import type { IIntentCall } from '../models/IIntentCall';
 import type { IGroupIntent } from '@dequanto/txs/agents/IntentsAgent';
-import { ArgumentEdit, IntentData, IntentSubmission } from '../models/IntentData';
+import { ArgumentEdit, IntentData, IntentSettings, IntentSubmission, StoredIntent } from '../models/IntentData';
 import { IntentsAgent, IIntentResult, TIntent } from '@dequanto/txs/agents/IntentsAgent';
 import { TxWriterAccountAgents } from '@dequanto/txs/agents/TxWriterAccountAgents';
 import { $require } from '@dequanto/utils/$require';
@@ -19,6 +19,13 @@ export class IntentsService {
         $require.notEmpty(key, 'IntentKeyUndefined');
         const intent = (await this.getIntents()).find(x => x.key === key);
         return $require.notNull(intent, `Intent not found: ${key}`);
+    }
+
+    async save(key: string, intent: StoredIntent, previous?: IntentSettings) {
+        const pending = await this.getIntents();
+        const updated = IntentData.save(pending.find(item => item.key === key), intent, previous);
+        await this.agent.storeIntents.saveAll(pending.map(item => item.key === key ? updated : item));
+        return updated;
     }
 
     groupIntents(keys: string[]) {
@@ -57,9 +64,23 @@ export class IntentsService {
         return this.submitIntent(result);
     }
 
-    async submitIntent({ key, submission, transactionHash, receipt, directSender }: IntentSubmission) {
+    async submitIntent(update: IntentSubmission) {
+        const { key, submission, transactionHash, receipt, directSender } = update;
         $require.notEmpty(key, 'IntentKeyUndefined');
         const intent = (await this.getIntents()).find(x => x.key === key);
+        if (update.childKey != null) {
+            this.agent.storeReceipts.cleanCache();
+            const results = await this.agent.storeReceipts.getAll();
+            const { records, updated, done } = IntentData.submitChild(intent, update, results);
+            // Group finalization would assign the same receipt to every waiting writer.
+            await this.agent.storeReceipts.upsertMany(records);
+            if (updated && done) {
+                await this.agent.storeIntents.remove(key);
+            } else if (updated) {
+                await this.agent.storeIntents.upsert(updated);
+            }
+            return updated;
+        }
         let prior: IIntentResult;
         if (!intent) {
             this.agent.storeReceipts.cleanCache();

@@ -54,9 +54,8 @@ define Writer extends WriterCtr {
                         p > '~[bind: batchMessage]';
                     }
                     +for (choice of choices) {
-                        button type='button' x-tap='appendCall(choice.key,choice.source)' {
+                        button type='button' x-tap='appendCall(choice.key)' {
                             strong > '~choice.key';
-                            small > '~choice.label';
                             span > '~choice.preview';
                         }
                     }

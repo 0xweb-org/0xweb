@@ -1,10 +1,10 @@
-import type { ArgumentEdit } from '../../models/IntentData';
+import type { ArgumentEdit, IntentSettings, StoredIntent, StoredGroup } from '../../models/IntentData';
 import type { IIntentCall } from '../../models/IIntentCall';
 import type { TIntent, IGroupIntent, IIntentResult } from '@dequanto/txs/agents/IntentsAgent';
 import { HttpClient } from './HttpClient';
 
 type RequestOptions = { signal?: AbortSignal };
-type IntentSubmission = Omit<IIntentResult, 'key'> & { directSender?: string };
+type IntentSubmission = Omit<IIntentResult, 'key'> & { directSender?: string, childKey?: string };
 
 /** The caller handles signing and broadcasting. */
 export class IntentsClient {
@@ -16,6 +16,14 @@ export class IntentsClient {
 
     getIntent(key: string, options: RequestOptions = {}): Promise<TIntent> {
         return this.http.get<TIntent>(this.getUrl(key, 'view'), options);
+    }
+
+    removeIntent(key: string) {
+        return this.http.post<{ key: string }>({ url: this.getUrl(key, 'remove'), body: {} });
+    }
+
+    save(intent: StoredIntent, previous?: IntentSettings) {
+        return this.http.post<StoredIntent>({ url: this.getUrl(intent.key, 'save'), body: { intent, previous } });
     }
 
     groupIntents(keys: string[], options: RequestOptions = {}): Promise<IGroupIntent> {
@@ -38,11 +46,11 @@ export class IntentsClient {
         key: string,
         update: IntentSubmission,
         options: RequestOptions = {}
-    ): Promise<{ key: string }> {
+    ): Promise<{ key: string, group?: StoredGroup }> {
         if (!update.submission && !update.transactionHash && !update.receipt) {
             throw new Error('A submission, transactionHash or receipt is required.');
         }
-        return this.http.post<{ key: string }>({
+        return this.http.post<{ key: string, group?: StoredGroup }>({
             url: this.getUrl(key, 'submit'),
             body: update,
             signal: options.signal
@@ -53,7 +61,7 @@ export class IntentsClient {
         return this.submitIntent(key, result, options);
     }
 
-    private getUrl(key: string, action: 'view' | 'submit' | 'append' | 'edit' | 'reorder'): string {
+    private getUrl(key: string, action: 'view' | 'save' | 'submit' | 'append' | 'edit' | 'reorder' | 'remove'): string {
         if (typeof key !== 'string' || !key.trim()) {
             throw new Error('An intent key is required.');
         }

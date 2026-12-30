@@ -48,7 +48,7 @@ export class ContractFunctionsPageCtr {
     private target = '';
 
     onRenderStart(model, ctx) {
-        this.target = ctx.params.addressOrName;
+        this.target = decodeURIComponent(ctx.params.addressOrName);
         this.model.name = this.target;
         void this.load();
     }

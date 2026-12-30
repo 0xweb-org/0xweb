@@ -8,6 +8,8 @@ define UiPanel {
                     h2 .ui-panel-title > '~[this.attr.title]'
                     if (this.attr.description) {
                         p .ui-panel-description > '~[this.attr.description]'
+                    } else {
+                        @description .ui-panel-description as=div;
                     }
                 }
                 @status .ui-panel-status as=div;

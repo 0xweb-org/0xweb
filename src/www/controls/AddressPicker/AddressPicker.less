@@ -1,0 +1,15 @@
+.address-picker {
+    position: relative;
+    min-width: 0;
+    > .ui-input { padding-right: 42px; }
+    > .account-picker {
+        position: absolute;
+        inset: 0 4px 0 auto;
+        width: auto;
+        display: flex;
+        align-items: center;
+    }
+    > input:is(:disabled, [readonly]) + .account-picker { display: none; }
+    .address-picker-trigger:hover,
+    .account-picker:has(:popover-open) .address-picker-trigger { color: var(--action-blue); }
+}

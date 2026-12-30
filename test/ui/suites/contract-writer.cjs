@@ -55,7 +55,17 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("!!w.model.error");
     check(await evaluate("!w.model.tx && w.model.inputs.every(input => input.error)"), 'missing arguments prevent review');
     await edit('.writer-argument', '0x'+'2'.repeat(40));
-    await evaluate("w.model.inputs[1].value='9007199254740993'; document.querySelector('.writer-form').requestSubmit()");
+    check(await evaluate("Array.from(document.querySelectorAll('.writer-form .uint-picker-trigger option:not([hidden])'), x => x.value).join(',') === '6,8,9,12,15,18'"), 'only the uint argument offers the six exponents');
+    await edit('.writer-form .uint-picker input', '1.45');
+    await edit('.writer-form .uint-picker-trigger', '18');
+    check(await evaluate("w.model.inputs[1].value === '1450000000000000000' && document.querySelector('.uint-picker-trigger').value === ''"), 'decimal scaling updates the bound argument and resets the picker');
+    await edit('.writer-form .uint-picker input', '0.0000001');
+    await edit('.writer-form .uint-picker-trigger', '6');
+    check(await evaluate("w.model.inputs[1].value === '0.0000001' && document.querySelector('.writer-form').innerText.includes('at least 7')"), 'excess precision is preserved and explained');
+    await edit('.writer-form .uint-picker input', '9007199254.740993');
+    await edit('.writer-form .uint-picker-trigger', '6');
+    check(await evaluate("w.model.inputs[1].value === '9007199254740993' && !document.querySelector('.writer-form').innerText.includes('at least 7')"), 'large mantissa remains exact');
+    await evaluate("document.querySelector('.writer-form').requestSubmit()");
     await until('!w.model.reviewing');
     check(await evaluate("!w.model.tx && w.model.error.includes('Connect')"), 'disconnected wallet cannot prepare submission');
     await evaluate("document.querySelector('.writer-add').scrollIntoView({block:'center'}); document.querySelector('.writer-add').click()");
@@ -69,13 +79,15 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("apiCalls.find(x=>x.path.endsWith('/append')).body.call.data.endsWith(BigInt('9007199254740993').toString(16))"), 'batch preserves exact amount');
     await evaluate("document.querySelector('.writer-add').click()");
     await until("!w.model.listing");
+    check(await evaluate("apiCalls.filter(x=>x.path==='/api/intents/list').length===2"), 'server append invalidates cached list');
     await evaluate("document.querySelector('.writer-create').click()");
-    await until("w.model.batchUrl.includes('/intent/local/')");
+    await until("!!w.model.batchUrl && w.model.batchUrl === '/intent/' + JSON.parse(localStorage['0xweb/intents']).pending[0].key");
     check(await evaluate("JSON.parse(localStorage['0xweb/intents']).pending[0].tx.data === apiCalls.find(x=>x.path.endsWith('/append')).body.call.data"), 'save standalone browser intent');
     await evaluate("document.querySelector('.writer-add').click()");
     await until("!w.model.listing");
     await evaluate("document.querySelector('.writer-batches button:not(.writer-create)').click()");
     await until("!w.model.appending");
+    check(await evaluate("apiCalls.filter(x=>x.path==='/api/intents/list').length===2"), 'local writes reuse cached server list');
     check(await evaluate("JSON.parse(localStorage['0xweb/intents']).pending[0].intents.length === 2 && apiCalls.filter(x=>x.path.endsWith('/append')).length === 1"), 'append locally without posting to server');
     await evaluate(`
         window.walletChain = '0x2'; window.walletAccount = '0x'+'3'.repeat(40);

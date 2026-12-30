@@ -1,5 +1,8 @@
 import "./IntentsPage.less";
 import IntentsPageCtr from './IntentsPageCtr.ts';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiBadge from '@controls/ui/UiBadge';
+import UiIcon from '@controls/ui/UiIcon';
 import UiCheckbox from '@controls/ui/UiCheckbox';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
@@ -33,7 +36,7 @@ define IntentsPage extends IntentsPageCtr {
                         thead > tr {
                             th scope='col' > 'Select';
                             th scope='col' > 'Intent';
-                            th scope='col' > 'Chain ID';
+                            th scope='col' > 'Chain';
                             th scope='col' > 'Sender';
                             th scope='col' > 'Target';
                             th scope='col' > 'Action';
@@ -41,16 +44,34 @@ define IntentsPage extends IntentsPageCtr {
                         tbody > +for (intent of intents) {
                             tr {
                                 td > if (intent.selectable) {
-                                    UiCheckbox value='intent.checked' label='Select';
+                                    UiCheckbox value='intent.checked' ariaLabel='Select intent ~intent.key';
+                                }
+                                td > a .mono href='~intent.href' x-tap='openIntent(intent.href)' > '~intent.key';
+                                td {
+                                    if (intent.platform) {
+                                        UiBadge tone='info' > '~intent.platform';
+                                    } else {
+                                        span .text-muted > 'Not specified';
+                                    }
                                 }
                                 td {
-                                    a .mono href='~intent.href' x-tap='openIntent(intent.href)' > '~intent.key';
-                                    div .text-muted > '~intent.sourceLabel';
+                                    if (intent.from) {
+                                        UiAddressLink address='~[intent.from]' chain='~[intent.chain || 0]' short;
+                                    } else {
+                                        span .text-muted > 'Not specified';
+                                    }
                                 }
-                                td > code > '~intent.chain'
-                                td > code > '~intent.from'
-                                td > code > '~intent.to'
-                                td > a href='~intent.href' x-tap='openIntent(intent.href)' aria-label='Review intent ~intent.key' > 'Review'
+                                td {
+                                    if (intent.to) {
+                                        UiAddressLink address='~[intent.to]' chain='~[intent.chain || 0]' short;
+                                    } else {
+                                        span .text-muted > '~intent.targetLabel';
+                                    }
+                                }
+                                td > a .intent-open href='~intent.href' x-tap='openIntent(intent.href)' aria-label='Open intent ~intent.key' {
+                                    UiIcon name='arrow';
+                                    span > 'Open';
+                                }
                             }
                         }
                     }

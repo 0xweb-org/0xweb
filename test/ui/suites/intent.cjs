@@ -17,12 +17,29 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         };
         const baseFetch=window.fetch;
         window.intentFixture={key:'demo',tx:{nonce:8,gas:'0x1234',from:'0x1111111111111111111111111111111111111111',to:'0x2222222222222222222222222222222222222222',chainId:'0x1',value:'0x0',data:'0x095ea7b3'+'3333333333333333333333333333333333333333'.padStart(64,'0')+'2500000000'.replace(/.*/,BigInt(2500000000).toString(16)).padStart(64,'0')},abis:['function approve(address spender, uint256 value)']};
-        window.fetch=(url,options)=> String(url).includes('/api/intent/') ? new Promise(resolve=>{window.finishIntent=()=>resolve(new Response(JSON.stringify(window.intentFixture),{status:window.fixtureStatus || 200}));}) : originalFetch(url,options);
+        window.fetch=(url,options)=>{
+            if (url === '/api/intent/demo/save') {
+                window.intentFixture = JSON.parse(options.body).intent;
+                return Promise.resolve(Response.json(window.intentFixture));
+            }
+            if (url === '/api/intents/list') {
+                return new Promise(resolve=>{
+                    window.finishIntent=()=>resolve(Response.json(window.fixtureStatus >= 400 ? window.intentFixture : [window.intentFixture], {status:window.fixtureStatus || 200}));
+                });
+            }
+            return originalFetch(url,options);
+        };
     `});
     await send('Page.navigate',{url:`${baseUrl}/intent/demo`}); await ready();
     check(await evaluate("document.body.innerText.includes('Loading intent...')"),'nonblocking load');
     await evaluate('window.finishIntent()'); await delay(500);
-    check(await evaluate("document.body.innerText.includes('approve(address,uint256)') && document.body.innerText.includes('2500000000')"),'decoded ABI');
+    check(await evaluate("document.body.innerText.includes('function approve(address spender, uint256 value)') && document.body.innerText.includes('2500000000')"),'decoded ABI');
+    check(await evaluate(`(() => {
+        const color = selector => getComputedStyle(document.querySelector(selector)).color;
+        return color('.review-type .number') !== color('.review-type .address')
+            && color('.review-type .number') === color('.review-signature .number')
+            && color('.review-type .address') === color('.review-signature .address');
+    })()`), 'consistent ABI type colors');
     check(await evaluate("(() => { const links = [...document.querySelectorAll('.intent-overview .ui-address-link a')]; return links.length === 2 && links.every(x => x.href === 'https://etherscan.io/address/' + x.previousElementSibling.previousElementSibling.textContent && x.target === '_blank'); })()"), 'target and decoded address explorer links');
     check(await evaluate("document.querySelector('.review-sender .account-picker-address').title === window.intentFixture.tx.from"), 'original sender in picker');
     await evaluate("mask.Compo.find(mask.Compo.find(window.app, 'IntentPage'), 'TxSimulation').simulate()");
@@ -51,9 +68,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     }
     await screenshot('single');
     check(await evaluate("document.querySelectorAll('.intent-checks .intent-check-icon.is-warning').length===3"),'disconnected warnings');
-    check(await evaluate("!!document.querySelector('.intent-action .connect-button > .ui-button-primary') && !document.querySelector('.intent-action .connect-button > button').disabled"),'primary connect action');
-    await evaluate("document.querySelector('.intent-action .connect-button > button').click()");
-    check(await evaluate("document.querySelector('.intent-action dialog').open"),'connect opens wallet dialog');
+    check(await evaluate("!document.querySelector('.intent-page .connect-button') && !document.querySelector('.topbar-right .connect-button > button').disabled"),'wallet connection only in header');
+    await evaluate("document.querySelector('.topbar-right .connect-button > button').click()");
+    check(await evaluate("document.querySelector('.topbar-right .connect-button dialog').open"),'connect opens wallet dialog');
 
     await evaluate(`window.intentCtr=mask.Compo.find(window.app,'IntentPage'); const service=window.intentCtr.service; service.connected={account:window.intentFixture.tx.from,provider:{request:async({method})=>method==='eth_accounts'?[window.intentFixture.tx.from]:'0x1'}}; service.emit('connected',service.connected); void 0;`);await delay(100);
     check(await evaluate("document.querySelectorAll('dialog:modal').length===0"),'account selection closes the hidden modal');
@@ -82,7 +99,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate(`(() => {
         const { model, service } = window.intentCtr;
         const sender = service.connected.account;
-        return model.direct && model.senderMatches && !model.routeError && model.gasFrom === sender
+        return window.intentFixture.draft?.sender.address === sender && !window.intentFixture.source
+            && model.direct && model.senderMatches && !model.routeError && model.gasFrom === sender
             && model.review.tx.from === sender && model.intent.tx.from === window.intentFixture.tx.from
             && model.review.tx.nonce == null && model.review.tx.gas == null
             && mask.Compo.find(window.intentCtr, 'TxSimulation').tx.from === sender
@@ -132,7 +150,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             }
             return before(url,options);
         };
-        window.intentCtr.client.http.fetcher=window.fetch;
+        window.intentCtr.client.server.http.fetcher=window.fetch;
         window.intentCtr.retry(); window.finishIntent();`);
     await delay(350);
     check((await chevron()).last, 'chevron follows reorder and removal controls');

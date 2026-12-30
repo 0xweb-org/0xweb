@@ -1,0 +1,21 @@
+.uint-picker {
+    position: relative;
+    min-width: 0;
+    > .ui-input { padding-right: 48px; }
+    > input:is(:disabled, [readonly]) + .uint-picker-trigger { display: none; }
+    .uint-picker-trigger {
+        position: absolute;
+        inset: 3px 4px 3px auto;
+        width: 38px;
+        appearance: none;
+        background: transparent;
+        border: 0;
+        border-radius: 6px;
+        text-align: center;
+        font: 500 14px var(--font-mono);
+        color: var(--ink-secondary);
+        cursor: pointer;
+        &:hover, &:focus-visible { color: var(--action-blue); background: var(--bg-stage); }
+        option { color: var(--ink-primary); background: var(--bg-page); }
+    }
+}

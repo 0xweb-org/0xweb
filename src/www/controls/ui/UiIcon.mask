@@ -1,6 +1,14 @@
 define UiIcon as span {
 
     switch (this.attr.name) {
+        case ('address-book') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                rect x='5' y='3' width='16' height='18' rx='2';
+                path d='M3 7h4M3 12h4M3 17h4M10 17a3.5 3.5 0 0 1 7 0';
+                circle cx='13.5' cy='9' r='2.2';
+            }
+        }
         case ('pencil') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
                 stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {

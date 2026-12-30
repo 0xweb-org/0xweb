@@ -2,9 +2,11 @@ import "./UiCheckbox.less";
 
 define UiCheckbox {
     label .ui-checkbox {
-        input .ui-checkbox-input type='checkbox' disabled='~[bind: this.attr.disabled ? true : null]' {
+        input .ui-checkbox-input type='checkbox' aria-label='~[this.attr.ariaLabel || this.attr.label]' disabled='~[bind: this.attr.disabled ? true : null]' {
             dualbind value='@[attr.value]';
         }
-        span > '~[this.attr.label]'
+        if (this.attr.label) {
+            span > '~[this.attr.label]';
+        }
     }
 }

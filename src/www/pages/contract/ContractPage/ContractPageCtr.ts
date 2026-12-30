@@ -18,7 +18,7 @@ export class ContractPageCtr {
     private headerRequest: AbortController;
 
     onRenderStart(model, ctx) {
-        this.updateRoute(ctx.params.addressOrName);
+        this.updateRoute(decodeURIComponent(ctx.params.addressOrName));
     }
 
     @mask.deco.slot()

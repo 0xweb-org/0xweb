@@ -1,0 +1,15 @@
+import UiConfirmDialogCtr from './UiConfirmDialogCtr.ts';
+import UiDialog from './UiDialog';
+import UiButton from './UiButton';
+
+define UiConfirmDialog extends UiConfirmDialogCtr {
+    UiDialog title='@[attr.title]' {
+        .ui-stack {
+            @placeholder;
+            .ui-row.ui-confirm-actions {
+                UiButton variant='secondary' x-tap='closeDialog' > 'Cancel';
+                UiButton variant='@[attr.variant || "primary"]' x-tap='confirm' > '@[attr.confirmLabel || "Confirm"]';
+            }
+        }
+    }
+}

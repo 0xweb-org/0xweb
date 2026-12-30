@@ -11,7 +11,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             let result;
             switch (url.pathname) {
                 case '/api/config': result = { web3: {eth: {chainId:1}}, blockchainExplorer: {eth:{url:'https://etherscan.io'}} }; break;
-                case '/api/intent/trace-test/view': result = {key:'trace-test',tx}; break;
+                case '/api/intents/list': result = [{key:'trace-test',tx}]; break;
                 case '/api/gas/estimate': result = {gas:'45000'}; break;
                 case '/api/gas/price': result = {price:'1000000000'}; break;
                 case '/api/token/price/ETH': result = {price:2000}; break;

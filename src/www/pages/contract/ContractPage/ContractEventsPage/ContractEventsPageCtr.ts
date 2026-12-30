@@ -52,7 +52,7 @@ export class ContractEventsPageCtr {
     onRenderStart(model, ctx) {
         this.model.streaming = this.streaming;
         this.routePath = location.pathname;
-        void this.initialize(ctx.params.addressOrName);
+        void this.initialize(decodeURIComponent(ctx.params.addressOrName));
     }
 
     onRenderEnd(elements: HTMLElement[]) {

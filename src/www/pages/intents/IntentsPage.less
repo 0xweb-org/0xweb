@@ -1,8 +1,10 @@
 .intents-page .ui-table { table-layout: fixed; }
 .intents-page .ui-table td { overflow-wrap: anywhere; }
 .intents-page .ui-table th:first-child, .intents-page .ui-table th:nth-child(3) { width: 90px; }
-.intents-page .ui-table th:last-child { width: 80px; }
-@media (max-width: 760px) {
+.intents-page .ui-table th:last-child { width: 95px; }
+.intents-page .intent-open { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.intents-page .ui-address-link { padding: 0 8px; gap: 4px; }
+@media (max-width: 960px) {
     .intents-page .ui-table {
         display: block;
         thead { display: none; }
@@ -12,8 +14,8 @@
         td:first-child { grid-column: 1; grid-row: 1; }
         td:nth-child(2) { grid-row: 2; }
         td:last-child { grid-column: 2; grid-row: 1; white-space: nowrap; }
-        td:nth-child(3):before { content: 'Chain ID '; }
-        td:nth-child(4):before { content: 'From '; }
+        td:nth-child(3):before { content: 'Chain '; }
+        td:nth-child(4):before { content: 'Sender '; }
         td:nth-child(5):before { content: 'Target '; }
         td:before { color: var(--ink-muted); }
     }

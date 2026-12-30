@@ -1,3 +1,5 @@
+.review-page-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.intent-delete { display: grid; justify-items: end; gap: 12px; }
 .intent-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .intent-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); gap: 24px; align-items: start; }
 .intent-layout > *, .intent-overview > *, .intent-layout aside { min-width: 0; }
@@ -18,7 +20,7 @@
 .intent-check-content { min-width: 0; line-height: 24px; }
 .intent-check-value { margin-top: 3px; color: var(--ink-muted); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
 
-.intent-action > .ui-button, .intent-action > .connect-button > .ui-button { width: 100%; }
+.intent-action > .ui-button { width: 100%; }
 
 .intent-transaction-hash { display: block; overflow-wrap: anywhere; }
 .intent-gas-heading { display: flex; align-items: center; gap: 8px; }
@@ -30,7 +32,7 @@
 .intent-gas-table td { text-align: right; padding: 4px 0; font-variant-numeric: tabular-nums; }
 
 .intent-page {
-    .intent-ai > span, .review-meta, .review-node, .review-heading, .review-toggle,
+    .intent-ai > span, .review-node, .review-heading, .review-toggle,
     .review-tools, .review-result summary {
         display: flex;
         align-items: center;
@@ -86,6 +88,7 @@
         background: var(--bg-stage);
         color: var(--ink-muted);
     }
+    .review-title .ui-badge { margin-left: 6px; vertical-align: middle; font-family: var(--font-sans); }
     .review-title { display: grid; min-width: 0; overflow-wrap: anywhere; }
     .review-preview {
         overflow: hidden;
@@ -102,8 +105,21 @@
         .ui-icon { width: 14px; height: 14px; display: block; }
     }
     .review-body { display: grid; gap: 16px; padding: 0 22px 18px; grid-template-columns: minmax(0, 1fr); }
-    .review-meta { flex-wrap: wrap; font-size: 13px; overflow-wrap: anywhere; }
-    .review-signature { color: #6635b9; background: var(--bg-stage); border-radius: 8px; padding: 11px; overflow-wrap: anywhere; }
+    .review-meta {
+        display: grid;
+        grid-template-columns: fit-content(35%) minmax(0, 1fr);
+        align-items: center;
+        justify-items: start;
+        gap: 8px 12px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .review-signature, .review-type .ui-prism {
+        border: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .review-signature { background: var(--bg-stage); border-radius: 8px; padding: 11px; }
     .review-args { font-size: 13px; }
     .review-args td { padding: 10px; overflow-wrap: anywhere; }
     .review-value-heading, .review-actions {
@@ -125,12 +141,12 @@
     }
     .review-args td:last-child { width: 65%; }
     .review-input { min-width: 130px; font: 13px var(--font-mono); }
-    .review-type { color: #763adb; }
+    .review-type .ui-prism { padding: 0; background: transparent; text-align: inherit; }
     .review-raw { padding: 16px 22px; border: none; }
     .intent-technical, .review-edit, .review-result { font-size: 13px; }
     .review-caption { color: var(--ink-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
     .review-sender, .review-progress, .review-route { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-    .review-node, .review-meta { min-width: 0; flex-wrap: wrap; }
+    .review-node { min-width: 0; flex-wrap: wrap; }
     .review-edit summary { color: #1264c8; cursor: pointer; }
     .review-edit > :not(summary) { display: block; margin-top: 10px; }
     .review-step { display: grid; gap: 4px; font-size: 13px; border-left: 2px solid #96caff; padding-left: 10px; }

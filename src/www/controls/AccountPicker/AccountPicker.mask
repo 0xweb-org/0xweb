@@ -1,23 +1,31 @@
 import './AccountPicker.less';
 import AccountPickerCtr from './AccountPickerCtr.ts';
+import UiIcon from '@controls/ui/UiIcon';
 import UiSpinner from '@controls/ui/UiSpinner';
 
 define AccountPicker extends AccountPickerCtr {
     .account-picker {
-        button .account-picker-trigger type='button' aria-haspopup='dialog' {
-            +if (picker.selected) {
-                span .account-picker-info {
-                    span .account-picker-title {
-                        strong > '~[bind: picker.value.name]';
-                        span .account-tag data-type='~[bind: picker.value.type]' > '~[bind: picker.label]';
-                    }
-                    span .account-picker-address title='~[bind: picker.value.address]' > '~[bind: picker.short]';
-                }
-            } else {
-                span .text-muted > '~[picker.operator ? "Select operator" : "Select account"]';
+        if (this.compact) {
+            button .ui-icon-button.address-picker-trigger type='button' aria-haspopup='dialog'
+                title='Choose from address book' aria-label='Choose from address book' {
+                UiIcon name='address-book';
             }
-            svg viewBox='0 0 16 16' width='16' height='16' aria-hidden='true' {
-                path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round';
+        } else {
+            button .account-picker-trigger type='button' aria-haspopup='dialog' {
+                +if (picker.selected) {
+                    span .account-picker-info {
+                        span .account-picker-title {
+                            strong > '~[bind: picker.value.name]';
+                            span .account-tag data-type='~[bind: picker.value.type]' > '~[bind: picker.label]';
+                        }
+                        span .account-picker-address title='~[bind: picker.value.address]' > '~[bind: picker.short]';
+                    }
+                } else {
+                    span .text-muted > '~[picker.operator ? "Select operator" : "Select account"]';
+                }
+                svg viewBox='0 0 16 16' width='16' height='16' aria-hidden='true' {
+                    path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round';
+                }
             }
         }
         .account-picker-menu popover='auto' role='dialog' aria-label='Select account' {

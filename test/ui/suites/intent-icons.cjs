@@ -4,8 +4,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, baseUrl }) => {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
         const original = window.fetch;
         window.iconIntent = { key: 'demo', tx: { from: '0x1111111111111111111111111111111111111111', chainId: '0x1', data: '0x' } };
-        window.fetch = (url, options) => url === '/api/intent/demo/view'
-            ? Promise.resolve(new Response(JSON.stringify(window.iconIntent))) : original(url, options);
+        window.fetch = (url, options) => url === '/api/intents/list'
+            ? Promise.resolve(new Response(JSON.stringify([window.iconIntent]))) : original(url, options);
     ` });
     await send('Page.navigate', { url: `${baseUrl}/intent/demo` });
     await ready();

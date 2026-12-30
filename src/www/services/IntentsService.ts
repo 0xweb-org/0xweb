@@ -1,53 +1,134 @@
+import memd from 'memd';
 import type { IIntentResult, ITxIntent, TIntent, TIntentAccount } from '@dequanto/txs/agents/IntentsAgent';
 import type { IIntentCall } from '../../models/IIntentCall';
-import { ArgumentEdit, IntentData, IntentSubmission } from '../../models/IntentData';
+import { ArgumentEdit, IntentData, IntentSettings, IntentSubmission, StoredIntent } from '../../models/IntentData';
 import { IntentsClient } from '../clients/IntentsClient';
-import type { BrowserAccount } from './AccountsService';
+import { $promise } from '@dequanto/utils/$promise';
+import alot from 'alot';
 
-type Draft = { sender?: BrowserAccount, delay: string, salt: string, predecessor: string };
-export type BrowserIntent = TIntent & { draft?: Draft };
+export type BrowserIntent = StoredIntent & { source: IntentSource };
 export type IntentSource = 'local' | 'server';
-type StoredIntents = { pending: BrowserIntent[], results: IIntentResult[] };
+type StoredIntents = { pending: StoredIntent[], results: IIntentResult[] };
 type Update = Omit<IntentSubmission, 'key'>;
 
 export class IntentsService {
     private server = new IntentsClient();
-    readonly local = new LocalIntents();
+    private readonly local = new LocalIntents();
 
-    static href(source: IntentSource, key: string) {
-        return (source === 'local' ? '/intent/local/' : '/intent/') + encodeURIComponent(key);
+    static href(key: string) {
+        return '/intent/' + encodeURIComponent(key);
     }
 
-    store(source: IntentSource) {
-        if (source === 'server') {
-            return this.server;
+    invalidate() {
+        memd.fn.clearMemoized(this.loadFromServer);
+    }
+
+    async getIntent(key: string, options: { signal?: AbortSignal, refresh?: boolean } = {}) {
+        if (options.refresh) {
+            this.invalidate();
         }
+        const { entries, warning } = await this.list(options);
+        const intent = entries.find(x => x.key === key);
+        if (!intent) {
+            throw new Error(warning || 'Intent not found: ' + key);
+        }
+        return intent;
+    }
+
+    create(call: IIntentCall, from?: TIntentAccount['address']) {
+        return { ...this.local.create(call, from), source: 'local' as const };
+    }
+
+    removeIntent({ source, key }: BrowserIntent) {
+        return this.write(source, store => store.removeIntent(key));
+    }
+
+    async save(model: BrowserIntent, previous?: IntentSettings) {
+        const { source, ...intent } = model;
+        const saved = await this.write(source, store => store.save(intent, previous));
+        return { ...saved, source };
+    }
+
+    async appendCall(key: string, call: IIntentCall) {
+        const { source } = await this.getIntent(key);
+        return this.write(source, store => store.appendCall(key, call));
+    }
+
+    async groupIntents(intents: BrowserIntent[]) {
+        const source = intents[0]?.source;
+        if (intents.some(item => item.source !== source)) {
+            throw new Error('Group browser and server intents separately.');
+        }
+        return this.write(source, store => store.groupIntents(intents.map(item => item.key)));
+    }
+
+    async updateArguments({ source, key }: BrowserIntent, edit: ArgumentEdit) {
+        const saved = await this.write(source, store => store.updateArguments(key, edit));
+        return { ...saved, source };
+    }
+
+    async updateGroup({ source, key }: BrowserIntent, keys: string[]) {
+        const saved = await this.write(source, store => store.updateGroup(key, keys));
+        return { ...saved, source };
+    }
+
+    submitIntent({ source, key }: BrowserIntent, update: Update) {
+        // A receipt still belongs to the original store after broadcast removes the pending intent.
+        return this.write(source, store => store.submitIntent(key, update));
+    }
+
+    private async write<T>(source: IntentSource, action: (store: LocalIntents | IntentsClient) => Promise<T>) {
         if (source === 'local') {
-            return this.local;
+            return action(this.local);
         }
-        throw new Error('Unknown intent source.');
+        if (source !== 'server') {
+            throw new Error('Unknown intent source.');
+        }
+        const result = await action(this.server);
+        this.invalidate();
+        return result;
     }
 
     async list(options: { signal?: AbortSignal } = {}) {
-        const entries: { source: IntentSource, intent: BrowserIntent }[] = [];
-        const warnings: string[] = [];
-        for (const source of ['local', 'server'] as const) {
-            try {
-                const intents = source === 'local' ? this.local.getIntents() : await this.server.getIntents(options);
-                for (const intent of intents) {
-                    entries.push({ source, intent });
-                }
-            } catch (error) {
-                if (options.signal?.aborted) {
-                    throw error;
-                }
-                warnings.push(error.message);
-            }
+        const [ localResp, serverResp ] = await Promise.all([
+            this.loadFromLocalStore(),
+            this.loadFromServer(),
+        ]);
+
+        options.signal?.throwIfAborted();
+
+        const entries = alot([
+            ...localResp.list,
+            ...serverResp.list
+        ])
+        .distinctBy(x => x.key)
+        .toArray();
+
+        const warning = [ localResp.error?.message, serverResp.error?.message ]
+            .filter(Boolean)
+            .join('\n');
+        return {
+            entries, warning
+        };
+    }
+
+    @memd.deco.memoize({ clearOn: result => result.error != null })
+    private async loadFromServer () {
+        const { error, result: data } = await $promise.caught(this.server.getIntents());
+        const list = data?.map(x => ({ ...x, source: 'server' as const })) ?? [];
+        return {
+            error, list
+        };
+    }
+
+    private async loadFromLocalStore () {
+        try {
+            const data = this.local.getIntents();
+            const list = data.map(x => ({ ...x, source: 'local' as const }));
+            return { error: null, list };
+        } catch (error) {
+            return { error: error as Error, list: [] };
         }
-        if (!entries.length && warnings.length) {
-            throw new Error(warnings.join(' '));
-        }
-        return { entries, warning: warnings.join(' ') };
     }
 }
 
@@ -63,7 +144,7 @@ class LocalIntents {
         return data;
     }
 
-    private save(data: StoredIntents) {
+    private persist(data: StoredIntents) {
         localStorage.setItem(this.key, JSON.stringify(data, (_, value) => typeof value === 'bigint' ? String(value) : value));
     }
 
@@ -71,23 +152,20 @@ class LocalIntents {
         return this.read().pending;
     }
 
-    async getIntent(key: string) {
-        const intent = this.getIntents().find(x => x.key === key);
-        if (!intent) {
-            throw new Error('Intent not found in this browser.');
-        }
-        return intent;
+    async removeIntent(key: string) {
+        const data = this.read();
+        data.pending = data.pending.filter(item => item.key !== key);
+        this.persist(data);
+        return { key };
     }
 
-    saveDraft(key: string, original: string, draft?: Draft) {
+    async save(intent: StoredIntent, previous?: IntentSettings) {
         const data = this.read();
-        const item = data.pending.find(x => x.key === key);
-        if (!item || item.submission || JSON.stringify(item, null, 2) !== original) {
-            throw new Error('Intent changed. Refresh before editing.');
-        }
-        item.draft = draft;
-        this.save(data);
-        return item;
+        const index = data.pending.findIndex(item => item.key === intent.key);
+        const updated = IntentData.save(data.pending[index], intent, previous);
+        data.pending[index] = updated;
+        this.persist(data);
+        return updated;
     }
 
     create(call: IIntentCall, from?: TIntentAccount['address']) {
@@ -99,20 +177,15 @@ class LocalIntents {
             abis: [call.abi]
         };
         data.pending.push(intent);
-        this.save(data);
+        this.persist(data);
         return intent;
     }
 
     async appendCall(key: string, call: IIntentCall) {
         const data = this.read();
-        const root = data.pending.find(x => x.key === key);
-        const draft = root?.draft;
-        if (root) {
-            delete root.draft;
-        }
-        const group = { ...IntentData.append(data.pending, key, call, () => crypto.randomUUID(), true), draft };
+        const group = IntentData.append(data.pending, key, call, () => crypto.randomUUID(), true);
         data.pending = data.pending.map(x => x.key === key ? group : x);
-        this.save(data);
+        this.persist(data);
         return group;
     }
 
@@ -138,9 +211,9 @@ class LocalIntents {
         if (intents.some(item => JSON.stringify(item.draft) !== JSON.stringify(draft))) {
             throw new Error('Use the same sender and settings before grouping browser intents.');
         }
-        const group: BrowserIntent = { key, type: 'group', account, intents, draft };
+        const group: StoredIntent = { key, type: 'group', account, intents, draft };
         data.pending = [...data.pending.filter(item => !keys.includes(item.key)), group];
-        this.save(data);
+        this.persist(data);
         return group;
     }
 
@@ -148,7 +221,7 @@ class LocalIntents {
         const data = this.read();
         const updated = IntentData.updateArguments(data.pending.find(item => item.key === key), edit);
         data.pending = data.pending.map(item => item.key === key ? updated : item);
-        this.save(data);
+        this.persist(data);
         return updated;
     }
 
@@ -156,13 +229,23 @@ class LocalIntents {
         const data = this.read();
         const { entries, updated } = IntentData.reorder(data.pending, key, keys);
         data.pending = entries;
-        this.save(data);
+        this.persist(data);
         return updated;
     }
 
     async submitIntent(key: string, update: Update) {
         const data = this.read();
         const intent = data.pending.find(x => x.key === key);
+        if (update.childKey != null) {
+            const { records, updated, done } = IntentData.submitChild(intent, { ...update, key }, data.results);
+            data.results = data.results.filter(x => !records.some(item => item.key === x.key)).concat(records);
+            if (updated) {
+                data.pending = done ? data.pending.filter(x => x.key !== key)
+                    : data.pending.map(x => x.key === key ? updated : x);
+            }
+            this.persist(data);
+            return { key, group: updated };
+        }
         const prior = data.results.find(x => x.key === key);
         const result = IntentData.submit(intent, { ...update, key }, prior);
         if (!result) {
@@ -178,11 +261,7 @@ class LocalIntents {
                 data.results.push({ ...prior, ...result, key: id });
             }
         }
-        this.save(data);
+        this.persist(data);
         return { key };
-    }
-
-    submitIntentReceipt(key: string, update: Update) {
-        return this.submitIntent(key, update);
     }
 }

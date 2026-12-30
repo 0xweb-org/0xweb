@@ -32,7 +32,7 @@ define ConnectButton extends ConnectButtonCtr {
                             for (account of p.accounts) {
                                 .connect-wallet-account {
                                     code > '~account'
-                                    UiButton variant='secondary' busy='~[bind: busy]' x-tap='toggleAccount(account)' > '~[bind: selected === account ? "Disconnect" : "Select"]'
+                                    UiButton variant='secondary' busy='~[bind: busy]' x-tap='toggleAccount(account,p.info.uuid)' > '~[bind: selected === account && providerId === p.info.uuid ? "Disconnect" : "Select"]'
                                 }
                             }
                         }

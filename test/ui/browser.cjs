@@ -104,7 +104,9 @@ async function run(name) {
         await send('Network.setCacheDisabled', { cacheDisabled: true });
         // Each suite starts with empty browser storage. API access is mocked; unexpected calls fail.
         await send('Page.addScriptToEvaluateOnNewDocument', { source: `
-            localStorage.clear();
+            if (!sessionStorage.getItem('ui:preserveStorage')) {
+                localStorage.clear();
+            }
             const originalTestFetch = window.fetch.bind(window);
             window.fetch = (input, options) => {
                 const url = new URL(typeof input === 'string' ? input : input.url, location.href);

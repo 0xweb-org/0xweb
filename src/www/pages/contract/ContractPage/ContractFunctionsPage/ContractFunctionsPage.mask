@@ -1,5 +1,6 @@
 import './ContractFunctionsPage.less';
 import ContractFunctionsPageCtr from './ContractFunctionsPageCtr.ts';
+import UiPrism from '@controls/ui/UiPrism';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
 import UiBadge from '@controls/ui/UiBadge';
@@ -56,7 +57,8 @@ define ContractFunctionsPage extends ContractFunctionsPageCtr {
                 section .contract-detail {
                     +if (selected) {
                         +with (selected) {
-                            UiPanel title='~name' description='~signature' {
+                            UiPanel title='~name' {
+                                @description > UiPrism .contract-signature language='solidity-abi' content='~[signature]';
                                 @status > UiBadge tone='~[read ? "info" : "warning"]' > '~[read ? "Read" : "Write"]';
                                 @content {
                                     +if (read) {
@@ -91,7 +93,7 @@ define ContractFunctionsPage extends ContractFunctionsPageCtr {
                                             .contract-output {
                                                 .contract-output-heading {
                                                     span > '~name';
-                                                    code > '~type';
+                                                    UiPrism language='solidity-abi' content='~[type]';
                                                 }
                                                 if (value != null && integerBits >= 64) {
                                                     UiBigIntLabel value='~value';

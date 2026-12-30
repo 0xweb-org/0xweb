@@ -4,7 +4,7 @@ import type { EIP6963ProviderDetail } from '@dequanto/wallets/EIP6963ProviderFac
 import type { TEth } from '@dequanto/models/TEth';
 
 export class ConnectButtonCtr {
-    model = { busy: true, error: '', label: 'Connect wallet', selected: null as string, providers: [] as EIP6963ProviderDetail[] };
+    model = { busy: true, error: '', label: 'Connect wallet', selected: null as string, providerId: '', providers: [] as EIP6963ProviderDetail[] };
     private service: WalletService;
     private disposed = false;
 
@@ -39,6 +39,7 @@ export class ConnectButtonCtr {
             this.dialog?.closeDialog();
         }
         this.model.selected = account;
+        this.model.providerId = connected.info?.uuid ?? '';
         this.model.label = account ? connected.ns || `${account.slice(0, 6)}...${account.slice(-4)}` : 'Connect wallet';
     };
 
@@ -58,14 +59,14 @@ export class ConnectButtonCtr {
             this.model.error = 'This wallet is unavailable. Unlock or enable its browser extension.';
             return;
         }
-        void this.run(() => this.service.connectWallet(provider.info.rdns));
+        void this.run(() => this.service.connectWallet(provider.info.uuid));
     }
 
     @mask.deco.slotPrivate()
-    toggleAccount(event: Event, account: TEth.Address) {
-        void this.run(() => this.model.selected === account
-            ? this.service.disconnectAccount(account)
-            : this.service.connectAccount(account));
+    toggleAccount(event: Event, account: TEth.Address, providerId: string) {
+        void this.run(() => this.model.selected === account && this.model.providerId === providerId
+            ? this.service.disconnectAccount()
+            : this.service.connectAccount(account, providerId));
     }
 
     private async run(action: () => Promise<WalletService['connected']>) {

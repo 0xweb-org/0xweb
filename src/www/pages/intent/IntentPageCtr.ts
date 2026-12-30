@@ -23,12 +23,17 @@ export class IntentPageCtr {
         busy: true,
         error: '',
         key: '',
+        source: '',
         intent: null,
-        request: null as TIntent,
+        request: null as BrowserIntent,
         calls: [] as ReturnType<typeof IntentReview.decode>[],
         grouped: false,
+        started: false,
+        nextNumber: 1,
         editable: false,
         changing: false,
+        deleting: false,
+        deleteError: '',
         editingIndex: -1,
         editError: '',
         accounts: [] as TIntentAccount[],
@@ -75,17 +80,48 @@ export class IntentPageCtr {
         ethPrice: null as number | null,
         gasUsd: null as number | null
     };
-    private client: ReturnType<IntentsService['store']>;
+    private client = new IntentsService();
+    private saving = Promise.resolve();
     private service = di.resolve(WalletService);
     private abort = new AbortController();
     private checkId = 0;
     private analysisId = 0;
-    private submissionKey = '';
+    private submittedIntent: BrowserIntent;
     private gasClient = new GasClient();
     private gasCheckId = 0;
 
+    @mask.deco.refCompo('UiConfirmDialog')
+    confirmation: { open(): void };
+
     @mask.deco.refCompo('UiDialog')
     dialog: { open(): void };
+
+    @mask.deco.slotPrivate()
+    confirmDelete() {
+        this.confirmation.open();
+    }
+
+    @mask.deco.slotPrivate()
+    async confirmed() {
+        const m = this.model;
+        if (m.changing || m.submitting || m.syncing || m.syncError || m.done || !m.request || this.abort.signal.aborted) {
+            return;
+        }
+        m.deleting = true;
+        m.changing = true;
+        m.deleteError = '';
+        try {
+            await this.client.removeIntent(m.request);
+            if (!this.abort.signal.aborted) {
+                ruta.navigate('/intents');
+            }
+        } catch (error) {
+            m.deleteError = error.message;
+        } finally {
+            m.deleting = false;
+            m.changing = false;
+        }
+    }
 
     @mask.deco.slotPrivate()
     showProgress() {
@@ -94,14 +130,17 @@ export class IntentPageCtr {
 
     @mask.deco.slotPrivate()
     async submit() {
-        if (this.model.editingIndex >= 0 || this.model.changing || !this.model.direct || this.model.submitting || this.model.transactionHash || !this.model.intent || this.abort.signal.aborted) {
+        if (this.model.editingIndex >= 0 || this.model.changing || !this.model.direct || this.model.submitting || this.model.syncing
+            || this.model.done || (this.model.transactionHash && (!this.model.started || this.model.syncError)) || !this.model.intent || this.abort.signal.aborted) {
             return;
         }
+        this.model.transactionHash = '';
+        this.model.receipt = null;
         this.model.submitting = true;
         this.model.submissionError = '';
         this.model.syncError = '';
         this.model.submissionStatus = 'Checking wallet...';
-        this.submissionKey = this.model.key;
+        this.submittedIntent = this.model.request;
         this.dialog.open();
         let writer: TxWriter;
         let hashSaved: Promise<void> = Promise.resolve();
@@ -110,7 +149,7 @@ export class IntentPageCtr {
             this.requireMatchingWallet();
             const { provider, account: address, info } = this.service.connected;
             const { tx } = this.model.review;
-            const pending = await this.client.getIntent(this.model.key, { signal: this.abort.signal });
+            const pending = await this.client.getIntent(this.model.key, { signal: this.abort.signal, refresh: true });
             if (!this.model.direct || JSON.stringify(pending, null, 2) !== this.model.raw) {
                 throw new Error('Intent changed. Refresh before submitting.');
             }
@@ -192,11 +231,17 @@ export class IntentPageCtr {
         this.model.syncError = '';
         try {
             // Do not abort result reporting when the user leaves the page after broadcasting.
-            await this.client.submitIntentReceipt(this.submissionKey, {
+            const request = this.submittedIntent;
+            const child = request.type === 'group' ? request.intents.find(item => !item.transactionHash) : null;
+            const { group } = await this.client.submitIntent(request, {
                 transactionHash: this.model.transactionHash as TEth.Hex,
-                ...(this.model.senderChanged ? { directSender: this.model.sender } : {}),
+                ...(child ? { childKey: child.key } : {}),
+                ...(child || this.model.senderChanged ? { directSender: this.model.sender } : {}),
                 ...(this.model.receipt ? { receipt: this.model.receipt } : {})
             });
+            if (group && !this.abort.signal.aborted) {
+                this.present({ ...group, source: request.source });
+            }
         } catch (error) {
             this.model.syncError = 'Unable to save the transaction result: ' + (error.message || 'HTTP request failed.');
         } finally {
@@ -205,25 +250,23 @@ export class IntentPageCtr {
     }
 
     onRenderStart(model, ctx) {
-        this.model.key = ctx.params.localKey ?? ctx.params.key;
-        const local = ctx.params.localKey != null;
-        this.client = new IntentsService().store(local ? 'local' : 'server');
+        this.model.key = ctx.params.key;
         this.service.on('connected', this.checkWallet);
         this.service.on('onProviders', this.checkWallet);
         this.service.wallet.factory.on('onChainChanged', this.checkWallet);
         void this.loadIntent();
     }
     @mask.deco.slotPrivate()
-    retry() { void this.loadIntent(); }
+    retry() {
+        this.client.invalidate();
+        void this.loadIntent();
+    }
 
     async loadIntent() {
         this.model.busy = true;
         this.model.error = '';
         try {
             const intent = await this.client.getIntent(this.model.key, { signal: this.abort.signal });
-            if (!intent || intent.key !== this.model.key) {
-                throw new Error('Invalid intent response.');
-            }
             this.present(intent);
         } catch (error) {
             if (!this.abort.signal.aborted) {
@@ -237,7 +280,8 @@ export class IntentPageCtr {
     private present(request: BrowserIntent) {
         const m = this.model;
         const items = request.type === 'group' ? request.intents : [request];
-        const intent = items[0];
+        const next = request.type === 'group' ? request.intents.findIndex(item => !item.transactionHash) : 0;
+        const intent = items[next] ?? items[0];
         if (!intent?.tx) {
             throw new Error('Empty transaction request.');
         }
@@ -248,10 +292,14 @@ export class IntentPageCtr {
         m.delay = state?.delay == null ? '' : String(state.delay);
         m.salt = state?.salt ?? '';
         m.predecessor = state?.predecessor ?? '';
+        m.source = request.source;
         m.request = request;
         m.intent = intent;
         m.grouped = request.type === 'group';
-        m.editable = m.grouped && !state;
+        m.started = request.type === 'group' && request.intents.some(item => !!item.transactionHash);
+        m.done = next < 0;
+        m.nextNumber = next + 1;
+        m.editable = m.grouped && !state && !m.started;
         m.chain = intent.tx.chainId == null ? 'Not specified' : BigInt(intent.tx.chainId).toString();
         m.platform = m.chain;
         try {
@@ -259,7 +307,7 @@ export class IntentPageCtr {
         } catch {
             // Keep the numeric chain when no network is configured.
         }
-        m.calls = items.map(IntentReview.decode);
+        m.calls = items.map(IntentReview.decode).map(call => ({ ...call, open: call.index === next }));
         m.raw = JSON.stringify(request, null, 2);
         if (m.progress.length) {
             m.progress = [];
@@ -293,13 +341,17 @@ export class IntentPageCtr {
                 // An unavailable local address book must not block the original intent.
             }
         }
-        if (!state && 'saveDraft' in this.client && request.draft) {
+        if (!state && request.draft) {
             const { sender, delay, salt, predecessor } = request.draft;
             Object.assign(m, { delay, salt, predecessor });
             if (sender) {
                 m.senderAccount = sender;
                 m.senderChanged = true;
             }
+        }
+        if (request.type === 'group' && request.directSender) {
+            m.senderAccount = { type: 'eoa', address: request.directSender, name: 'Group sender' };
+            m.senderChanged = true;
         }
         this.applySender();
         void this.resolveLabels(request);
@@ -330,24 +382,38 @@ export class IntentPageCtr {
         m.delay = '';
         m.salt = '';
         m.predecessor = '';
-        this.saveDraft();
         this.applySender();
+        void this.save();
     }
 
-    private saveDraft(reset = false) {
+    private save(reset = false) {
         const m = this.model;
-        if (!('saveDraft' in this.client) || m.request.submission || m.submitting) {
+        if (m.started || m.request.submission || m.submitting) {
             return;
         }
-        try {
-            const sender = m.senderChanged ? m.senderAccount : undefined;
-            const draft = reset ? undefined : { sender, delay: m.delay, salt: m.salt, predecessor: m.predecessor };
-            m.request = this.client.saveDraft(m.key, m.raw, draft);
-            m.raw = JSON.stringify(m.request, null, 2);
-            m.editError = '';
-        } catch (error) {
-            m.editError = error.message;
-        }
+        const sender = m.senderChanged ? m.senderAccount : undefined;
+        const draft = reset ? undefined : { sender, delay: m.delay, salt: m.salt, predecessor: m.predecessor };
+        // Serialize edits so a slower response cannot overwrite a more recent change.
+        m.changing = true;
+        const task = this.saving.then(async () => {
+            try {
+                const saved = await this.client.save({ ...m.request, draft }, m.request.draft);
+                m.request = saved;
+                m.raw = JSON.stringify(saved, null, 2);
+                m.editError = '';
+                if (reset) {
+                    this.present(saved);
+                }
+            } catch (error) {
+                m.editError = error.message;
+            } finally {
+                if (this.saving === task) {
+                    m.changing = false;
+                }
+            }
+        });
+        this.saving = task;
+        return task;
     }
 
     private applySender() {
@@ -366,12 +432,9 @@ export class IntentPageCtr {
         } else if (!['safe', 'eoa', 'timelock'].includes(m.route)) {
             m.routeError = 'This account type is not supported for intent submission.';
         }
-        if (m.grouped && m.route === 'eoa') {
-            m.routeError = 'Groups require a Safe or Timelock.';
-        }
         m.direct = m.route === 'eoa' && !m.request.submission && !m.routeError;
         const tx = { ...m.intent.tx, from: m.sender };
-        if (m.sender.toLowerCase() !== m.intent.tx.from?.toLowerCase()) {
+        if ((m.grouped && m.direct) || m.sender.toLowerCase() !== m.intent.tx.from?.toLowerCase()) {
             // Recompute sender-dependent fields while retaining any explicit fee caps.
             delete tx.nonce;
             delete tx.gas;
@@ -414,8 +477,7 @@ export class IntentPageCtr {
 
     @mask.deco.slotPrivate()
     resetSender() {
-        this.saveDraft(true);
-        this.present(this.model.request);
+        return this.save(true);
     }
 
     @mask.deco.slotPrivate()
@@ -465,7 +527,7 @@ export class IntentPageCtr {
         try {
             WriterData.encode(call.abi, inputs);
             m.changing = true;
-            const updated = await this.client.updateArguments(m.key, {
+            const updated = await this.client.updateArguments(m.request, {
                 callKey: call.key, originalData: call.data, values: inputs.map(input => input.value)
             });
             if (!this.abort.signal.aborted) {
@@ -481,7 +543,7 @@ export class IntentPageCtr {
         }
     }
 
-    private refreshCalls(updated: TIntent) {
+    private refreshCalls(updated: BrowserIntent) {
         const m = this.model;
         const items = updated.type === 'group' ? updated.intents : [updated];
         const open = new Set(m.calls.filter(call => call.open).map(call => call.key));
@@ -507,7 +569,7 @@ export class IntentPageCtr {
         m.changing = true;
         m.editError = '';
         try {
-            const updated = await this.client.updateGroup(m.key, keys);
+            const updated = await this.client.updateGroup(m.request, keys);
             if (!this.abort.signal.aborted) {
                 this.refreshCalls(updated);
             }
@@ -522,12 +584,12 @@ export class IntentPageCtr {
     async analyze(_event, trace: boolean) {
         const m = this.model;
         const panel = trace ? m.traces : m.simulation;
-        if (panel.busy || m.routeError) {
+        if (panel.busy || m.routeError || m.done || m.submitting) {
             return;
         }
         panel.busy = true;
         panel.error = '';
-        const calls = m.calls;
+        const calls = m.calls.filter(call => !call.transactionHash);
         const id = this.analysisId;
         try {
             const results = await new SimulationClient().batch(m.platform, m.sender,
@@ -619,7 +681,7 @@ export class IntentPageCtr {
             if (m.signer && !m.senderMatches) {
                 throw new Error('Connect the expected operator.');
             }
-            const calls = m.calls.map(x => ({ to: x.tx.to as TEth.Address, data: x.data as TEth.Hex, value: x.value }));
+            const calls = m.calls.filter(call => !call.transactionHash).map(x => ({ to: x.tx.to as TEth.Address, data: x.data as TEth.Hex, value: x.value }));
             const plan = await IntentPlan.prepare(provider, m.platform, Number(m.chain), wallet, account, calls,
                 m.request.submission, m.delay === '' ? undefined : Number(m.delay),
                 m.salt as TEth.Hex || undefined, m.predecessor as TEth.Hex || undefined);
@@ -649,7 +711,7 @@ export class IntentPageCtr {
 
     @mask.deco.slotPrivate()
     refreshPlan() {
-        this.saveDraft();
+        void this.save();
         void this.checkWallet();
     }
 
@@ -669,7 +731,7 @@ export class IntentPageCtr {
             const [addresses, chain, pending] = await Promise.all([
                 provider.request({ method: 'eth_accounts' }),
                 provider.request({ method: 'eth_chainId' }),
-                this.client.getIntent(m.key, { signal: this.abort.signal })
+                this.client.getIntent(m.key, { signal: this.abort.signal, refresh: true })
             ]);
             if (plan !== m.plan || provider !== this.service.connected.provider || account !== this.service.connected.account
                 || !addresses.some(x => x.toLowerCase() === account.toLowerCase()) || Number(chain) !== Number(m.chain)
@@ -681,7 +743,7 @@ export class IntentPageCtr {
                 await plan.sign();
                 m.plan = null;
                 m.editable = false;
-                await this.client.submitIntent(m.key, { submission: plan.state });
+                await this.client.submitIntent(m.request, { submission: plan.state });
                 await this.loadIntent();
                 return;
             }
@@ -693,7 +755,7 @@ export class IntentPageCtr {
                 state.transactionHash = sent;
                 state.status = 'submitted';
                 m.plan = { state, mined: sent, label: 'Check transaction receipt' };
-                await this.client.submitIntent(m.key, { submission: state });
+                await this.client.submitIntent(m.request, { submission: state });
                 await this.loadIntent();
                 return;
             }
@@ -717,7 +779,7 @@ export class IntentPageCtr {
                 state.status = 'executed';
             }
             const executed = state.status === 'executed';
-            await this.client.submitIntent(m.key, { submission: state, receipt: executed ? receipt : undefined });
+            await this.client.submitIntent(m.request, { submission: state, receipt: executed ? receipt : undefined });
             if (executed) {
                 m.done = true;
                 m.transactionHash = sent;
@@ -736,7 +798,7 @@ export class IntentPageCtr {
     async checkGas() {
         const id = ++this.gasCheckId;
         const intent = this.model.intent;
-        if ((!this.model.direct && !this.model.plan?.tx) || !intent || this.abort.signal.aborted) {
+        if (this.model.done || (!this.model.direct && !this.model.plan?.tx) || !intent || this.abort.signal.aborted) {
             return;
         }
         Object.assign(this.model, {
@@ -757,8 +819,8 @@ export class IntentPageCtr {
                 chainId: intent.tx.chainId,
                 from: this.model.gasFrom,
                 to: this.model.plan?.tx?.to ?? intent.tx.to,
-                data: this.model.plan?.tx?.data ?? this.model.calls[0].data,
-                value: this.model.plan?.tx?.value ?? this.model.calls[0].value
+                data: this.model.plan?.tx?.data ?? this.model.calls[this.model.nextNumber - 1].data,
+                value: this.model.plan?.tx?.value ?? this.model.calls[this.model.nextNumber - 1].value
             }, { signal: this.abort.signal });
 
             if (!current()) {

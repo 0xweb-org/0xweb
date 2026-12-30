@@ -18,7 +18,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             }
             return before(url,opts);
         };
-        window.one = s => document.querySelector(s);
+        window.one = s => document.querySelector(s.startsWith('.account-picker') ? '.devbook-account-picker ' + s : s);
         window.fill = (s,v) => {
             const el = one(s);
             el.value = v;

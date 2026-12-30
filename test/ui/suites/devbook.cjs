@@ -8,16 +8,16 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("!!document.querySelector('a[href=\"/devbook/ui\"]') && !!document.querySelector('a[href=\"/devbook/tx-traces\"]')"), 'subpage links');
     await evaluate("document.querySelector('a[href=\"/devbook/tx-traces\"]').click()");
     for (let i = 0; i < 80; i++) {
-        if (await evaluate("document.querySelectorAll('.tx-traces-call').length === 30")) {
+        if (await evaluate("document.querySelectorAll('.tx-traces-call').length === 35")) {
             break;
         }
         await delay(100);
     }
-    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 30 && !document.querySelector('.tx-traces-run')"), 'mock traces render without loading');
+    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 35 && !document.querySelector('.tx-traces-run')"), 'mock traces render without loading');
     check(await evaluate("document.querySelector('.tx-traces').textContent.includes('borrow') && !!document.querySelector('.tx-traces-call .DELEGATECALL')"), 'decoded nested calls');
     await send('Page.navigate', { url: `${baseUrl}/devbook/tx-traces` });
     await ready();
-    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 30"), 'trace subpage supports direct loading');
+    check(await evaluate("document.querySelectorAll('.tx-traces-call').length === 35"), 'trace subpage supports direct loading');
     await send('Page.navigate', { url: `${baseUrl}/devbook/ui` });
     await ready();
     check(await evaluate("document.querySelector('h1')?.textContent === 'UI components'"), 'UI subpage renders');
@@ -50,6 +50,10 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await delay(100);
     check(await evaluate("!document.querySelector('.page > dialog').open"), 'Escape closes');
     check(await evaluate("document.activeElement.textContent.includes('Open preview')"), 'focus returns');
+    await evaluate("document.querySelector('#dialogs .ui-button-danger-secondary').click()");
+    check(await evaluate("document.querySelector('dialog:modal')?.textContent.includes('No data will be deleted')"), 'confirmation preview');
+    await evaluate("document.querySelector('dialog:modal .ui-button-danger').click()");
+    check(await evaluate("!document.querySelector('dialog:modal') && document.querySelector('#dialogs').innerText.includes('Confirmed 1')"), 'confirm action');
     await evaluate("document.querySelector('.skip-link').click()");
     check(await evaluate("document.activeElement.id === 'main-content'"), 'skip link');
     await evaluate("document.querySelector('.nav-link[href=\"/contracts\"]').click()");

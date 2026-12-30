@@ -11,6 +11,7 @@ import UiBadge from '@controls/ui/UiBadge';
 import UiField from '@controls/ui/UiField';
 import UiInlineSelect from '@controls/ui/UiInlineSelect';
 import UiIcon from '@controls/ui/UiIcon';
+import UiConfirmDialog from '@controls/ui/UiConfirmDialog';
 import UiDialog from '@controls/ui/UiDialog';
 import AccountPicker from '@controls/AccountPicker/AccountPicker';
 import BlockPicker from '@controls/BlockPicker/BlockPicker';
@@ -143,8 +144,8 @@ define DevBookUi extends DevBookUiCtr {
                                             dualbind value='recipient';
                                         }
                                     }
-                                    UiField label='Amount' type='uint256' hint='Enter an amount in the smallest token unit.' {
-                                        input .ui-input inputmode='numeric' value='2500000';
+                                    UiField label='Amount' type='uint256' hint='Choose a power of ten to convert a decimal amount to base units.' {
+                                        input .ui-input inputmode='decimal' value='1.45';
                                     }
                                     UiField label='Invalid address' type='address' error='Enter a complete 20-byte address.' {
                                         input .ui-input value='0x123' aria-invalid='true';
@@ -200,7 +201,7 @@ define DevBookUi extends DevBookUiCtr {
                                     p .text-muted > 'Accepts latest, a block number, or a Date in local time. Dates serialize to UTC ISO strings for the backend.';
                                     pre .devbook-code > "BlockPicker hint='Block number or local date' { dualbind value='block' x-signal='dom: blockChanged'; }";
                                 }
-                                pre .devbook-code > "UiField label='Recipient' type='address' { input .ui-input; }"
+                                pre .devbook-code > "UiField label='Recipient' type='address' { input .ui-input > dualbind value='recipient'; }"
                             }
                         }
                     }
@@ -248,7 +249,13 @@ define DevBookUi extends DevBookUiCtr {
                         @content {
                             .ui-stack {
                                 p > 'Open the dialog, navigate with Tab, and press Escape to return to the trigger.'
-                                div > UiButton variant='secondary' x-tap='showDialog' > 'Open preview dialog'
+                                .ui-row {
+                                    UiButton variant='secondary' x-tap='showDialog' > 'Open preview dialog';
+                                    UiButton variant='danger-secondary' x-tap='showConfirmation' > 'Delete example';
+                                }
+                                +if (confirmedCount) {
+                                    p role='status' > 'Confirmed ~[bind: confirmedCount] time(s).';
+                                }
                             }
                         }
                     }
@@ -263,6 +270,9 @@ define DevBookUi extends DevBookUiCtr {
                 .ui-key-value { span > 'Network'; span > 'Ethereum'; }
                 .ui-notice > 'This is a component preview. No transaction will be sent.'
             }
+        }
+        UiConfirmDialog title='Delete example?' confirmLabel='Delete' variant='danger' {
+            p > 'This is a preview. No data will be deleted.';
         }
     }
 }

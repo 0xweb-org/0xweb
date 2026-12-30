@@ -1,0 +1,20 @@
+import './UintPicker.less';
+import UintPickerCtr from './UintPickerCtr.ts';
+
+define UintPicker extends UintPickerCtr {
+    .uint-picker {
+        @placeholder;
+        select .uint-picker-trigger aria-label='Multiply by a power of ten' title='Multiply by a power of ten' x-signal='change: scale' {
+            option value='' hidden disabled selected > '10ⁿ';
+            option value='6' > '10⁶';
+            option value='8' > '10⁸';
+            option value='9' > '10⁹';
+            option value='12' > '10¹²';
+            option value='15' > '10¹⁵';
+            option value='18' > '10¹⁸';
+        }
+    }
+    +if (this.conversionError) {
+        span .ui-field-error role='alert' > '~[bind: this.conversionError]';
+    }
+}

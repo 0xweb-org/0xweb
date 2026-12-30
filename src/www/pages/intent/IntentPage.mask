@@ -5,23 +5,30 @@ import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
 import TxSimulation from '../../compos/TxSimulation/TxSimulation';
 import TxTraces from '../../compos/TxTraces/TxTraces';
 import UiNumberLabel from '@controls/ui/UiNumberLabel';
+import UiPrism from '@controls/ui/UiPrism';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 import "./IntentPage.less";
 import IntentPageCtr from './IntentPageCtr.ts';
 import UiIcon from '@controls/ui/UiIcon';
 import UiPanel from '@controls/ui/UiPanel';
 import UiBadge from '@controls/ui/UiBadge';
+import UiField from '@controls/ui/UiField';
 import UiButton from '@controls/ui/UiButton';
 import UiSpinner from '@controls/ui/UiSpinner';
+import UiConfirmDialog from '@controls/ui/UiConfirmDialog';
 import UiDialog from '@controls/ui/UiDialog';
-import ConnectButton from '@controls/ConnectButton/ConnectButton';
 
 define IntentPage extends IntentPageCtr {
     .page.intent-page {
         header .page-heading {
             div {
                 a .page-eyebrow href='/intents' x-dynamic > 'Intents';
-                h1 > 'Transaction review';
+                .review-page-title {
+                    h1 > 'Transaction review';
+                    +if (request && !busy && !error) {
+                        UiBadge tone='info' > '~[bind: source]';
+                    }
+                }
             }
             +if (request && !busy && !error) {
                 UiButton .intent-ai variant='secondary' x-tap='askAi' {
@@ -70,6 +77,12 @@ define IntentPage extends IntentPageCtr {
                                                 span .mono {
                                                     span .text-muted > '~[bind: call.target]';
                                                     strong > '.~call.name';
+                                                    if (call.transactionHash) {
+                                                        UiBadge tone='success' title='~call.transactionHash' > 'Submitted';
+                                                    }
+                                                    +if (grouped && direct && call.number === nextNumber) {
+                                                        UiBadge tone='info' > 'Next';
+                                                    }
                                                 }
                                                 span .review-preview.mono > for (arg of call.args) {
                                                     span {
@@ -102,9 +115,13 @@ define IntentPage extends IntentPageCtr {
                                                 }
                                                 span .text-muted > 'Value (wei)';
                                                 code > '~call.value';
+                                                if (call.transactionHash) {
+                                                    span .text-muted > 'Transaction hash';
+                                                    code .intent-transaction-hash > '~call.transactionHash';
+                                                }
                                             }
                                             if (call.signature) {
-                                                code .review-signature > '~call.signature';
+                                                UiPrism .review-signature language='solidity-abi' content='~[call.signature]';
                                             }
                                             if (call.args.length) {
                                                 .ui-table-wrap > table .ui-table.review-args {
@@ -120,7 +137,7 @@ define IntentPage extends IntentPageCtr {
                                                                             UiButton .review-cancel variant='secondary' disabled='~[bind: changing]' x-tap='editArguments(-1)' > 'Cancel';
                                                                             UiButton .review-save variant='secondary' busy='~[bind: changing]' x-tap='saveArguments' > 'Save';
                                                                         }
-                                                                    } else if (!request.submission && !transactionHash && !done) {
+                                                                    } else if (!started && !request.submission && !transactionHash && !done) {
                                                                         UiButton .review-edit-args variant='secondary' disabled='~[bind: editingIndex >= 0 || submitting || changing]' x-tap='editArguments(call.index)' {
                                                                             UiIcon name='pencil';
                                                                             span > 'Edit';
@@ -133,18 +150,12 @@ define IntentPage extends IntentPageCtr {
                                                     tbody > for (arg of call.args) {
                                                         tr {
                                                             td > code > '~arg.name';
-                                                            td .review-type > code > '~arg.type';
+                                                            td .review-type > UiPrism language='solidity-abi' content='~[arg.type]';
                                                             td {
                                                                 +if (editingIndex === call.index) {
-                                                                    .ui-field {
+                                                                    UiField type='~[arg.type]' hint='~[arg.input.hint]' error='~[bind: arg.input.error]' {
                                                                         input .ui-input.review-input type='text' aria-label='~arg.name' disabled='~[bind: changing ? true : null]' aria-invalid='~[bind: arg.input.error ? "true" : "false"]' >
                                                                             dualbind value='arg.input.value';
-                                                                        if (arg.input.hint) {
-                                                                            span .ui-field-hint > '~[arg.input.hint]';
-                                                                        }
-                                                                        +if (arg.input.error) {
-                                                                            span .ui-field-error role='alert' > '~[bind: arg.input.error]';
-                                                                        }
                                                                     }
                                                                 } else if (arg.type === 'address') {
                                                                     UiAddressLink address='~arg.value' chain='~[chain]';
@@ -180,14 +191,14 @@ define IntentPage extends IntentPageCtr {
                     }
                     aside > UiPanel title='Submission' {
                         @status {
-                            UiBadge tone='info' > '~[bind: done ? "Executed" : request.submission.status || "Pending"]';
-                            UiButton variant='secondary' x-tap='retry' disabled='~[bind: submitting || changing || editingIndex >= 0 || transactionHash]' title='Refresh submission' > UiIcon name='refresh';
+                            UiBadge tone='info' > '~[bind: done ? (direct ? "Submitted" : "Executed") : started ? "In progress" : request.submission.status || "Pending"]';
+                            UiButton variant='secondary' x-tap='retry' disabled='~[bind: done || submitting || changing || editingIndex >= 0 || (transactionHash && (!started || syncError))]' title='Refresh submission' > UiIcon name='refresh';
                         }
                         @content {
                             .ui-stack {
                                 .review-sender {
                                     .review-caption > 'Sender';
-                                    +if (!request.submission && !transactionHash && !submitting && !changing) {
+                                    +if (!started && !request.submission && !transactionHash && !submitting && !changing) {
                                         AccountPicker platform='~[bind: platform]' > dualbind value='senderAccount' x-signal='dom: selectSender';
                                         +if (senderChanged) {
                                             UiButton variant='secondary' x-tap='resetSender' > 'Reset sender';
@@ -221,7 +232,7 @@ define IntentPage extends IntentPageCtr {
                                         }
                                         .intent-check-content {
                                             div > '~[bind: wallet ? "Wallet connected" : "Wallet not connected"]'
-                                            .intent-check-value.mono title='~[bind: wallet]' > '~[bind: wallet ? wallet.slice(0, 8) + "…" + wallet.slice(-6) : "Connect a wallet to continue"]'
+                                            .intent-check-value.mono title='~[bind: wallet]' > '~[bind: wallet ? wallet.slice(0, 8) + "…" + wallet.slice(-6) : "Connect your wallet in the header"]'
                                         }
                                     }
                                     .intent-check {
@@ -243,7 +254,7 @@ define IntentPage extends IntentPageCtr {
                                         }
                                     }
                                 }
-                                +if (direct || plan.tx) {
+                                +if (!done && (direct || plan.tx)) {
                                     .intent-check {
                                         .intent-check-icon class='~[bind: gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError ? "is-success" : "is-warning"]' {
                                             +if (gasEstimate && !gasBusy && !gasError && !gasPriceError && !ethPriceError) { UiIcon name='check'; } else { UiIcon name='warning'; }
@@ -288,10 +299,12 @@ define IntentPage extends IntentPageCtr {
                                 }
                                 +if (direct) {
                                     .intent-action {
-                                        +if (!wallet) {
-                                            ConnectButton variant='primary';
-                                        } else {
-                                            UiButton busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || changing || !senderMatches || !chainMatches || transactionHash]' x-tap='submit' > 'Submit transaction'
+                                        +if (done) {
+                                            .ui-notice > 'All transactions submitted.';
+                                        }
+                                        +if (wallet && !done) {
+                                            UiButton busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || changing || syncing || !senderMatches || !chainMatches || (transactionHash && (!started || syncError))]' x-tap='submit' >
+                                                '~[bind: grouped ? "Submit transaction " + nextNumber + " of " + calls.length : "Submit transaction"]';
                                         }
                                     }
                                     +if (submissionStatus) {
@@ -331,9 +344,8 @@ define IntentPage extends IntentPageCtr {
                                     +if (done) {
                                         .ui-notice role='status' > 'Execution confirmed';
                                         code .intent-transaction-hash > '~[bind: transactionHash]';
-                                    } else if (!wallet) {
-                                        ConnectButton variant='primary';
-                                    } else {
+                                    }
+                                    +if (wallet && !done) {
                                         +if (plan.nonce != null) {
                                             .review-step {
                                                 .review-caption > 'Safe transaction';
@@ -364,8 +376,8 @@ define IntentPage extends IntentPageCtr {
                     }
                 }
                 +if (grouped || !direct) {
-                    UiPanel title='Simulation' description='Run calls in order on one local fork. A failed call stops the sequence.' {
-                        @status > UiButton variant='secondary' disabled='~[bind: editingIndex >= 0 || changing || routeError]' busy='~[bind: simulation.busy]' x-tap='analyze(false)' > 'Run simulation';
+                    UiPanel title='Simulation' description='Run pending calls in order on one local fork. A failed call stops the sequence.' {
+                        @status > UiButton variant='secondary' disabled='~[bind: done || submitting || editingIndex >= 0 || changing || routeError]' busy='~[bind: simulation.busy]' x-tap='analyze(false)' > 'Run simulation';
                         @content {
                             +if (simulation.error) {
                                 .ui-notice.ui-notice-error > UiAnsiText value='~[bind: simulation.error]';
@@ -387,7 +399,7 @@ define IntentPage extends IntentPageCtr {
                         }
                     }
                     UiPanel title='Transaction traces' description='Inspect each call with the state changes from preceding calls.' {
-                        @status > UiButton variant='secondary' disabled='~[bind: editingIndex >= 0 || changing || routeError]' busy='~[bind: traces.busy]' x-tap='analyze(true)' > 'Run trace';
+                        @status > UiButton variant='secondary' disabled='~[bind: done || submitting || editingIndex >= 0 || changing || routeError]' busy='~[bind: traces.busy]' x-tap='analyze(true)' > 'Run trace';
                         @content {
                             +if (traces.error) {
                                 .ui-notice.ui-notice-error > UiAnsiText value='~[bind: traces.error]';
@@ -412,6 +424,15 @@ define IntentPage extends IntentPageCtr {
                     .intent-simulation-row > +with (review) > TxSimulation tx='~[tx]';
                     .intent-traces-row > +with (review) > TxTraces tx='~[tx]';
                 }
+                +if (!done && (!transactionHash || started)) {
+                    .intent-delete {
+                        +if (deleteError) {
+                            .ui-notice.ui-notice-error role='alert' > '~[bind: deleteError]';
+                        }
+                        UiButton variant='danger-secondary' busy='~[bind: deleting]' busyText='Deleting...'
+                            disabled='~[bind: changing || submitting || syncing || syncError]' x-tap='confirmDelete' > 'Delete intent';
+                    }
+                }
             }
         }
     }
@@ -431,5 +452,8 @@ define IntentPage extends IntentPageCtr {
                 UiButton busy='~[bind: syncing]' disabled='~[bind: submitting]' x-tap='retrySave' > 'Retry saving result'
             }
         }
+    }
+    UiConfirmDialog title='Delete intent?' confirmLabel='Delete intent' variant='danger' {
+        p > 'This permanently removes the intent and all its calls from the pending list. Transactions already sent are unaffected.';
     }
 }

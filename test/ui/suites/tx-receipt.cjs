@@ -18,7 +18,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, baseUrl, screensh
             let result;
             switch (url.pathname) {
                 case '/api/config': result = { web3: {eth: {chainId:1}}, blockchainExplorer: {eth:{url:'https://etherscan.io'}} }; break;
-                case '/api/intent/receipt-test/view': result = {key:'receipt-test',tx}; break;
+                case '/api/intents/list': result = [{key:'receipt-test',tx}]; break;
                 case '/api/gas/estimate': result = {gas:'45000'}; break;
                 case '/api/gas/price': result = {price:'1000000000'}; break;
                 case '/api/token/price/ETH': result = {price:2000}; break;
@@ -37,10 +37,10 @@ module.exports = async ({ send, evaluate, check, delay, ready, baseUrl, screensh
     await send('Page.navigate', { url: baseUrl + '/intent/receipt-test' });
     await ready();
     for (let i = 0; i < 80; i++) {
-        if (await evaluate("!!document.querySelector('.tx-simulation button')")) { break; }
+        if (await evaluate("!!document.querySelector('.intent-simulation-row button')")) { break; }
         await delay(100);
     }
-    await evaluate("document.querySelector('.tx-simulation button').click()");
+    await evaluate("document.querySelector('.intent-simulation-row button').click()");
     for (let i = 0; i < 100; i++) {
         if (await evaluate("document.querySelector('.tx-receipt')?.textContent.includes('2 emitted / 1 decoded')")) { break; }
         await delay(100);
@@ -59,9 +59,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, baseUrl, screensh
     check(await evaluate("[...document.querySelectorAll('.tx-receipt-card')].filter(x=>getComputedStyle(x).display !== 'none').length === 1"), 'search filters event cards');
     await evaluate("[...document.querySelectorAll('.tx-receipt button')].find(x=>x.textContent==='Raw receipt JSON').click()");
     check(await evaluate("document.querySelector('.tx-receipt-raw').textContent.includes('transactionHash')"), 'raw receipt tab');
-    await evaluate("window.nextBlock=124; document.querySelector('.tx-simulation button').click()");
+    await evaluate("window.nextBlock=124; document.querySelector('.intent-simulation-row button').click()");
     for (let i = 0; i < 80; i++) {
-        if (await evaluate("document.querySelector('.tx-receipt')?.textContent.includes('2 emitted / 1 decoded')")) { break; }
+        if (await evaluate("document.querySelector('.tx-receipt')?.textContent.includes('Block #124') && document.querySelector('.tx-receipt')?.textContent.includes('2 emitted / 1 decoded')")) { break; }
         await delay(100);
     }
     check(await evaluate("document.querySelector('.tx-receipt').textContent.includes('Block #124')"), 'rerun replaces receipt');

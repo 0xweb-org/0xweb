@@ -23,8 +23,10 @@ define TxSimulation extends TxSimulationCtr {
         @content {
             .ui-stack.tx-simulation {
                 +if (error) { .ui-notice.ui-notice-error role='alert' > UiAnsiText value='~[bind: error]'; }
-                +if (this.tx != null && receipt != null) {
-                    TxReceipt tx='~[this.tx]' receipt='~[bind: receipt]';
+                +with (result) {
+                    if (tx != null && receipt != null) {
+                        TxReceipt tx='~[tx]' receipt='~[receipt]';
+                    }
                 }
 
             }

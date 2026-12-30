@@ -5,7 +5,7 @@ import { FunctionFragment } from '@dequanto/abi/fragments';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
 
 export namespace IntentReview {
-    export function decode(item: ITxIntent, index: number) {
+    export function decode(item: ITxIntent & { transactionHash?: string }, index: number) {
         const { tx } = item;
         const data = String(tx.data ?? tx.input ?? '0x');
         const args: { name: string, type: string, value: string, preview: string, input: WriterInput }[] = [];
@@ -19,9 +19,9 @@ export namespace IntentReview {
                 .find(abi => abi.selector.toLowerCase() === data.slice(0, 10).toLowerCase());
             if (fragment) {
                 name = fragment.name;
-                signature = fragment.format('sighash');
+                signature = fragment.format('full');
                 const decoded = $abiUtils.decode([...fragment.inputs], '0x' + data.slice(10));
-                abi = $abiUtils.parseAbi(fragment.format('full'));
+                abi = $abiUtils.parseAbi(signature);
                 const inputs = WriterData.inputs(abi);
                 fragment.inputs.forEach((input, i) => {
                     const raw = decoded.args[i];
@@ -37,7 +37,7 @@ export namespace IntentReview {
             error = 'Unable to decode the call. Review the raw calldata below.';
         }
         return {
-            key: item.key, index, number: index + 1, target, name, abi, args, data, signature, error,
+            key: item.key, transactionHash: item.transactionHash, index, number: index + 1, target, name, abi, args, data, signature, error,
             tx: { ...tx, data }, value: BigInt(tx.value ?? 0).toString(), open: index === 0
         };
     }
