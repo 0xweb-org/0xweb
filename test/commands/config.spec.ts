@@ -6,7 +6,6 @@ import { Config } from '@dequanto/config/Config';
 import { $console } from '@core/utils/$console';
 import { $promise } from '@dequanto/utils/$promise';
 import { TestUtils } from '../TestUtils';
-import { $require } from '@dequanto/utils/$require';
 
 UTest.create({
     async 'configuration parsing and redaction use isolated file storage'() {
@@ -25,6 +24,7 @@ UTest.create({
             $console.log = (...args) => { messages.push(JSON.stringify(args)); };
             $console.result = (value) => { messages.push(JSON.stringify(value)); };
             let viewed = await run({ view: true });
+            deepEq_(await run({}), viewed);
             eq_(viewed.pin, '[REDACTED]');
             eq_(viewed.accounts, '[REDACTED]');
             eq_(viewed.provider.apiKey, '[REDACTED]');
@@ -43,7 +43,7 @@ UTest.create({
                 { set: '{"items":[{"prototype":{}}]}' },
                 { get: '__proto__' }, { get: 'constructor.prototype' },
                 { set: '{"large":9007199254740993}' }, { set: 'x..y=1' }, { set: ' =1' }, { set: '' }, { set: 'n=1e999' },
-                {}, { view: true, get: 'pin' }, { view: true, local: true, global: true },
+                { view: true, get: 'pin' }, { view: true, local: true, global: true },
                 { set: '{"pin":"fixture-secret"' },
             ];
             for (let params of invalid) {
@@ -63,8 +63,9 @@ UTest.create({
             if (await File.existsAsync(path)) await File.removeAsync(path);
         }
     },
-    async '!should load config via api' () {
+    async 'should load config via api' () {
         const c = await TestUtils.api('/api/config');
-        $require.eq(c.env, 'api');
+        notEq_(c.web3, null);
+        eq_(c.env, undefined);
     }
 });

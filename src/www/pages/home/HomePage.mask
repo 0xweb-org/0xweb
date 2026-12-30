@@ -1,0 +1,789 @@
+import './HomePage.less';
+import HomePageCtr from './HomePageCtr.ts';
+
+define HomePage extends HomePageCtr {
+    <div class="page-home">
+        <div class="hero-wrapper" id="hero">
+            <div class="space-bg-layer" data-component="space-bg" role="img" aria-label="Animated starry night sky with occasional shooting stars">
+                <canvas class="space-bg-canvas" id="heroStarsCanvas"></canvas>
+                <span class="shooting-star" aria-hidden="true"></span>
+            </div>
+            <div class="hero-grain" aria-hidden="true"></div>
+            <header class="site-header">
+                <div class="container header-inner">
+                    <a href="/" class="home-brand" aria-label="0xweb home">
+                        <img src="/src/www/assets/logo-text.svg" width="112" height="28" alt="0xweb" />
+                    </a>
+                    <nav class="header-nav" aria-label="Primary">
+                        <a href="https://docs.0xweb.org" class="home-nav-link" target="_blank" rel="noopener">Documentation</a>
+                        <a href="https://github.com/0xweb-org/0xweb" class="nav-icon-link" target="_blank" rel="noopener" aria-label="0xweb on GitHub">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.86.09-.66.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2z"/>
+                            </svg>
+                        </a>
+                        <a href="/contracts" class="btn btn-white">
+                            <span>Launch App</span>
+                            <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="13 6 19 12 13 18"></polyline>
+                            </svg>
+                        </a>
+                    </nav>
+                </div>
+            </header>
+            <section class="hero-main">
+                <div class="container">
+                    <div class="hero-copy">
+                        <div class="hero-badge">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="12 2 5 12 12 16 19 12 12 2"></polygon>
+                                <polyline points="5 14 12 22 19 14"></polyline>
+                            </svg>
+                            <span>Open-source</span>
+                            <span class="badge-sep" aria-hidden="true"></span>
+                            <span class="live-dot" aria-hidden="true"></span>
+                            <span>Any EVM Chain</span>
+                        </div>
+                        <div class="hero-headline-mask">
+                            <h1 class="hero-headline">Explore. Simulate. Execute.</h1>
+                        </div>
+                        <p class="hero-sub">
+                            Explore smart contracts, query historical data, simulate transactions and execute complex workflows from your browser, CLI or AI assistant.
+                        </p>
+                        <div class="hero-actions">
+                            <a href="/contracts" class="btn btn-dark">
+                                <span>Launch App</span>
+                                <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="13 6 19 12 13 18"></polyline>
+                                </svg>
+                            </a>
+                            <a href="https://docs.0xweb.org" class="btn btn-ghost-dark" target="_blank" rel="noopener">Documentation</a>
+                        </div>
+                        <div class="hero-install">
+                            <div class="install-cmd">
+                                <span class="prompt">$</span>
+                                <span>npm install -g 0xweb</span>
+                            </div>
+                            <button type="button" class="install-copy-btn" data-copy="npm install -g 0xweb" aria-label="Copy install command">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <div class="hero-clouds-layer" data-component="clouds" aria-hidden="true">
+                <svg class="clouds-svg" viewBox="0 0 1440 320" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="cloudBack" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#64748b" stop-opacity="0.22" />
+                            <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.55" />
+                        </linearGradient>
+                        <linearGradient id="cloudFront" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.5" />
+                            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.96" />
+                        </linearGradient>
+                    </defs>
+                    <path fill="url(#cloudBack)" d="M0,192 C140,140 240,150 360,188 C470,130 610,120 730,174 C860,118 1020,110 1160,168 C1280,132 1370,142 1440,176 L1440,320 L0,320 Z" />
+                    <path fill="url(#cloudFront)" d="M0,240 C120,195 260,205 390,238 C530,178 680,186 820,232 C960,182 1120,190 1260,226 C1350,205 1405,212 1440,224 L1440,320 L0,320 Z" />
+                </svg>
+            </div>
+            <div class="hero-rocket-layer" data-component="rocket" role="img" aria-label="Silver and chrome 0xweb rocket ascending with animated thruster flames">
+                <svg class="rocket-svg" viewBox="0 0 440 580" fill="none">
+                    <defs>
+                        <linearGradient id="hullGrad" x1="150" y1="80" x2="290" y2="380" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#f8fafc" />
+                            <stop offset="45%" stop-color="#cbd5e1" />
+                            <stop offset="85%" stop-color="#64748b" />
+                            <stop offset="100%" stop-color="#334155" />
+                        </linearGradient>
+                        <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#94a3b8" />
+                            <stop offset="100%" stop-color="#1e293b" />
+                        </linearGradient>
+                        <radialGradient id="portholeGrad" cx="40%" cy="35%" r="60%">
+                            <stop offset="0%" stop-color="#38bdf8" />
+                            <stop offset="45%" stop-color="#1e3a8a" />
+                            <stop offset="100%" stop-color="#090d16" />
+                        </radialGradient>
+                        <linearGradient id="flameOuter" x1="220" y1="435" x2="220" y2="575" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#ff7b00" stop-opacity="0.95" />
+                            <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.7" />
+                            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+                        </linearGradient>
+                        <linearGradient id="flameInner" x1="220" y1="435" x2="220" y2="530" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#ffffff" />
+                            <stop offset="50%" stop-color="#ffd166" />
+                            <stop offset="100%" stop-color="#ff7b00" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <g transform="rotate(14 220 290)">
+                        <path class="rocket-flame-outer" d="M190 436 C178 485 198 548 220 572 C242 548 262 485 250 436 Z" fill="url(#flameOuter)" />
+                        <path class="rocket-flame-inner" d="M204 436 C198 470 208 508 220 526 C232 508 242 470 236 436 Z" fill="url(#flameInner)" />
+                        <path d="M158 310 L102 418 L162 396 Z" fill="url(#finGrad)" />
+                        <path d="M282 310 L338 418 L278 396 Z" fill="url(#finGrad)" />
+                        <path d="M188 414 L252 414 L260 438 L180 438 Z" fill="#1e293b" />
+                        <rect x="184" y="434" width="72" height="5" rx="2" fill="#475569" />
+                        <path d="M220 56 C272 128 292 238 278 394 L256 416 L184 416 L162 394 C148 238 168 128 220 56 Z" fill="url(#hullGrad)" />
+                        <path d="M214 78 C184 148 176 244 184 388" stroke="#ffffff" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round" />
+                        <path d="M189 124 Q220 134 251 124" stroke="#2563eb" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+                        <circle cx="220" cy="218" r="34" fill="#334155" stroke="#e2e8f0" stroke-width="4" />
+                        <circle cx="220" cy="218" r="26" fill="url(#portholeGrad)" />
+                        <ellipse cx="211" cy="208" rx="8" ry="5" transform="rotate(-25 211 208)" fill="#ffffff" fill-opacity="0.55" />
+                        <path d="M220 326 L220 426" stroke="#475569" stroke-width="8" stroke-linecap="round" />
+                        <path d="M218 326 L218 426" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" />
+                    </g>
+                </svg>
+            </div>
+        </div>
+        <main class="main-sheet">
+            <section class="showcase-section" id="showcase">
+                <div class="container">
+                    <h2 class="section-heading">Understand any smart contract.</h2>
+                    <p class="section-sub">From individual contract calls to historical analytics and transaction execution.</p>
+                    <div class="showcase-tabs" role="tablist" aria-label="Product workspace views" id="showcaseTabs">
+                        <button type="button" class="showcase-tab is-active" role="tab" aria-selected="true" data-tab="functions">Functions</button>
+                        <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="events">Events</button>
+                        <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="storage">Storage</button>
+                        <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="simulation">Simulation</button>
+                        <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="intents">Intents</button>
+                        <span class="showcase-tab-indicator" id="showcaseIndicator" aria-hidden="true"></span>
+                    </div>
+                    <div class="app-window reveal-up">
+                        <div class="app-topbar">
+                            <div class="window-dots" aria-hidden="true">
+                                <span class="window-dot"></span>
+                                <span class="window-dot"></span>
+                                <span class="window-dot"></span>
+                            </div>
+                            <div class="app-address-pill">
+                                <strong>USDC</strong>
+                                <span>·</span>
+                                <span class="mono">0xA0b8…eB48</span>
+                                <span>·</span>
+                                <span>Ethereum</span>
+                            </div>
+                            <div class="app-network-pill">
+                                <span class="live-dot" aria-hidden="true"></span>
+                                <span>Mainnet</span>
+                            </div>
+                        </div>
+                        <div class="app-body">
+                            <div class="workspace-panel is-active" role="tabpanel" data-panel="functions">
+                                <div class="ws-split">
+                                    <aside class="ws-sidebar">
+                                        <div class="ws-search">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="11" cy="11" r="7"></circle>
+                                                <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                                            </svg>
+                                            <input type="text" id="fnSearchInput" placeholder="Search functions..." aria-label="Search contract functions" />
+                                        </div>
+                                        <div>
+                                            <div class="ws-group-label">TRANSFER</div>
+                                            <ul class="ws-fn-list">
+                                                <li><button type="button" class="ws-fn-item is-selected" data-fn="balanceOf"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>balanceOf</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                                                <li><button type="button" class="ws-fn-item" data-fn="transfer"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>transfer</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                                                <li><button type="button" class="ws-fn-item" data-fn="transferFrom"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>transferFrom</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                                            </ul>
+                                        </div>
+                                        <div>
+                                            <div class="ws-group-label">SUPPLY</div>
+                                            <ul class="ws-fn-list">
+                                                <li><button type="button" class="ws-fn-item" data-fn="totalSupply"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>totalSupply</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                                                <li><button type="button" class="ws-fn-item" data-fn="decimals"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>decimals</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                                                <li><button type="button" class="ws-fn-item" data-fn="symbol"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>symbol</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                                                <li><button type="button" class="ws-fn-item" data-fn="name"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>name</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                                            </ul>
+                                        </div>
+                                        <div>
+                                            <div class="ws-group-label">PERMISSIONS</div>
+                                            <ul class="ws-fn-list">
+                                                <li><button type="button" class="ws-fn-item" data-fn="allowance"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>allowance</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                                                <li><button type="button" class="ws-fn-item" data-fn="approve"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>approve</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                                                <li><button type="button" class="ws-fn-item" data-fn="approveMax"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>approveMax</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                                            </ul>
+                                        </div>
+                                    </aside>
+                                    <div class="ws-detail">
+                                        <div class="ws-breadcrumb">
+                                            <span>Contract</span><span class="sep">/</span><span>Functions</span><span class="sep">/</span><strong id="wsFnName">balanceOf</strong>
+                                        </div>
+                                        <div class="ws-signature" id="wsFnSig">function balanceOf(address _owner) view returns (uint256)</div>
+                                        <div class="ws-arg-row">
+                                            <div class="ws-arg-field">
+                                                <label class="ws-arg-label" for="ownerInput">0 _owner (address)</label>
+                                                <input id="ownerInput" class="ws-arg-input" type="text" value="0xF047ab4c75cebf0eB9ed34Ae2c186f3611aEA88a1" />
+                                            </div>
+                                            <button type="button" class="btn btn-blue" id="wsReadBtn">Read</button>
+                                        </div>
+                                        <div class="ws-return-box">
+                                            <div class="ws-return-head">
+                                                <span>Return value</span>
+                                                <span class="ws-return-type">uint256</span>
+                                            </div>
+                                            <div class="ws-return-val" id="wsReturnVal">12,847,592,014</div>
+                                            <div class="ws-return-sub" id="wsReturnSub">12,847.592014 USDC</div>
+                                        </div>
+                                        <div class="ws-chart-box">
+                                            <div class="ws-chart-head">
+                                                <span class="ws-chart-title">Historical Value</span>
+                                                <span class="ws-range-pill">
+                                                    <span>Last 30 days</span>
+                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                                    </svg>
+                                                </span>
+                                            </div>
+                                            <svg class="chart-svg" viewBox="0 0 680 160" preserveAspectRatio="none" aria-label="Historical balance chart">
+                                                <defs>
+                                                    <linearGradient id="chartArea" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.22" />
+                                                        <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.02" />
+                                                    </linearGradient>
+                                                </defs>
+                                                <line x1="0" y1="20" x2="680" y2="20" stroke="#f8fafc" stroke-width="1" />
+                                                <line x1="0" y1="55" x2="680" y2="55" stroke="#f8fafc" stroke-width="1" />
+                                                <line x1="0" y1="90" x2="680" y2="90" stroke="#f8fafc" stroke-width="1" />
+                                                <line x1="0" y1="125" x2="680" y2="125" stroke="#f8fafc" stroke-width="1" />
+                                                <path d="M0,124 C70,118 110,96 170,100 C230,104 270,66 340,70 C410,74 455,44 525,48 C590,52 630,30 680,26 L680,160 L0,160 Z" fill="url(#chartArea)" />
+                                                <path class="chart-line-path" d="M0,124 C70,118 110,96 170,100 C230,104 270,66 340,70 C410,74 455,44 525,48 C590,52 630,30 680,26" fill="none" stroke="#3b82f6" stroke-width="2" />
+                                            </svg>
+                                            <div class="chart-labels">
+                                                <span>May 29</span>
+                                                <span>Jun 05</span>
+                                                <span>Jun 12</span>
+                                                <span>Jun 19</span>
+                                                <span>Jun 26</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="workspace-panel" role="tabpanel" data-panel="events">
+                                <div class="ws-pad">
+                                    <div class="ws-toolbar">
+                                        <div class="ws-toolbar-group">
+                                            <span class="ws-chip ws-chip--active">Transfer(address, address, uint256)</span>
+                                            <span class="ws-chip">Approval</span>
+                                            <span class="ws-chip">Mint</span>
+                                        </div>
+                                        <div class="ws-toolbar-group">
+                                            <span class="ws-chip">Last 30 days · Block 20,140,000 – 20,184,912</span>
+                                        </div>
+                                    </div>
+                                    <div class="heatmap-box">
+                                        <div class="ws-chart-head" style="margin-bottom:0;">
+                                            <span class="ws-chart-title">Event Activity Heatmap</span>
+                                            <span class="ws-return-type">48,291 decoded logs</span>
+                                        </div>
+                                        <div class="heatmap-grid" aria-hidden="true">
+                                            <span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-4"></span><span class="hm-cell hm-3"></span>
+                                            <span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-4"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span>
+                                            <span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-4"></span>
+                                            <span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-4"></span><span class="hm-cell hm-3"></span>
+                                        </div>
+                                    </div>
+                                    <div class="ws-table-wrap">
+                                        <table class="ws-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Block</th>
+                                                    <th>Event</th>
+                                                    <th>Decoded Arguments</th>
+                                                    <th>Age</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td class="mono">20184912</td>
+                                                    <td><span class="fn-tag fn-tag--read">Transfer</span></td>
+                                                    <td class="arg-kv"><span class="arg-k">from:</span> <span class="arg-addr">0x28C6…1d60</span> &nbsp;<span class="arg-k">to:</span> <span class="arg-addr">0xF047…88a1</span> &nbsp;<span class="arg-k">value:</span> <span class="arg-num">24,500.00 USDC</span></td>
+                                                    <td class="ws-return-type">12s ago</td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="mono">20184911</td>
+                                                    <td><span class="fn-tag fn-tag--read">Transfer</span></td>
+                                                    <td class="arg-kv"><span class="arg-k">from:</span> <span class="arg-addr">0x88e6…5640</span> &nbsp;<span class="arg-k">to:</span> <span class="arg-addr">0x3fC9…7FAD</span> &nbsp;<span class="arg-k">value:</span> <span class="arg-num">118,240.50 USDC</span></td>
+                                                    <td class="ws-return-type">24s ago</td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="mono">20184909</td>
+                                                    <td><span class="fn-tag fn-tag--read">Transfer</span></td>
+                                                    <td class="arg-kv"><span class="arg-k">from:</span> <span class="arg-addr">0xA9D1…3E43</span> &nbsp;<span class="arg-k">to:</span> <span class="arg-addr">0x1111…0582</span> &nbsp;<span class="arg-k">value:</span> <span class="arg-num">4,120.00 USDC</span></td>
+                                                    <td class="ws-return-type">48s ago</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="workspace-panel" role="tabpanel" data-panel="storage">
+                                <div class="ws-split">
+                                    <aside class="ws-sidebar">
+                                        <div class="ws-group-label">STORAGE LAYOUT</div>
+                                        <ul class="ws-fn-list">
+                                            <li><span class="ws-fn-item"><span class="ws-fn-left">slot 0 · owner</span><span class="ws-return-type">address</span></span></li>
+                                            <li><span class="ws-fn-item"><span class="ws-fn-left">slot 1 · pauser</span><span class="ws-return-type">address</span></span></li>
+                                            <li><span class="ws-fn-item"><span class="ws-fn-left">slot 9 · balances</span><span class="ws-return-type">mapping</span></span></li>
+                                            <li><span class="ws-fn-item is-selected"><span class="ws-fn-left">slot 11 · totalSupply_</span><span class="ws-return-type">uint256</span></span></li>
+                                        </ul>
+                                    </aside>
+                                    <div class="ws-detail">
+                                        <div class="ws-breadcrumb">
+                                            <span>Contract</span><span class="sep">/</span><span>Storage</span><span class="sep">/</span><strong>totalSupply_</strong>
+                                        </div>
+                                        <div class="ws-signature">slot 11 (0x0000…000b) · uint256 totalSupply_</div>
+                                        <div class="ws-return-box">
+                                            <div class="ws-return-head">
+                                                <span>Current storage value</span>
+                                                <span class="ws-return-type">Block #20,184,912</span>
+                                            </div>
+                                            <div class="ws-return-val">32,418,904,112.48 USDC</div>
+                                            <div class="ws-return-sub">0x00000000000000000000000000000000000000000000000000001d7d8a3c4210</div>
+                                        </div>
+                                        <div class="ws-chart-box">
+                                            <div class="ws-chart-head">
+                                                <span class="ws-chart-title">Historical Storage Value</span>
+                                                <span class="ws-range-pill">Last 90 days</span>
+                                            </div>
+                                            <svg class="chart-svg" viewBox="0 0 680 140" preserveAspectRatio="none" aria-label="Historical storage chart">
+                                                <path d="M0,104 C120,98 220,88 340,74 C460,60 560,44 680,32 L680,140 L0,140 Z" fill="#dbeafe" fill-opacity="0.45" />
+                                                <path d="M0,104 C120,98 220,88 340,74 C460,60 560,44 680,32" fill="none" stroke="#3b82f6" stroke-width="2" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="workspace-panel" role="tabpanel" data-panel="simulation">
+                                <div class="ws-pad">
+                                    <div class="sim-summary">
+                                        <div class="sim-status">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="9"></circle>
+                                                <polyline points="8.5 12.5 11 15 16 9.5"></polyline>
+                                            </svg>
+                                            <span>Simulation Succeeded</span>
+                                        </div>
+                                        <div class="sim-metrics">
+                                            <span>Gas Used: 142,810</span>
+                                            <span>Fork Block: #20,184,912</span>
+                                            <span>3 Events Emitted</span>
+                                        </div>
+                                    </div>
+                                    <div class="trace-tree">
+                                        <div class="trace-row">
+                                            <div class="trace-left">
+                                                <span class="op-badge op-call">CALL</span>
+                                                <span>Vault.deposit(amount: 5000000000, receiver: 0xF047…88a1)</span>
+                                            </div>
+                                            <div class="gas-meta">
+                                                <span>142,810 gas</span>
+                                                <span class="gas-bar"><span class="gas-bar-fill" style="width:100%; background:#f59e0b;"></span></span>
+                                            </div>
+                                        </div>
+                                        <div class="trace-row trace-row--indent-1">
+                                            <div class="trace-left">
+                                                <span class="op-badge op-static">STATICCALL</span>
+                                                <span>USDC.allowance(0xF047…88a1, Vault) → 5,000 USDC</span>
+                                            </div>
+                                            <div class="gas-meta">
+                                                <span>4,210 gas</span>
+                                                <span class="gas-bar"><span class="gas-bar-fill" style="width:14%; background:#10b981;"></span></span>
+                                            </div>
+                                        </div>
+                                        <div class="trace-row trace-row--indent-1">
+                                            <div class="trace-left">
+                                                <span class="op-badge op-call">CALL</span>
+                                                <span>USDC.transferFrom(0xF047…88a1, Vault, 5,000 USDC)</span>
+                                            </div>
+                                            <div class="gas-meta">
+                                                <span>64,120 gas</span>
+                                                <span class="gas-bar"><span class="gas-bar-fill" style="width:52%; background:#10b981;"></span></span>
+                                            </div>
+                                        </div>
+                                        <div class="trace-row trace-row--indent-2">
+                                            <div class="trace-left">
+                                                <span class="op-badge op-delegate">DELEGATECALL</span>
+                                                <span>FiatTokenV2_2.transferFrom(…) → true</span>
+                                            </div>
+                                            <div class="gas-meta">
+                                                <span>58,940 gas</span>
+                                                <span class="gas-bar"><span class="gas-bar-fill" style="width:46%; background:#10b981;"></span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="workspace-panel" role="tabpanel" data-panel="intents">
+                                <div class="ws-pad">
+                                    <div class="ws-toolbar">
+                                        <div class="ws-toolbar-group">
+                                            <span class="ws-chart-title">Batch Transaction Intent (2 calls)</span>
+                                        </div>
+                                        <div class="safe-badge">
+                                            <span class="live-dot" aria-hidden="true"></span>
+                                            <span>Safe Multisig · 2/3 Threshold</span>
+                                        </div>
+                                    </div>
+                                    <div class="intent-list">
+                                        <div class="intent-card">
+                                            <span class="intent-step">1</span>
+                                            <div class="intent-body">
+                                                <div class="intent-title">USDC.approve</div>
+                                                <div class="intent-args">
+                                                    <span>spender: <span class="arg-addr">0xVault…92c4</span></span>
+                                                    <span>value: <span class="arg-num">5,000.00 USDC</span></span>
+                                                </div>
+                                            </div>
+                                            <span class="fn-tag fn-tag--read">Simulated</span>
+                                        </div>
+                                        <div class="intent-card">
+                                            <span class="intent-step">2</span>
+                                            <div class="intent-body">
+                                                <div class="intent-title">Vault.deposit</div>
+                                                <div class="intent-args">
+                                                    <span>assets: <span class="arg-num">5,000.00 USDC</span></span>
+                                                    <span>receiver: <span class="arg-addr">0xSafe…4a10</span></span>
+                                                </div>
+                                            </div>
+                                            <span class="fn-tag fn-tag--read">Simulated</span>
+                                        </div>
+                                    </div>
+                                    <div class="intent-footer">
+                                        <div class="ws-toolbar-group">
+                                            <span class="ws-chip">Sender: <span class="mono">0xSafe…4a10</span></span>
+                                            <span class="ws-chip" style="color:#065f46; border-color:#a7f3d0; background:#ecfdf5;">Checks passed · 142,810 gas</span>
+                                        </div>
+                                        <button type="button" class="btn btn-dark">Submit transaction</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="capabilities-section" id="capabilities">
+                <div class="container">
+                    <h2 class="section-heading">Everything you need to work with smart contracts.</h2>
+                    <div class="cap-grid">
+                        <article class="cap-card reveal-fade">
+                            <div class="cap-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="8 6 2 12 8 18"></polyline>
+                                    <polyline points="16 6 22 12 16 18"></polyline>
+                                </svg>
+                            </div>
+                            <h3 class="cap-title">Contract Explorer</h3>
+                            <p class="cap-desc">Read and write contract functions, inspect verified Solidity source code, explore ABIs and access storage variables.</p>
+                        </article>
+                        <article class="cap-card reveal-fade">
+                            <div class="cap-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 17 9 11 13 15 21 7"></polyline>
+                                    <polyline points="15 7 21 7 21 13"></polyline>
+                                </svg>
+                            </div>
+                            <h3 class="cap-title">Historical Analytics</h3>
+                            <p class="cap-desc">Query contract functions and storage at historical blocks. Visualize changes over time with configurable intervals.</p>
+                        </article>
+                        <article class="cap-card reveal-fade">
+                            <div class="cap-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                                    <circle cx="4" cy="6" r="1"></circle>
+                                    <circle cx="4" cy="12" r="1"></circle>
+                                    <circle cx="4" cy="18" r="1"></circle>
+                                </svg>
+                            </div>
+                            <h3 class="cap-title">Events & Live Monitoring</h3>
+                            <p class="cap-desc">Explore decoded historical events, filter by indexed parameters and monitor live blockchain activity.</p>
+                        </article>
+                        <article class="cap-card reveal-fade">
+                            <div class="cap-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                                </svg>
+                            </div>
+                            <h3 class="cap-title">Simulation & Traces</h3>
+                            <p class="cap-desc">Simulate transactions on a local blockchain fork. Inspect nested calls, emitted events, gas usage and reverts.</p>
+                        </article>
+                        <article class="cap-card reveal-fade">
+                            <div class="cap-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                </svg>
+                            </div>
+                            <h3 class="cap-title">Transaction Intents</h3>
+                            <p class="cap-desc">Prepare, edit and batch transactions. Work with browser wallets, Safe multisigs and Timelocks.</p>
+                        </article>
+                        <article class="cap-card reveal-fade">
+                            <div class="cap-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="cap-title">AI Assistance</h3>
+                            <p class="cap-desc">Ask questions about contract source code and transaction traces using supported local browser AI models.</p>
+                        </article>
+                    </div>
+                </div>
+            </section>
+            <section class="dev-section" id="developers">
+                <div class="container">
+                    <div class="dev-grid">
+                        <div>
+                            <h2 class="section-heading">One toolkit.<br />Multiple interfaces.</h2>
+                            <p class="section-sub" style="margin-top:16px;">
+                                Generate TypeScript classes for validated smart contracts and import them as regular modules. The same contract is available from the browser, the command line, a REST API and MCP.
+                            </p>
+                            <div class="dev-pillars">
+                                <div class="dev-pillar">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    <span>Type-safe TypeScript contract generation</span>
+                                </div>
+                                <div class="dev-pillar">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    <span>Contract installation by address</span>
+                                </div>
+                                <div class="dev-pillar">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    <span>Local HTTP API & Model Context Protocol</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="dev-tabs" role="tablist" aria-label="Developer interfaces" id="devTabs">
+                                <button type="button" class="dev-tab is-active" role="tab" aria-selected="true" data-dev="cli">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                                    <span>CLI</span>
+                                </button>
+                                <button type="button" class="dev-tab" role="tab" aria-selected="false" data-dev="ts">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><line x1="8" y1="9" x2="14" y2="9"></line><line x1="11" y1="9" x2="11" y2="16"></line></svg>
+                                    <span>TypeScript</span>
+                                </button>
+                                <button type="button" class="dev-tab" role="tab" aria-selected="false" data-dev="rest">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a14 14 0 0 1 0 18"></path></svg>
+                                    <span>REST API</span>
+                                </button>
+                                <button type="button" class="dev-tab" role="tab" aria-selected="false" data-dev="mcp">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.5"></circle><circle cx="17" cy="7" r="2.5"></circle><circle cx="7" cy="17" r="2.5"></circle><circle cx="17" cy="17" r="2.5"></circle></svg>
+                                    <span>MCP</span>
+                                </button>
+                            </div>
+                            <div class="code-panel">
+                                <div class="code-panel-bar">
+                                    <div class="code-file">
+                                        <span id="devFileName">terminal</span>
+                                        <span class="code-file-tag" id="devFileTag">CLI</span>
+                                    </div>
+                                    <button type="button" class="copy-inline-btn" id="devCopyBtn" data-copy="">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                        <span>Copy</span>
+                                    </button>
+                                </div>
+                                <div class="code-body">
+                                    <div class="code-pane is-active" data-dev-pane="cli">
+                                        <div class="code-line"><span class="line-no">1</span><span><span class="prm">$</span> <span class="str">npm install -g 0xweb</span></span></div>
+                                        <div class="code-line"><span class="line-no">2</span><span></span></div>
+                                        <div class="code-line"><span class="line-no">3</span><span><span class="prm">$</span> <span class="str">0xweb i</span> 0x5F4eC3Df9cbd43714FE2740f5E3616155c5b8419 \</span></div>
+                                        <div class="code-line"><span class="line-no">4</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="num">--name</span> ChainlinkOracleEth \</span></div>
+                                        <div class="code-line"><span class="line-no">5</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="num">--chain</span> eth</span></div>
+                                        <div class="code-line"><span class="line-no">6</span><span></span></div>
+                                        <div class="code-line"><span class="line-no">7</span><span><span class="prm">$</span> <span class="str">0xweb c read</span> ChainlinkOracleEth latestAnswer</span></div>
+                                        <div class="code-line"><span class="line-no">8</span><span class="cmt">→ 341285000000 (3,412.85 USD)</span></div>
+                                    </div>
+                                    <div class="code-pane" data-dev-pane="ts">
+                                        <div class="code-line"><span class="line-no">1</span><span><span class="kw">import</span> { ChainlinkOracleEth } <span class="kw">from</span> <span class="str">"0xc/ChainlinkOracleEth"</span>;</span></div>
+                                        <div class="code-line"><span class="line-no">2</span><span></span></div>
+                                        <div class="code-line"><span class="line-no">3</span><span><span class="kw">const</span> oracle = <span class="kw">new</span> ChainlinkOracleEth();</span></div>
+                                        <div class="code-line"><span class="line-no">4</span><span><span class="kw">const</span> decimals = <span class="kw">await</span> oracle.decimals();</span></div>
+                                        <div class="code-line"><span class="line-no">5</span><span><span class="kw">const</span> price = <span class="kw">await</span> oracle.latestAnswer();</span></div>
+                                        <div class="code-line"><span class="line-no">6</span><span class="cmt">// price is returned in 8 decimal places</span></div>
+                                        <div class="code-line"><span class="line-no">7</span><span><span class="kw">console</span>.log(decimals, price);</span></div>
+                                    </div>
+                                    <div class="code-pane" data-dev-pane="rest">
+                                        <div class="code-line"><span class="line-no">1</span><span><span class="kw">GET</span> <span class="str">/api/c/read/ChainlinkOracleEth/latestAnswer?chain=eth</span></span></div>
+                                        <div class="code-line"><span class="line-no">2</span><span></span></div>
+                                        <div class="code-line"><span class="line-no">3</span><span class="cmt">// 200 OK · application/json</span></div>
+                                        <div class="code-line"><span class="line-no">4</span><span>{</span></div>
+                                        <div class="code-line"><span class="line-no">5</span><span>&nbsp;&nbsp;<span class="str">"contract"</span>: <span class="str">"ChainlinkOracleEth"</span>,</span></div>
+                                        <div class="code-line"><span class="line-no">6</span><span>&nbsp;&nbsp;<span class="str">"method"</span>: <span class="str">"latestAnswer"</span>,</span></div>
+                                        <div class="code-line"><span class="line-no">7</span><span>&nbsp;&nbsp;<span class="str">"result"</span>: <span class="num">"341285000000"</span></span></div>
+                                        <div class="code-line"><span class="line-no">8</span><span>}</span></div>
+                                    </div>
+                                    <div class="code-pane" data-dev-pane="mcp">
+                                        <div class="mcp-convo">
+                                            <div class="mcp-msg">
+                                                <div class="mcp-role">Developer</div>
+                                                <div>Read the latest ETH/USD price from the installed Chainlink oracle.</div>
+                                            </div>
+                                            <div class="mcp-msg mcp-tool">
+                                                <div class="mcp-role">MCP Tool Call · 0xweb/contract_read</div>
+                                                <div><span class="str">ChainlinkOracleEth</span>.<span class="kw">latestAnswer</span>({ chain: <span class="str">"eth"</span> })</div>
+                                            </div>
+                                            <div class="mcp-msg">
+                                                <div class="mcp-role">Assistant</div>
+                                                <div>The latest ETH/USD price from <span class="str">ChainlinkOracleEth</span> is <span class="num">$3,412.85</span> (raw: <span class="num">341285000000</span>, 8 decimals).</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="local-section" id="local">
+                <div class="container">
+                    <div class="local-grid">
+                        <div>
+                            <h2 class="section-heading">Run it on your machine.</h2>
+                            <p class="local-desc">
+                                Start your own local workspace with the web interface, HTTP API and MCP server. Bring your own RPC provider and connect any browser wallet.
+                            </p>
+                            <div class="local-tags">
+                                <span class="local-tag">Open source</span>
+                                <span class="local-tag">Local deployment</span>
+                                <span class="local-tag">Configurable RPC</span>
+                                <span class="local-tag">Browser wallets</span>
+                            </div>
+                            <div class="local-cta">
+                                <a href="https://docs.0xweb.org" class="btn btn-dark" target="_blank" rel="noopener">
+                                    <span>View documentation</span>
+                                    <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        <polyline points="13 6 19 12 13 18"></polyline>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="terminal-card">
+                            <div class="terminal-head">
+                                <div class="terminal-dots" aria-hidden="true">
+                                    <span class="terminal-dot"></span>
+                                    <span class="terminal-dot"></span>
+                                    <span class="terminal-dot"></span>
+                                </div>
+                                <div class="terminal-title">zsh — 0xweb</div>
+                                <button type="button" class="term-copy-sq" data-copy="npm install -g 0xweb && 0xweb server start" aria-label="Copy local server commands">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="terminal-body">
+                                <div><span class="prm">$</span> <span class="str">npm install</span> -g 0xweb</div>
+                                <div class="term-muted">added 142 packages in 3.2s</div>
+                                <div style="margin-top:4px;"><span class="prm">$</span> 0xweb <span class="str">server start</span></div>
+                                <div class="term-muted">Starting 0xweb local workspace...</div>
+                                <div class="term-endpoints">
+                                    <div class="term-ep-row">
+                                        <span class="term-ep-label">Web UI</span>
+                                        <span class="term-ep-right">
+                                            <span class="term-ep-url">http://localhost:3000</span>
+                                            <button type="button" class="term-copy-sq" data-copy="http://localhost:3000" aria-label="Copy Web UI URL">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                            </button>
+                                        </span>
+                                    </div>
+                                    <div class="term-ep-row">
+                                        <span class="term-ep-label">REST API</span>
+                                        <span class="term-ep-right">
+                                            <span class="term-ep-url">http://localhost:3000/api</span>
+                                            <button type="button" class="term-copy-sq" data-copy="http://localhost:3000/api" aria-label="Copy REST API URL">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                            </button>
+                                        </span>
+                                    </div>
+                                    <div class="term-ep-row">
+                                        <span class="term-ep-label">MCP</span>
+                                        <span class="term-ep-right">
+                                            <span class="term-ep-url">http://localhost:3000/mcp</span>
+                                            <button type="button" class="term-copy-sq" data-copy="http://localhost:3000/mcp" aria-label="Copy MCP URL">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                            </button>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="term-green">Workspace ready. Connected to Ethereum Mainnet.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="cta-section">
+                <div class="container">
+                    <div class="cta-banner">
+                        <div class="space-bg-layer" data-component="space-bg-cta" aria-hidden="true">
+                            <canvas class="space-bg-canvas" id="ctaStarsCanvas"></canvas>
+                <span class="shooting-star" aria-hidden="true"></span>
+                        </div>
+                        <div class="cta-clouds-layer" data-component="clouds-cta" aria-hidden="true">
+                            <svg class="clouds-svg" viewBox="0 0 1200 140" preserveAspectRatio="none">
+                                <path fill="#cbd5e1" fill-opacity="0.22" d="M0,90 C180,45 360,55 540,86 C720,40 920,48 1200,82 L1200,140 L0,140 Z" />
+                            </svg>
+                        </div>
+                        <div class="cta-rocket-layer" data-component="rocket-cta" aria-hidden="true">
+                            <svg class="rocket-svg" viewBox="0 0 440 580" fill="none">
+                                <g transform="rotate(8 220 290)">
+                                    <path class="rocket-flame-outer" d="M194 436 C184 475 202 528 220 546 C238 528 256 475 246 436 Z" fill="url(#flameOuter)" />
+                                    <path d="M158 310 L102 418 L162 396 Z" fill="url(#finGrad)" />
+                                    <path d="M282 310 L338 418 L278 396 Z" fill="url(#finGrad)" />
+                                    <path d="M188 414 L252 414 L260 438 L180 438 Z" fill="#1e293b" />
+                                    <path d="M220 56 C272 128 292 238 278 394 L256 416 L184 416 L162 394 C148 238 168 128 220 56 Z" fill="url(#hullGrad)" />
+                                    <circle cx="220" cy="218" r="34" fill="#334155" stroke="#e2e8f0" stroke-width="4" />
+                                    <circle cx="220" cy="218" r="26" fill="url(#portholeGrad)" />
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="cta-content">
+                            <div class="hero-badge">
+                                <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M15 3L9 21"/></svg> Open-source</span>
+                                <span class="badge-sep" aria-hidden="true"></span>
+                                <span class="live-dot" aria-hidden="true"></span>
+                                <span>Any EVM Chain</span>
+                            </div>
+                            <h2 class="cta-heading">Start exploring.</h2>
+                            <p class="cta-sub">Launch the web app or run your own local instance in seconds.</p>
+                            <div class="cta-actions">
+                                <a href="/contracts" class="btn btn-white">
+                                    <span>Launch App</span>
+                                    <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        <polyline points="13 6 19 12 13 18"></polyline>
+                                    </svg>
+                                </a>
+                                <a href="https://docs.0xweb.org" class="btn btn-dark" target="_blank" rel="noopener">View documentation</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <footer class="site-footer">
+            <div class="container footer-inner">
+                <a href="/" class="home-brand home-brand--dark" aria-label="0xweb home">
+                    <img src="/src/www/assets/logo-text.svg" width="112" height="28" alt="0xweb" />
+                </a>
+                <div class="footer-links">
+                    <a href="https://docs.0xweb.org" target="_blank" rel="noopener">Documentation</a>
+                    <a href="https://github.com/0xweb-org/0xweb" target="_blank" rel="noopener">GitHub</a>
+                    <a href="https://www.npmjs.com/package/0xweb" target="_blank" rel="noopener">npm</a>
+                    <span>License: MIT</span>
+                    <span>Built on dequanto</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+}

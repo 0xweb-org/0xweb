@@ -1,0 +1,3094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>0xweb — Explore. Simulate. Execute.</title>
+  <meta name="description" content="Open-source Ethereum smart contract development, analytics, simulation, and interaction platform for developers, protocol engineers, and advanced blockchain users." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Dark grounds */
+      --bg-hero-0: #050508;
+      --bg-hero-1: #0c1120;
+      --bg-hero-2: #152238;
+      --bg-hero-3: #2c4059;
+      --bg-code: #0d111c;
+      --bg-term-head: #1b253b;
+
+      /* Light grounds */
+      --bg-page: #ffffff;
+      --bg-surface: #fefefe;
+      --bg-subtle: #f8fafc;
+      --bg-select: #f1f5f9;
+      --border-soft: #f0f2f5;
+      --border-default: #e2e8f0;
+      --border-input: #e5e7eb;
+
+      /* Ink */
+      --ink-primary: #0f172a;
+      --ink-secondary: #64748b;
+      --ink-muted: #94a3b8;
+      --ink-on-dark: #ffffff;
+      --ink-on-dark-muted: #cbd5e1;
+
+      /* Accents */
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --chart-line: #3b82f6;
+      --chart-fill: #dbeafe;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+
+      /* Syntax */
+      --syn-kw: #c084fc;
+      --syn-str: #34d399;
+      --syn-num: #fbbf24;
+      --syn-cmt: #64748b;
+      --syn-plain: #e2e8f0;
+      --syn-prompt: #94a3b8;
+
+      /* Layout & Radii */
+      --container-max: 1188px;
+      --side-pad: 24px;
+      --r-sm: 6px;
+      --r-md: 8px;
+      --r-lg: 10px;
+      --r-xl: 14px;
+      --r-2xl: 20px;
+
+      /* Shadows */
+      --shadow-window: 0 24px 60px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --shadow-banner-glow: 0 -12px 48px rgba(255, 255, 255, 0.08);
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-size: 15px;
+      line-height: 23px;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: calc(var(--container-max) + var(--side-pad) * 2);
+      margin: 0 auto;
+      padding-left: var(--side-pad);
+      padding-right: var(--side-pad);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ============================================================
+       HERO & HEADER
+    ============================================================ */
+    .hero-wrapper {
+      position: relative;
+      min-height: clamp(700px, 85vh, 1120px);
+      background: linear-gradient(180deg, var(--bg-hero-0) 0%, var(--bg-hero-1) 34%, var(--bg-hero-2) 72%, var(--bg-hero-3) 100%);
+      color: var(--ink-on-dark);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Replaceable Space Background Container */
+    .space-bg-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .space-bg-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Subtle grain overlay */
+    .hero-grain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.04;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.8) 0.5px, transparent 0.5px);
+      background-size: 4px 4px;
+    }
+
+    /* Header */
+    .site-header {
+      position: relative;
+      z-index: 10;
+      height: 80px;
+      display: flex;
+      align-items: center;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 18px;
+      line-height: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--ink-on-dark);
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--accent-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .brand--dark {
+      color: var(--ink-primary);
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .nav-link {
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 500;
+      color: var(--ink-on-dark-muted);
+      transition: color 160ms ease;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .nav-link:hover {
+      color: #ffffff;
+    }
+
+    .nav-icon-link {
+      color: var(--ink-on-dark-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 160ms ease;
+    }
+
+    .nav-icon-link:hover {
+      color: #ffffff;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-sm);
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 500;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
+      white-space: nowrap;
+    }
+
+    .btn .btn-arrow {
+      transition: transform 160ms ease;
+    }
+
+    .btn:hover .btn-arrow {
+      transform: translateX(3px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-white {
+      background: #ffffff;
+      color: var(--ink-primary);
+    }
+
+    .btn-white:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-dark {
+      background: var(--ink-primary);
+      color: #ffffff;
+    }
+
+    .btn-dark:hover {
+      background: #1e293b;
+    }
+
+    .btn-ghost-dark {
+      background: rgba(255, 255, 255, 0.04);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-ghost-dark:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-blue {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    .btn-blue:hover {
+      background: var(--accent-blue-hover);
+    }
+
+    /* Hero Content */
+    .hero-main {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      padding-top: 88px;
+      padding-bottom: 120px;
+    }
+
+    .hero-copy {
+      max-width: 620px;
+      position: relative;
+      z-index: 6;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 500;
+      color: var(--ink-on-dark-muted);
+      backdrop-filter: blur(8px);
+    }
+
+    .badge-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+      display: inline-block;
+    }
+
+    .hero-headline-mask {
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    .hero-headline {
+      margin: 0;
+      font-size: 54px;
+      line-height: 60px;
+      font-weight: 600;
+      letter-spacing: -1.6px;
+      color: #ffffff;
+    }
+
+    .hero-sub {
+      margin: 18px 0 0;
+      font-size: 15px;
+      line-height: 23px;
+      color: var(--ink-on-dark-muted);
+      max-width: 540px;
+    }
+
+    .hero-actions {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-install {
+      margin-top: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+    }
+
+    .install-cmd {
+      display: inline-flex;
+      align-items: center;
+      height: 40px;
+      padding: 4px 14px;
+      border-radius: var(--r-md);
+      background: rgba(13, 17, 28, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--syn-plain);
+      gap: 8px;
+    }
+
+    .install-cmd .prompt {
+      color: var(--syn-prompt);
+      user-select: none;
+    }
+
+    .install-copy-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--r-md);
+      background: var(--bg-term-head);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--ink-on-dark-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 140ms ease, color 140ms ease;
+      flex-shrink: 0;
+    }
+
+    .install-copy-btn:hover {
+      background: #24324d;
+      color: #ffffff;
+    }
+
+    .install-copy-btn svg {
+      transition: transform 140ms ease;
+    }
+
+    .install-copy-btn:hover svg {
+      transform: translateY(-1px);
+    }
+
+    /* Replaceable Rocket Container */
+    .hero-rocket-layer {
+      position: absolute;
+      right: max(24px, calc((100% - var(--container-max)) / 2 - 20px));
+      bottom: -40px;
+      width: 460px;
+      height: 620px;
+      z-index: 4;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .rocket-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 24px 48px rgba(5, 5, 8, 0.45));
+    }
+
+    /* Animated rocket flame keyframes */
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.95; }
+      30% { transform: scaleY(1.12) scaleX(0.95); opacity: 1; }
+      65% { transform: scaleY(0.92) scaleX(1.04); opacity: 0.88; }
+    }
+
+    @keyframes flameCore {
+      0%, 100% { transform: scaleY(1); opacity: 0.95; }
+      50% { transform: scaleY(1.16); opacity: 1; }
+    }
+
+    .rocket-flame-outer {
+      transform-origin: 220px 440px;
+      animation: flameFlicker 0.28s ease-in-out infinite;
+    }
+
+    .rocket-flame-inner {
+      transform-origin: 220px 440px;
+      animation: flameCore 0.18s ease-in-out infinite;
+    }
+
+    /* Replaceable Clouds Layer */
+    .hero-clouds-layer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -10px;
+      height: 38%;
+      min-height: 240px;
+      z-index: 3;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .clouds-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ============================================================
+       WHITE SHEET (PRODUCT SHOWCASE + MAIN BODY)
+    ============================================================ */
+    .main-sheet {
+      position: relative;
+      z-index: 8;
+      margin-top: -24px;
+      background: var(--bg-page);
+      border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+    }
+
+    /* Section typography */
+    .section-heading {
+      margin: 0;
+      font-size: 40px;
+      line-height: 46px;
+      font-weight: 600;
+      letter-spacing: -1.1px;
+      color: var(--ink-primary);
+    }
+
+    .section-sub {
+      margin: 8px 0 0;
+      font-size: 15px;
+      line-height: 23px;
+      color: var(--ink-secondary);
+    }
+
+    /* ============================================================
+       PRODUCT SHOWCASE
+    ============================================================ */
+    .showcase-section {
+      padding-top: 84px;
+    }
+
+    .showcase-tabs {
+      position: relative;
+      margin-top: 42px;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      border-bottom: 1px solid var(--border-soft);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .showcase-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .showcase-tab {
+      position: relative;
+      height: 34px;
+      padding-bottom: 10px;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: color 160ms ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .showcase-tab:hover {
+      color: var(--ink-primary);
+    }
+
+    .showcase-tab.is-active {
+      color: var(--ink-primary);
+    }
+
+    .showcase-tab-indicator {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      background: var(--accent-blue);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* App Window */
+    .app-window {
+      margin-top: 22px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow-window);
+      overflow: hidden;
+    }
+
+    .app-topbar {
+      height: 44px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-default);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .window-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border-default);
+    }
+
+    .app-address-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-address-pill strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .app-network-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .app-body {
+      padding: 12px;
+      background: var(--bg-subtle);
+    }
+
+    .workspace-panel {
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-lg);
+      min-height: 500px;
+      display: none;
+      animation: panelFade 200ms ease;
+    }
+
+    .workspace-panel.is-active {
+      display: block;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Functions Workspace */
+    .ws-split {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 500px;
+    }
+
+    .ws-sidebar {
+      border-right: 1px solid var(--border-default);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ws-search {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .ws-search svg {
+      position: absolute;
+      left: 10px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .ws-search input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 30px;
+      border: 1px solid var(--border-input);
+      border-radius: var(--r-sm);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-primary);
+      background: #ffffff;
+      outline: none;
+      transition: border-color 150ms ease;
+    }
+
+    .ws-search input::placeholder {
+      color: var(--ink-secondary);
+    }
+
+    .ws-search input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .ws-group-label {
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin: 0 0 6px 8px;
+    }
+
+    .ws-fn-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ws-fn-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: var(--r-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-secondary);
+      text-align: left;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .ws-fn-item:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    .ws-fn-item.is-selected {
+      background: var(--bg-select);
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    .ws-fn-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .fn-dot--read { background: var(--accent-blue); }
+    .fn-dot--write { background: var(--accent-amber); }
+
+    .fn-tag {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      line-height: 14px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .fn-tag--read {
+      background: #eff6ff;
+      color: var(--accent-blue);
+    }
+
+    .fn-tag--write {
+      background: #fffbeb;
+      color: #b45309;
+    }
+
+    .ws-detail {
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ws-breadcrumb {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ws-breadcrumb span.sep {
+      color: var(--ink-muted);
+    }
+
+    .ws-breadcrumb strong {
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    .ws-signature {
+      padding: 10px 14px;
+      border: 1px solid var(--bg-select);
+      background: var(--bg-subtle);
+      border-radius: var(--r-md);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--ink-primary);
+      overflow-x: auto;
+    }
+
+    .ws-arg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .ws-arg-field {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ws-arg-label {
+      font-size: 11px;
+      line-height: 14px;
+      font-family: var(--font-mono);
+      color: var(--ink-secondary);
+    }
+
+    .ws-arg-input {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-input);
+      border-radius: var(--r-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-primary);
+      background: #ffffff;
+      outline: none;
+    }
+
+    .ws-arg-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .ws-return-box {
+      padding: 14px 16px;
+      background: var(--bg-subtle);
+      border-radius: var(--r-md);
+      border: 1px solid var(--border-soft);
+    }
+
+    .ws-return-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .ws-return-type {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .ws-return-val {
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.4px;
+    }
+
+    .ws-return-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .ws-chart-box {
+      padding: 14px 16px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      background: #ffffff;
+    }
+
+    .ws-chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .ws-chart-title {
+      font-size: 12.5px;
+      line-height: 16px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .ws-range-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 160px;
+      display: block;
+    }
+
+    .chart-line-path {
+      stroke-dasharray: 900;
+      stroke-dashoffset: 0;
+    }
+
+    .chart-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--ink-muted);
+    }
+
+    /* Events Workspace */
+    .ws-pad {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .ws-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ws-toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ws-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-default);
+      background: #ffffff;
+      font-size: 12px;
+      color: var(--ink-primary);
+    }
+
+    .ws-chip--active {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--accent-blue);
+      font-weight: 500;
+    }
+
+    .heatmap-box {
+      padding: 14px 16px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      background: var(--bg-subtle);
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(28, 1fr);
+      gap: 4px;
+      margin-top: 10px;
+    }
+
+    .hm-cell {
+      aspect-ratio: 1;
+      border-radius: 3px;
+      background: #e2e8f0;
+    }
+
+    .hm-1 { background: #dbeafe; }
+    .hm-2 { background: #93c5fd; }
+    .hm-3 { background: #3b82f6; }
+    .hm-4 { background: #1d4ed8; }
+
+    .ws-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+    }
+
+    .ws-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .ws-table th {
+      text-align: left;
+      padding: 9px 12px;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border-default);
+      white-space: nowrap;
+    }
+
+    .ws-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .ws-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .arg-kv {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .arg-k { color: var(--ink-muted); }
+    .arg-addr { color: var(--accent-blue); }
+    .arg-num { color: var(--accent-green); font-weight: 500; }
+
+    /* Simulation Workspace */
+    .sim-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--r-md);
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      flex-wrap: wrap;
+    }
+
+    .sim-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #065f46;
+    }
+
+    .sim-metrics {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #065f46;
+    }
+
+    .trace-tree {
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .trace-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 8px;
+      border-radius: var(--r-sm);
+      background: var(--bg-subtle);
+    }
+
+    .trace-row--indent-1 { margin-left: 22px; }
+    .trace-row--indent-2 { margin-left: 44px; }
+
+    .trace-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .op-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    .op-call { background: #dbeafe; color: #1d4ed8; }
+    .op-static { background: #f1f5f9; color: #475569; }
+    .op-delegate { background: #f3e8ff; color: #7e22ce; }
+
+    .gas-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .gas-bar {
+      width: 54px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-default);
+      overflow: hidden;
+    }
+
+    .gas-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Intents Workspace */
+    .intent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .intent-card {
+      padding: 14px 16px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      background: #ffffff;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .intent-step {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg-select);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .intent-body {
+      flex: 1;
+    }
+
+    .intent-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .intent-args {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .intent-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-default);
+      flex-wrap: wrap;
+    }
+
+    .safe-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* ============================================================
+       CAPABILITIES
+    ============================================================ */
+    .capabilities-section {
+      padding-top: 112px;
+      padding-bottom: 96px;
+    }
+
+    .cap-grid {
+      margin-top: 56px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .cap-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--r-xl);
+      padding: 28px 26px;
+      transition: border-color 180ms ease;
+    }
+
+    .cap-card:hover {
+      border-color: var(--border-default);
+    }
+
+    .cap-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-blue);
+      margin-bottom: 14px;
+    }
+
+    .cap-title {
+      margin: 0;
+      font-size: 15px;
+      line-height: 22px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .cap-desc {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      line-height: 20px;
+      color: var(--ink-secondary);
+    }
+
+    /* ============================================================
+       DEVELOPER EXPERIENCE
+    ============================================================ */
+    .dev-section {
+      padding-top: 96px;
+      padding-bottom: 112px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .dev-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .dev-pillars {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dev-pillar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--ink-secondary);
+    }
+
+    .dev-pillar svg {
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    .dev-tabs {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .dev-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--bg-subtle);
+      background: var(--bg-subtle);
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .dev-tab:hover {
+      color: var(--ink-primary);
+      border-color: var(--border-default);
+    }
+
+    .dev-tab.is-active {
+      background: #ffffff;
+      border-color: var(--border-default);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .code-panel {
+      background: var(--bg-code);
+      border-radius: var(--r-xl);
+      border: 1px solid #1e293b;
+      overflow: hidden;
+      box-shadow: var(--shadow-float);
+    }
+
+    .code-panel-bar {
+      height: 42px;
+      padding: 0 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .code-file {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    .code-file-tag {
+      color: var(--ink-secondary);
+      font-weight: 400;
+    }
+
+    .copy-inline-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      padding: 4px 8px;
+      border-radius: var(--r-sm);
+      transition: color 140ms ease, background-color 140ms ease;
+    }
+
+    .copy-inline-btn:hover {
+      color: var(--ink-primary);
+      background: var(--bg-select);
+    }
+
+    .code-body {
+      padding: 28px 28px 32px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 20px;
+      color: var(--syn-plain);
+      overflow-x: auto;
+    }
+
+    .code-pane {
+      display: none;
+    }
+
+    .code-pane.is-active {
+      display: block;
+    }
+
+    .code-line {
+      display: flex;
+      gap: 18px;
+      min-height: 20px;
+    }
+
+    .line-no {
+      width: 18px;
+      text-align: right;
+      color: #475569;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .kw { color: var(--syn-kw); }
+    .str { color: var(--syn-str); }
+    .num { color: var(--syn-num); }
+    .cmt { color: var(--syn-cmt); }
+    .prm { color: var(--syn-prompt); }
+
+    /* MCP conversation inside dark code panel */
+    .mcp-convo {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mcp-msg {
+      padding: 10px 14px;
+      border-radius: var(--r-md);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .mcp-role {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--syn-prompt);
+      margin-bottom: 4px;
+    }
+
+    .mcp-tool {
+      border-left: 2px solid var(--accent-blue);
+      padding-left: 12px;
+    }
+
+    /* ============================================================
+       RUN LOCALLY
+    ============================================================ */
+    .local-section {
+      padding-top: 48px;
+      padding-bottom: 128px;
+    }
+
+    .local-grid {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, 640px);
+      gap: 56px;
+      align-items: center;
+    }
+
+    .local-desc {
+      margin: 16px 0 0;
+      font-size: 15px;
+      line-height: 23px;
+      color: var(--ink-secondary);
+      max-width: 460px;
+    }
+
+    .local-tags {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .local-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-secondary);
+    }
+
+    .local-cta {
+      margin-top: 28px;
+    }
+
+    .terminal-card {
+      background: var(--bg-code);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-float);
+      border: 1px solid #1e293b;
+    }
+
+    .terminal-head {
+      height: 38px;
+      background: var(--bg-term-head);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .terminal-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .terminal-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 16px;
+      color: var(--ink-on-dark-muted);
+    }
+
+    .terminal-body {
+      padding: 22px 24px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 19px;
+      color: var(--syn-plain);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .term-muted { color: var(--syn-prompt); }
+    .term-green { color: var(--accent-green); }
+
+    .term-endpoints {
+      margin: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .term-ep-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      border-radius: var(--r-sm);
+      background: rgba(27, 37, 59, 0.48);
+    }
+
+    .term-ep-label {
+      color: var(--ink-on-dark-muted);
+    }
+
+    .term-ep-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .term-ep-url {
+      color: var(--syn-str);
+    }
+
+    .term-copy-sq {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--r-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--syn-prompt);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .term-copy-sq:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    /* ============================================================
+       CLOSING CTA BANNER
+    ============================================================ */
+    .cta-section {
+      padding-bottom: 36px;
+    }
+
+    .cta-banner {
+      position: relative;
+      border-radius: var(--r-2xl);
+      background: linear-gradient(180deg, var(--bg-hero-1) 0%, var(--bg-hero-2) 60%, var(--bg-hero-3) 100%);
+      padding: 88px 32px 84px;
+      text-align: center;
+      color: #ffffff;
+      overflow: hidden;
+      box-shadow: var(--shadow-banner-glow);
+    }
+
+    .cta-content {
+      position: relative;
+      z-index: 4;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .cta-heading {
+      margin: 20px 0 0;
+      font-size: 44px;
+      line-height: 50px;
+      font-weight: 600;
+      letter-spacing: -1.2px;
+      color: #ffffff;
+    }
+
+    .cta-sub {
+      margin: 12px 0 0;
+      font-size: 15px;
+      line-height: 23px;
+      color: var(--ink-on-dark-muted);
+    }
+
+    .cta-actions {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cta-rocket-layer {
+      position: absolute;
+      right: 40px;
+      bottom: -36px;
+      width: 240px;
+      height: 290px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .cta-clouds-layer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 30%;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    .site-footer {
+      padding: 0 0 48px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--ink-secondary);
+    }
+
+    .footer-links a:hover {
+      color: var(--ink-primary);
+    }
+
+    /* ============================================================
+       REVEAL / MOTION STATES
+    ============================================================ */
+    .reveal-up {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-up.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-fade {
+      opacity: 0;
+      transition: opacity 400ms ease;
+    }
+
+    .reveal-fade.is-visible {
+      opacity: 1;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 1100px) {
+      .hero-rocket-layer {
+        width: 360px;
+        height: 490px;
+        right: 12px;
+      }
+
+      .ws-split {
+        grid-template-columns: 220px 1fr;
+      }
+
+      .cap-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .dev-grid,
+      .local-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      :root {
+        --side-pad: 18px;
+      }
+
+      .hero-wrapper {
+        min-height: 680px;
+      }
+
+      .nav-link,
+      .nav-icon-link {
+        display: none;
+      }
+
+      .hero-main {
+        padding-top: 40px;
+        padding-bottom: 290px;
+      }
+
+      .hero-headline {
+        font-size: 38px;
+        line-height: 44px;
+        letter-spacing: -1.1px;
+      }
+
+      .hero-rocket-layer {
+        width: 240px;
+        height: 310px;
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: -20px;
+      }
+
+      .section-heading {
+        font-size: 30px;
+        line-height: 36px;
+        letter-spacing: -0.8px;
+      }
+
+      .ws-split {
+        grid-template-columns: 1fr;
+      }
+
+      .ws-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border-default);
+      }
+
+      .ws-detail {
+        padding: 18px;
+      }
+
+      .ws-arg-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .cap-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dev-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .term-ep-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
+      .cta-heading {
+        font-size: 34px;
+        line-height: 40px;
+      }
+
+      .cta-rocket-layer {
+        display: none;
+      }
+
+      .cta-actions {
+        flex-direction: column;
+      }
+
+      .cta-actions .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 120ms !important;
+      }
+      .reveal-up, .reveal-fade {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap">
+</head>
+<body>
+
+  <!-- ============================================================
+       HERO SECTION (DARK SPACE)
+  ============================================================ -->
+  <div class="hero-wrapper" id="hero">
+    <!-- Independent Replaceable Space Background Component -->
+    <div class="space-bg-layer" data-component="space-bg" role="img" aria-label="Animated starry night sky with occasional shooting stars">
+      <canvas class="space-bg-canvas" id="heroStarsCanvas"></canvas>
+    </div>
+    <div class="hero-grain" aria-hidden="true"></div>
+
+    <!-- Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="brand" aria-label="0xweb home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="8 6 2 12 8 18"></polyline>
+              <polyline points="16 6 22 12 16 18"></polyline>
+            </svg>
+          </span>
+          <span>0xweb</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary">
+          <a href="https://docs.0xweb.org" class="nav-link" target="_blank" rel="noopener">Documentation</a>
+          <a href="https://github.com/0xweb-org/0xweb" class="nav-icon-link" target="_blank" rel="noopener" aria-label="0xweb on GitHub">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.86.09-.66.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2z"/>
+            </svg>
+          </a>
+          <a href="/contracts" class="btn btn-white">
+            <span>Launch App</span>
+            <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="13 6 19 12 13 18"></polyline>
+            </svg>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Hero Body -->
+    <section class="hero-main">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="hero-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 5 12 12 16 19 12 12 2"></polygon>
+              <polyline points="5 14 12 22 19 14"></polyline>
+            </svg>
+            <span>Open-source</span>
+            <span class="badge-sep" aria-hidden="true"></span>
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Ethereum Mainnet</span>
+          </div>
+
+          <div class="hero-headline-mask">
+            <h1 class="hero-headline">Explore. Simulate. Execute.</h1>
+          </div>
+
+          <p class="hero-sub">
+            Explore smart contracts, query historical data, simulate transactions and execute complex workflows from your browser, CLI or AI assistant.
+          </p>
+
+          <div class="hero-actions">
+            <a href="/contracts" class="btn btn-dark">
+              <span>Launch App</span>
+              <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            </a>
+            <a href="https://docs.0xweb.org" class="btn btn-ghost-dark" target="_blank" rel="noopener">Documentation</a>
+          </div>
+
+          <div class="hero-install">
+            <div class="install-cmd">
+              <span class="prompt">$</span>
+              <span>npm install -g 0xweb</span>
+            </div>
+            <button type="button" class="install-copy-btn" data-copy="npm install -g 0xweb" aria-label="Copy install command">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Independent Replaceable Clouds Component -->
+    <div class="hero-clouds-layer" data-component="clouds" aria-hidden="true">
+      <svg class="clouds-svg" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="cloudBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#64748b" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.55" />
+          </linearGradient>
+          <linearGradient id="cloudFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.96" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#cloudBack)" d="M0,192 C140,140 240,150 360,188 C470,130 610,120 730,174 C860,118 1020,110 1160,168 C1280,132 1370,142 1440,176 L1440,320 L0,320 Z" />
+        <path fill="url(#cloudFront)" d="M0,240 C120,195 260,205 390,238 C530,178 680,186 820,232 C960,182 1120,190 1260,226 C1350,205 1405,212 1440,224 L1440,320 L0,320 Z" />
+      </svg>
+    </div>
+
+    <!-- Independent Replaceable Rocket Component (with animated flames) -->
+    <div class="hero-rocket-layer" data-component="rocket" role="img" aria-label="Silver and chrome 0xweb rocket ascending with animated thruster flames">
+      <svg class="rocket-svg" viewBox="0 0 440 580" fill="none">
+        <defs>
+          <linearGradient id="hullGrad" x1="150" y1="80" x2="290" y2="380" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f8fafc" />
+            <stop offset="45%" stop-color="#cbd5e1" />
+            <stop offset="85%" stop-color="#64748b" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+          <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#94a3b8" />
+            <stop offset="100%" stop-color="#1e293b" />
+          </linearGradient>
+          <radialGradient id="portholeGrad" cx="40%" cy="35%" r="60%">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="45%" stop-color="#1e3a8a" />
+            <stop offset="100%" stop-color="#090d16" />
+          </radialGradient>
+          <linearGradient id="flameOuter" x1="220" y1="435" x2="220" y2="575" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ff7b00" stop-opacity="0.95" />
+            <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.7" />
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="flameInner" x1="220" y1="435" x2="220" y2="530" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="50%" stop-color="#ffd166" />
+            <stop offset="100%" stop-color="#ff7b00" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <g transform="rotate(14 220 290)">
+          <!-- Animated Thruster Flames -->
+          <path class="rocket-flame-outer" d="M190 436 C178 485 198 548 220 572 C242 548 262 485 250 436 Z" fill="url(#flameOuter)" />
+          <path class="rocket-flame-inner" d="M204 436 C198 470 208 508 220 526 C232 508 242 470 236 436 Z" fill="url(#flameInner)" />
+
+          <!-- Left & Right Fins -->
+          <path d="M158 310 L102 418 L162 396 Z" fill="url(#finGrad)" />
+          <path d="M282 310 L338 418 L278 396 Z" fill="url(#finGrad)" />
+
+          <!-- Exhaust Nozzle -->
+          <path d="M188 414 L252 414 L260 438 L180 438 Z" fill="#1e293b" />
+          <rect x="184" y="434" width="72" height="5" rx="2" fill="#475569" />
+
+          <!-- Main Rocket Hull -->
+          <path d="M220 56 C272 128 292 238 278 394 L256 416 L184 416 L162 394 C148 238 168 128 220 56 Z" fill="url(#hullGrad)" />
+
+          <!-- Specular Highlight on Hull -->
+          <path d="M214 78 C184 148 176 244 184 388" stroke="#ffffff" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round" />
+
+          <!-- Nose Band -->
+          <path d="M189 124 Q220 134 251 124" stroke="#2563eb" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+
+          <!-- Porthole Rim & Glass -->
+          <circle cx="220" cy="218" r="34" fill="#334155" stroke="#e2e8f0" stroke-width="4" />
+          <circle cx="220" cy="218" r="26" fill="url(#portholeGrad)" />
+          <ellipse cx="211" cy="208" rx="8" ry="5" transform="rotate(-25 211 208)" fill="#ffffff" fill-opacity="0.55" />
+
+          <!-- Center Fin -->
+          <path d="M220 326 L220 426" stroke="#475569" stroke-width="8" stroke-linecap="round" />
+          <path d="M218 326 L218 426" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MAIN WHITE SHEET
+  ============================================================ -->
+  <main class="main-sheet">
+
+    <!-- 5. PRODUCT SHOWCASE -->
+    <section class="showcase-section" id="showcase">
+      <div class="container">
+        <h2 class="section-heading">Understand any smart contract.</h2>
+        <p class="section-sub">From individual contract calls to historical analytics and transaction execution.</p>
+
+        <!-- Interactive Tabs -->
+        <div class="showcase-tabs" role="tablist" aria-label="Product workspace views" id="showcaseTabs">
+          <button type="button" class="showcase-tab is-active" role="tab" aria-selected="true" data-tab="functions">Functions</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="events">Events</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="storage">Storage</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="simulation">Simulation</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-tab="intents">Intents</button>
+          <span class="showcase-tab-indicator" id="showcaseIndicator" aria-hidden="true"></span>
+        </div>
+
+        <!-- Browser-like App Window -->
+        <div class="app-window reveal-up">
+          <div class="app-topbar">
+            <div class="window-dots" aria-hidden="true">
+              <span class="window-dot"></span>
+              <span class="window-dot"></span>
+              <span class="window-dot"></span>
+            </div>
+            <div class="app-address-pill">
+              <strong>USDC</strong>
+              <span>·</span>
+              <span class="mono">0xA0b8…eB48</span>
+              <span>·</span>
+              <span>Ethereum</span>
+            </div>
+            <div class="app-network-pill">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span>Mainnet</span>
+            </div>
+          </div>
+
+          <div class="app-body">
+            <!-- TAB 1: FUNCTIONS -->
+            <div class="workspace-panel is-active" role="tabpanel" data-panel="functions">
+              <div class="ws-split">
+                <aside class="ws-sidebar">
+                  <div class="ws-search">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                    </svg>
+                    <input type="text" id="fnSearchInput" placeholder="Search functions..." aria-label="Search contract functions" />
+                  </div>
+
+                  <div>
+                    <div class="ws-group-label">TRANSFER</div>
+                    <ul class="ws-fn-list">
+                      <li><button type="button" class="ws-fn-item is-selected" data-fn="balanceOf"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>balanceOf</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                      <li><button type="button" class="ws-fn-item" data-fn="transfer"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>transfer</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                      <li><button type="button" class="ws-fn-item" data-fn="transferFrom"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>transferFrom</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                    </ul>
+                  </div>
+
+                  <div>
+                    <div class="ws-group-label">SUPPLY</div>
+                    <ul class="ws-fn-list">
+                      <li><button type="button" class="ws-fn-item" data-fn="totalSupply"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>totalSupply</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                      <li><button type="button" class="ws-fn-item" data-fn="decimals"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>decimals</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                      <li><button type="button" class="ws-fn-item" data-fn="symbol"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>symbol</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                      <li><button type="button" class="ws-fn-item" data-fn="name"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>name</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                    </ul>
+                  </div>
+
+                  <div>
+                    <div class="ws-group-label">PERMISSIONS</div>
+                    <ul class="ws-fn-list">
+                      <li><button type="button" class="ws-fn-item" data-fn="allowance"><span class="ws-fn-left"><span class="fn-dot fn-dot--read"></span>allowance</span><span class="fn-tag fn-tag--read">Read</span></button></li>
+                      <li><button type="button" class="ws-fn-item" data-fn="approve"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>approve</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                      <li><button type="button" class="ws-fn-item" data-fn="approveMax"><span class="ws-fn-left"><span class="fn-dot fn-dot--write"></span>approveMax</span><span class="fn-tag fn-tag--write">Write</span></button></li>
+                    </ul>
+                  </div>
+                </aside>
+
+                <div class="ws-detail">
+                  <div class="ws-breadcrumb">
+                    <span>Contract</span><span class="sep">/</span><span>Functions</span><span class="sep">/</span><strong id="wsFnName">balanceOf</strong>
+                  </div>
+
+                  <div class="ws-signature" id="wsFnSig">function balanceOf(address _owner) view returns (uint256)</div>
+
+                  <div class="ws-arg-row">
+                    <div class="ws-arg-field">
+                      <label class="ws-arg-label" for="ownerInput">0 _owner (address)</label>
+                      <input id="ownerInput" class="ws-arg-input" type="text" value="0xF047ab4c75cebf0eB9ed34Ae2c186f3611aEA88a1" />
+                    </div>
+                    <button type="button" class="btn btn-blue" id="wsReadBtn">Read</button>
+                  </div>
+
+                  <div class="ws-return-box">
+                    <div class="ws-return-head">
+                      <span>Return value</span>
+                      <span class="ws-return-type">uint256</span>
+                    </div>
+                    <div class="ws-return-val" id="wsReturnVal">12,847,592,014</div>
+                    <div class="ws-return-sub" id="wsReturnSub">12,847.592014 USDC</div>
+                  </div>
+
+                  <div class="ws-chart-box">
+                    <div class="ws-chart-head">
+                      <span class="ws-chart-title">Historical Value</span>
+                      <span class="ws-range-pill">
+                        <span>Last 30 days</span>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                      </span>
+                    </div>
+                    <svg class="chart-svg" viewBox="0 0 680 160" preserveAspectRatio="none" aria-label="Historical balance chart">
+                      <defs>
+                        <linearGradient id="chartArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.22" />
+                          <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      <line x1="0" y1="20" x2="680" y2="20" stroke="#f8fafc" stroke-width="1" />
+                      <line x1="0" y1="55" x2="680" y2="55" stroke="#f8fafc" stroke-width="1" />
+                      <line x1="0" y1="90" x2="680" y2="90" stroke="#f8fafc" stroke-width="1" />
+                      <line x1="0" y1="125" x2="680" y2="125" stroke="#f8fafc" stroke-width="1" />
+                      <path d="M0,124 C70,118 110,96 170,100 C230,104 270,66 340,70 C410,74 455,44 525,48 C590,52 630,30 680,26 L680,160 L0,160 Z" fill="url(#chartArea)" />
+                      <path class="chart-line-path" d="M0,124 C70,118 110,96 170,100 C230,104 270,66 340,70 C410,74 455,44 525,48 C590,52 630,30 680,26" fill="none" stroke="#3b82f6" stroke-width="2" />
+                    </svg>
+                    <div class="chart-labels">
+                      <span>May 29</span>
+                      <span>Jun 05</span>
+                      <span>Jun 12</span>
+                      <span>Jun 19</span>
+                      <span>Jun 26</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: EVENTS -->
+            <div class="workspace-panel" role="tabpanel" data-panel="events">
+              <div class="ws-pad">
+                <div class="ws-toolbar">
+                  <div class="ws-toolbar-group">
+                    <span class="ws-chip ws-chip--active">Transfer(address, address, uint256)</span>
+                    <span class="ws-chip">Approval</span>
+                    <span class="ws-chip">Mint</span>
+                  </div>
+                  <div class="ws-toolbar-group">
+                    <span class="ws-chip">Last 30 days · Block 20,140,000 – 20,184,912</span>
+                  </div>
+                </div>
+
+                <div class="heatmap-box">
+                  <div class="ws-chart-head" style="margin-bottom:0;">
+                    <span class="ws-chart-title">Event Activity Heatmap</span>
+                    <span class="ws-return-type">48,291 decoded logs</span>
+                  </div>
+                  <div class="heatmap-grid" aria-hidden="true">
+                    <span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-4"></span><span class="hm-cell hm-3"></span>
+                    <span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-4"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span>
+                    <span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-4"></span>
+                    <span class="hm-cell hm-3"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-4"></span><span class="hm-cell hm-3"></span>
+                  </div>
+                </div>
+
+                <div class="ws-table-wrap">
+                  <table class="ws-table">
+                    <thead>
+                      <tr>
+                        <th>Block</th>
+                        <th>Event</th>
+                        <th>Decoded Arguments</th>
+                        <th>Age</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="mono">20184912</td>
+                        <td><span class="fn-tag fn-tag--read">Transfer</span></td>
+                        <td class="arg-kv"><span class="arg-k">from:</span> <span class="arg-addr">0x28C6…1d60</span> &nbsp;<span class="arg-k">to:</span> <span class="arg-addr">0xF047…88a1</span> &nbsp;<span class="arg-k">value:</span> <span class="arg-num">24,500.00 USDC</span></td>
+                        <td class="ws-return-type">12s ago</td>
+                      </tr>
+                      <tr>
+                        <td class="mono">20184911</td>
+                        <td><span class="fn-tag fn-tag--read">Transfer</span></td>
+                        <td class="arg-kv"><span class="arg-k">from:</span> <span class="arg-addr">0x88e6…5640</span> &nbsp;<span class="arg-k">to:</span> <span class="arg-addr">0x3fC9…7FAD</span> &nbsp;<span class="arg-k">value:</span> <span class="arg-num">118,240.50 USDC</span></td>
+                        <td class="ws-return-type">24s ago</td>
+                      </tr>
+                      <tr>
+                        <td class="mono">20184909</td>
+                        <td><span class="fn-tag fn-tag--read">Transfer</span></td>
+                        <td class="arg-kv"><span class="arg-k">from:</span> <span class="arg-addr">0xA9D1…3E43</span> &nbsp;<span class="arg-k">to:</span> <span class="arg-addr">0x1111…0582</span> &nbsp;<span class="arg-k">value:</span> <span class="arg-num">4,120.00 USDC</span></td>
+                        <td class="ws-return-type">48s ago</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: STORAGE -->
+            <div class="workspace-panel" role="tabpanel" data-panel="storage">
+              <div class="ws-split">
+                <aside class="ws-sidebar">
+                  <div class="ws-group-label">STORAGE LAYOUT</div>
+                  <ul class="ws-fn-list">
+                    <li><span class="ws-fn-item"><span class="ws-fn-left">slot 0 · owner</span><span class="ws-return-type">address</span></span></li>
+                    <li><span class="ws-fn-item"><span class="ws-fn-left">slot 1 · pauser</span><span class="ws-return-type">address</span></span></li>
+                    <li><span class="ws-fn-item"><span class="ws-fn-left">slot 9 · balances</span><span class="ws-return-type">mapping</span></span></li>
+                    <li><span class="ws-fn-item is-selected"><span class="ws-fn-left">slot 11 · totalSupply_</span><span class="ws-return-type">uint256</span></span></li>
+                  </ul>
+                </aside>
+                <div class="ws-detail">
+                  <div class="ws-breadcrumb">
+                    <span>Contract</span><span class="sep">/</span><span>Storage</span><span class="sep">/</span><strong>totalSupply_</strong>
+                  </div>
+                  <div class="ws-signature">slot 11 (0x0000…000b) · uint256 totalSupply_</div>
+                  <div class="ws-return-box">
+                    <div class="ws-return-head">
+                      <span>Current storage value</span>
+                      <span class="ws-return-type">Block #20,184,912</span>
+                    </div>
+                    <div class="ws-return-val">32,418,904,112.48 USDC</div>
+                    <div class="ws-return-sub">0x00000000000000000000000000000000000000000000000000001d7d8a3c4210</div>
+                  </div>
+                  <div class="ws-chart-box">
+                    <div class="ws-chart-head">
+                      <span class="ws-chart-title">Historical Storage Value</span>
+                      <span class="ws-range-pill">Last 90 days</span>
+                    </div>
+                    <svg class="chart-svg" viewBox="0 0 680 140" preserveAspectRatio="none" aria-label="Historical storage chart">
+                      <path d="M0,104 C120,98 220,88 340,74 C460,60 560,44 680,32 L680,140 L0,140 Z" fill="#dbeafe" fill-opacity="0.45" />
+                      <path d="M0,104 C120,98 220,88 340,74 C460,60 560,44 680,32" fill="none" stroke="#3b82f6" stroke-width="2" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: SIMULATION -->
+            <div class="workspace-panel" role="tabpanel" data-panel="simulation">
+              <div class="ws-pad">
+                <div class="sim-summary">
+                  <div class="sim-status">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <polyline points="8.5 12.5 11 15 16 9.5"></polyline>
+                    </svg>
+                    <span>Simulation Succeeded</span>
+                  </div>
+                  <div class="sim-metrics">
+                    <span>Gas Used: 142,810</span>
+                    <span>Fork Block: #20,184,912</span>
+                    <span>3 Events Emitted</span>
+                  </div>
+                </div>
+
+                <div class="trace-tree">
+                  <div class="trace-row">
+                    <div class="trace-left">
+                      <span class="op-badge op-call">CALL</span>
+                      <span>Vault.deposit(amount: 5000000000, receiver: 0xF047…88a1)</span>
+                    </div>
+                    <div class="gas-meta">
+                      <span>142,810 gas</span>
+                      <span class="gas-bar"><span class="gas-bar-fill" style="width:100%; background:#f59e0b;"></span></span>
+                    </div>
+                  </div>
+                  <div class="trace-row trace-row--indent-1">
+                    <div class="trace-left">
+                      <span class="op-badge op-static">STATICCALL</span>
+                      <span>USDC.allowance(0xF047…88a1, Vault) → 5,000 USDC</span>
+                    </div>
+                    <div class="gas-meta">
+                      <span>4,210 gas</span>
+                      <span class="gas-bar"><span class="gas-bar-fill" style="width:14%; background:#10b981;"></span></span>
+                    </div>
+                  </div>
+                  <div class="trace-row trace-row--indent-1">
+                    <div class="trace-left">
+                      <span class="op-badge op-call">CALL</span>
+                      <span>USDC.transferFrom(0xF047…88a1, Vault, 5,000 USDC)</span>
+                    </div>
+                    <div class="gas-meta">
+                      <span>64,120 gas</span>
+                      <span class="gas-bar"><span class="gas-bar-fill" style="width:52%; background:#10b981;"></span></span>
+                    </div>
+                  </div>
+                  <div class="trace-row trace-row--indent-2">
+                    <div class="trace-left">
+                      <span class="op-badge op-delegate">DELEGATECALL</span>
+                      <span>FiatTokenV2_2.transferFrom(…) → true</span>
+                    </div>
+                    <div class="gas-meta">
+                      <span>58,940 gas</span>
+                      <span class="gas-bar"><span class="gas-bar-fill" style="width:46%; background:#10b981;"></span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 5: INTENTS -->
+            <div class="workspace-panel" role="tabpanel" data-panel="intents">
+              <div class="ws-pad">
+                <div class="ws-toolbar">
+                  <div class="ws-toolbar-group">
+                    <span class="ws-chart-title">Batch Transaction Intent (2 calls)</span>
+                  </div>
+                  <div class="safe-badge">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span>Safe Multisig · 2/3 Threshold</span>
+                  </div>
+                </div>
+
+                <div class="intent-list">
+                  <div class="intent-card">
+                    <span class="intent-step">1</span>
+                    <div class="intent-body">
+                      <div class="intent-title">USDC.approve</div>
+                      <div class="intent-args">
+                        <span>spender: <span class="arg-addr">0xVault…92c4</span></span>
+                        <span>value: <span class="arg-num">5,000.00 USDC</span></span>
+                      </div>
+                    </div>
+                    <span class="fn-tag fn-tag--read">Simulated</span>
+                  </div>
+
+                  <div class="intent-card">
+                    <span class="intent-step">2</span>
+                    <div class="intent-body">
+                      <div class="intent-title">Vault.deposit</div>
+                      <div class="intent-args">
+                        <span>assets: <span class="arg-num">5,000.00 USDC</span></span>
+                        <span>receiver: <span class="arg-addr">0xSafe…4a10</span></span>
+                      </div>
+                    </div>
+                    <span class="fn-tag fn-tag--read">Simulated</span>
+                  </div>
+                </div>
+
+                <div class="intent-footer">
+                  <div class="ws-toolbar-group">
+                    <span class="ws-chip">Sender: <span class="mono">0xSafe…4a10</span></span>
+                    <span class="ws-chip" style="color:#065f46; border-color:#a7f3d0; background:#ecfdf5;">Checks passed · 142,810 gas</span>
+                  </div>
+                  <button type="button" class="btn btn-dark">Submit transaction</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CAPABILITIES -->
+    <section class="capabilities-section" id="capabilities">
+      <div class="container">
+        <h2 class="section-heading">Everything you need to work with smart contracts.</h2>
+
+        <div class="cap-grid">
+          <article class="cap-card reveal-fade">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="8 6 2 12 8 18"></polyline>
+                <polyline points="16 6 22 12 16 18"></polyline>
+              </svg>
+            </div>
+            <h3 class="cap-title">Contract Explorer</h3>
+            <p class="cap-desc">Read and write contract functions, inspect verified Solidity source code, explore ABIs and access storage variables.</p>
+          </article>
+
+          <article class="cap-card reveal-fade">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 17 9 11 13 15 21 7"></polyline>
+                <polyline points="15 7 21 7 21 13"></polyline>
+              </svg>
+            </div>
+            <h3 class="cap-title">Historical Analytics</h3>
+            <p class="cap-desc">Query contract functions and storage at historical blocks. Visualize changes over time with configurable intervals.</p>
+          </article>
+
+          <article class="cap-card reveal-fade">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <circle cx="4" cy="6" r="1"></circle>
+                <circle cx="4" cy="12" r="1"></circle>
+                <circle cx="4" cy="18" r="1"></circle>
+              </svg>
+            </div>
+            <h3 class="cap-title">Events &amp; Live Monitoring</h3>
+            <p class="cap-desc">Explore decoded historical events, filter by indexed parameters and monitor live blockchain activity.</p>
+          </article>
+
+          <article class="cap-card reveal-fade">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
+            <h3 class="cap-title">Simulation &amp; Traces</h3>
+            <p class="cap-desc">Simulate transactions on a local blockchain fork. Inspect nested calls, emitted events, gas usage and reverts.</p>
+          </article>
+
+          <article class="cap-card reveal-fade">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </div>
+            <h3 class="cap-title">Transaction Intents</h3>
+            <p class="cap-desc">Prepare, edit and batch transactions. Work with browser wallets, Safe multisigs and Timelocks.</p>
+          </article>
+
+          <article class="cap-card reveal-fade">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"></path>
+              </svg>
+            </div>
+            <h3 class="cap-title">AI Assistance</h3>
+            <p class="cap-desc">Ask questions about contract source code and transaction traces using supported local browser AI models.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. DEVELOPER EXPERIENCE -->
+    <section class="dev-section" id="developers">
+      <div class="container">
+        <div class="dev-grid">
+          <div>
+            <h2 class="section-heading">One toolkit.<br />Multiple interfaces.</h2>
+            <p class="section-sub" style="margin-top:16px;">
+              Generate TypeScript classes for validated smart contracts and import them as regular modules. The same contract is available from the browser, the command line, a REST API and MCP.
+            </p>
+            <div class="dev-pillars">
+              <div class="dev-pillar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Type-safe TypeScript contract generation</span>
+              </div>
+              <div class="dev-pillar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Contract installation by address</span>
+              </div>
+              <div class="dev-pillar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Local HTTP API &amp; Model Context Protocol</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="dev-tabs" role="tablist" aria-label="Developer interfaces" id="devTabs">
+              <button type="button" class="dev-tab is-active" role="tab" aria-selected="true" data-dev="cli">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                <span>CLI</span>
+              </button>
+              <button type="button" class="dev-tab" role="tab" aria-selected="false" data-dev="ts">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><line x1="8" y1="9" x2="14" y2="9"></line><line x1="11" y1="9" x2="11" y2="16"></line></svg>
+                <span>TypeScript</span>
+              </button>
+              <button type="button" class="dev-tab" role="tab" aria-selected="false" data-dev="rest">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a14 14 0 0 1 0 18"></path></svg>
+                <span>REST API</span>
+              </button>
+              <button type="button" class="dev-tab" role="tab" aria-selected="false" data-dev="mcp">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.5"></circle><circle cx="17" cy="7" r="2.5"></circle><circle cx="7" cy="17" r="2.5"></circle><circle cx="17" cy="17" r="2.5"></circle></svg>
+                <span>MCP</span>
+              </button>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-panel-bar">
+                <div class="code-file">
+                  <span id="devFileName">terminal</span>
+                  <span class="code-file-tag" id="devFileTag">CLI</span>
+                </div>
+                <button type="button" class="copy-inline-btn" id="devCopyBtn" data-copy="npm install -g 0xweb&#10;0xweb i 0x5F4eC3Df9cbd43714FE2740f5E3616155c5b8419 --name ChainlinkOracleEth --chain eth&#10;0xweb c read ChainlinkOracleEth latestAnswer">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+
+              <div class="code-body">
+                <!-- CLI -->
+                <div class="code-pane is-active" data-dev-pane="cli">
+                  <div class="code-line"><span class="line-no">1</span><span><span class="prm">$</span> <span class="str">npm install -g 0xweb</span></span></div>
+                  <div class="code-line"><span class="line-no">2</span><span></span></div>
+                  <div class="code-line"><span class="line-no">3</span><span><span class="prm">$</span> <span class="str">0xweb i</span> 0x5F4eC3Df9cbd43714FE2740f5E3616155c5b8419 \</span></div>
+                  <div class="code-line"><span class="line-no">4</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="num">--name</span> ChainlinkOracleEth \</span></div>
+                  <div class="code-line"><span class="line-no">5</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="num">--chain</span> eth</span></div>
+                  <div class="code-line"><span class="line-no">6</span><span></span></div>
+                  <div class="code-line"><span class="line-no">7</span><span><span class="prm">$</span> <span class="str">0xweb c read</span> ChainlinkOracleEth latestAnswer</span></div>
+                  <div class="code-line"><span class="line-no">8</span><span class="cmt">→ 341285000000 (3,412.85 USD)</span></div>
+                </div>
+
+                <!-- TypeScript -->
+                <div class="code-pane" data-dev-pane="ts">
+                  <div class="code-line"><span class="line-no">1</span><span><span class="kw">const</span> oracle = <span class="kw">new</span> ChainlinkOracleEth();</span></div>
+                  <div class="code-line"><span class="line-no">2</span><span><span class="kw">const</span> decimals = <span class="kw">await</span> oracle.decimals();</span></div>
+                  <div class="code-line"><span class="line-no">3</span><span><span class="kw">const</span> price = <span class="kw">await</span> oracle.latestAnswer();</span></div>
+                  <div class="code-line"><span class="line-no">4</span><span class="cmt">// price is returned in 8 decimal places</span></div>
+                  <div class="code-line"><span class="line-no">5</span><span><span class="kw">console</span>.log(decimals, price);</span></div>
+                </div>
+
+                <!-- REST API -->
+                <div class="code-pane" data-dev-pane="rest">
+                  <div class="code-line"><span class="line-no">1</span><span><span class="kw">GET</span> <span class="str">/api/c/read/ChainlinkOracleEth/latestAnswer?chain=eth</span></span></div>
+                  <div class="code-line"><span class="line-no">2</span><span></span></div>
+                  <div class="code-line"><span class="line-no">3</span><span class="cmt">// 200 OK · application/json</span></div>
+                  <div class="code-line"><span class="line-no">4</span><span>{</span></div>
+                  <div class="code-line"><span class="line-no">5</span><span>&nbsp;&nbsp;<span class="str">"contract"</span>: <span class="str">"ChainlinkOracleEth"</span>,</span></div>
+                  <div class="code-line"><span class="line-no">6</span><span>&nbsp;&nbsp;<span class="str">"method"</span>: <span class="str">"latestAnswer"</span>,</span></div>
+                  <div class="code-line"><span class="line-no">7</span><span>&nbsp;&nbsp;<span class="str">"result"</span>: <span class="num">"341285000000"</span></span></div>
+                  <div class="code-line"><span class="line-no">8</span><span>}</span></div>
+                </div>
+
+                <!-- MCP -->
+                <div class="code-pane" data-dev-pane="mcp">
+                  <div class="mcp-convo">
+                    <div class="mcp-msg">
+                      <div class="mcp-role">Developer</div>
+                      <div>Read the latest ETH/USD price from the installed Chainlink oracle.</div>
+                    </div>
+                    <div class="mcp-msg mcp-tool">
+                      <div class="mcp-role">MCP Tool Call · 0xweb/contract_read</div>
+                      <div><span class="str">ChainlinkOracleEth</span>.<span class="kw">latestAnswer</span>({ chain: <span class="str">"eth"</span> })</div>
+                    </div>
+                    <div class="mcp-msg">
+                      <div class="mcp-role">Assistant</div>
+                      <div>The latest ETH/USD price from <span class="str">ChainlinkOracleEth</span> is <span class="num">$3,412.85</span> (raw: <span class="num">341285000000</span>, 8 decimals).</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. RUN LOCALLY -->
+    <section class="local-section" id="local">
+      <div class="container">
+        <div class="local-grid">
+          <div>
+            <h2 class="section-heading">Run it on your machine.</h2>
+            <p class="local-desc">
+              Start your own local workspace with the web interface, HTTP API and MCP server. Bring your own RPC provider and connect any browser wallet.
+            </p>
+            <div class="local-tags">
+              <span class="local-tag">Open source</span>
+              <span class="local-tag">Local deployment</span>
+              <span class="local-tag">Configurable RPC</span>
+              <span class="local-tag">Browser wallets</span>
+            </div>
+            <div class="local-cta">
+              <a href="https://docs.0xweb.org" class="btn btn-dark" target="_blank" rel="noopener">
+                <span>View documentation</span>
+                <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="13 6 19 12 13 18"></polyline>
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div class="terminal-card">
+            <div class="terminal-head">
+              <div class="terminal-dots" aria-hidden="true">
+                <span class="terminal-dot"></span>
+                <span class="terminal-dot"></span>
+                <span class="terminal-dot"></span>
+              </div>
+              <div class="terminal-title">zsh — 0xweb</div>
+              <button type="button" class="term-copy-sq" data-copy="npm install -g 0xweb && 0xweb server start" aria-label="Copy local server commands">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="terminal-body">
+              <div><span class="prm">$</span> <span class="str">npm install</span> -g 0xweb</div>
+              <div class="term-muted">added 142 packages in 3.2s</div>
+              <div style="margin-top:4px;"><span class="prm">$</span> 0xweb <span class="str">server start</span></div>
+              <div class="term-muted">Starting 0xweb local workspace...</div>
+
+              <div class="term-endpoints">
+                <div class="term-ep-row">
+                  <span class="term-ep-label">Web UI</span>
+                  <span class="term-ep-right">
+                    <span class="term-ep-url">http://localhost:3000</span>
+                    <button type="button" class="term-copy-sq" data-copy="http://localhost:3000" aria-label="Copy Web UI URL">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                  </span>
+                </div>
+                <div class="term-ep-row">
+                  <span class="term-ep-label">REST API</span>
+                  <span class="term-ep-right">
+                    <span class="term-ep-url">http://localhost:3000/api</span>
+                    <button type="button" class="term-copy-sq" data-copy="http://localhost:3000/api" aria-label="Copy REST API URL">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                  </span>
+                </div>
+                <div class="term-ep-row">
+                  <span class="term-ep-label">MCP</span>
+                  <span class="term-ep-right">
+                    <span class="term-ep-url">http://localhost:3000/mcp</span>
+                    <button type="button" class="term-copy-sq" data-copy="http://localhost:3000/mcp" aria-label="Copy MCP URL">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                  </span>
+                </div>
+              </div>
+
+              <div class="term-green">Workspace ready. Connected to Ethereum Mainnet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. FINAL CALL TO ACTION -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-banner">
+          <div class="space-bg-layer" data-component="space-bg-cta" aria-hidden="true">
+            <canvas class="space-bg-canvas" id="ctaStarsCanvas"></canvas>
+          </div>
+
+          <div class="cta-clouds-layer" data-component="clouds-cta" aria-hidden="true">
+            <svg class="clouds-svg" viewBox="0 0 1200 140" preserveAspectRatio="none">
+              <path fill="#cbd5e1" fill-opacity="0.22" d="M0,90 C180,45 360,55 540,86 C720,40 920,48 1200,82 L1200,140 L0,140 Z" />
+            </svg>
+          </div>
+
+          <div class="cta-rocket-layer" data-component="rocket-cta" aria-hidden="true">
+            <svg class="rocket-svg" viewBox="0 0 440 580" fill="none">
+              <g transform="rotate(8 220 290)">
+                <path class="rocket-flame-outer" d="M194 436 C184 475 202 528 220 546 C238 528 256 475 246 436 Z" fill="url(#flameOuter)" />
+                <path d="M158 310 L102 418 L162 396 Z" fill="url(#finGrad)" />
+                <path d="M282 310 L338 418 L278 396 Z" fill="url(#finGrad)" />
+                <path d="M188 414 L252 414 L260 438 L180 438 Z" fill="#1e293b" />
+                <path d="M220 56 C272 128 292 238 278 394 L256 416 L184 416 L162 394 C148 238 168 128 220 56 Z" fill="url(#hullGrad)" />
+                <circle cx="220" cy="218" r="34" fill="#334155" stroke="#e2e8f0" stroke-width="4" />
+                <circle cx="220" cy="218" r="26" fill="url(#portholeGrad)" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="cta-content">
+            <div class="hero-badge">
+              <span>&lt;/&gt; Open-source</span>
+              <span class="badge-sep" aria-hidden="true"></span>
+              <span class="live-dot" aria-hidden="true"></span>
+              <span>Ethereum Mainnet</span>
+            </div>
+            <h2 class="cta-heading">Start exploring.</h2>
+            <p class="cta-sub">Launch the web app or run your own local instance in seconds.</p>
+            <div class="cta-actions">
+              <a href="/contracts" class="btn btn-white">
+                <span>Launch App</span>
+                <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="13 6 19 12 13 18"></polyline>
+                </svg>
+              </a>
+              <a href="https://docs.0xweb.org" class="btn btn-dark" target="_blank" rel="noopener">View documentation</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 10. FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="/" class="brand brand--dark" aria-label="0xweb home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="8 6 2 12 8 18"></polyline>
+            <polyline points="16 6 22 12 16 18"></polyline>
+          </svg>
+        </span>
+        <span>0xweb</span>
+      </a>
+
+      <div class="footer-links">
+        <a href="https://docs.0xweb.org" target="_blank" rel="noopener">Documentation</a>
+        <a href="https://github.com/0xweb-org/0xweb" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.npmjs.com/package/0xweb" target="_blank" rel="noopener">npm</a>
+        <span>License: MIT</span>
+        <span>Built on dequanto</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ------------------------------------------------------------
+         1. STARFIELD + OCCASIONAL SHOOTING STARS CANVAS
+      ------------------------------------------------------------ */
+      function initStarfield(canvasId, starCount) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let width = 0;
+        let height = 0;
+        let stars = [];
+        let shootingStar = null;
+        let animId = null;
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = rect.width;
+          height = rect.height;
+          canvas.width = Math.max(1, Math.floor(width * dpr));
+          canvas.height = Math.max(1, Math.floor(height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          stars = Array.from({ length: starCount }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 1.2 + 0.35,
+            baseAlpha: Math.random() * 0.6 + 0.2,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.015 + 0.005
+          }));
+          draw(0);
+        }
+
+        function spawnShootingStar() {
+          shootingStar = {
+            x: Math.random() * width * 0.7 + width * 0.15,
+            y: Math.random() * height * 0.35,
+            vx: 7 + Math.random() * 4,
+            vy: 2.5 + Math.random() * 2,
+            len: 70 + Math.random() * 40,
+            life: 1
+          };
+        }
+
+        function draw(time) {
+          ctx.clearRect(0, 0, width, height);
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const alpha = reducedMotion
+              ? s.baseAlpha
+              : s.baseAlpha * (0.65 + 0.35 * Math.sin(time * s.speed + s.phase));
+            ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (!reducedMotion) {
+            if (!shootingStar && Math.random() < 0.004) {
+              spawnShootingStar();
+            }
+            if (shootingStar) {
+              const st = shootingStar;
+              const grad = ctx.createLinearGradient(st.x, st.y, st.x - st.len, st.y - st.len * 0.35);
+              grad.addColorStop(0, `rgba(255, 255, 255, ${st.life})`);
+              grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+              ctx.strokeStyle = grad;
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(st.x, st.y);
+              ctx.lineTo(st.x - st.len, st.y - st.len * 0.35);
+              ctx.stroke();
+
+              st.x += st.vx;
+              st.y += st.vy;
+              st.life -= 0.025;
+              if (st.life <= 0) shootingStar = null;
+            }
+          }
+        }
+
+        function loop(t) {
+          draw(t * 0.06);
+          animId = requestAnimationFrame(loop);
+        }
+
+        try {
+          resize();
+          if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(resize).observe(canvas.parentElement);
+          } else {
+            window.addEventListener('resize', resize);
+          }
+          if (!reducedMotion) {
+            animId = requestAnimationFrame(loop);
+          }
+        } catch (e) {
+          // Graceful fallback: CSS gradient sky remains intact
+        }
+      }
+
+      initStarfield('heroStarsCanvas', window.innerWidth < 760 ? 55 : 110);
+      initStarfield('ctaStarsCanvas', 50);
+
+      /* ------------------------------------------------------------
+         2. SHOWCASE TABS + SLIDING INDICATOR
+      ------------------------------------------------------------ */
+      const showcaseTabs = document.querySelectorAll('#showcaseTabs .showcase-tab');
+      const showcasePanels = document.querySelectorAll('.workspace-panel');
+      const indicator = document.getElementById('showcaseIndicator');
+
+      function moveIndicator(tab) {
+        if (!indicator || !tab) return;
+        indicator.style.width = tab.offsetWidth + 'px';
+        indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+      }
+
+      showcaseTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          showcaseTabs.forEach((t) => {
+            t.classList.toggle('is-active', t === tab);
+            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          });
+          showcasePanels.forEach((p) => {
+            p.classList.toggle('is-active', p.dataset.panel === target);
+          });
+          moveIndicator(tab);
+        });
+      });
+
+      const activeShowcaseTab = document.querySelector('#showcaseTabs .showcase-tab.is-active');
+      if (activeShowcaseTab) {
+        moveIndicator(activeShowcaseTab);
+        window.addEventListener('resize', () => {
+          const current = document.querySelector('#showcaseTabs .showcase-tab.is-active');
+          moveIndicator(current);
+        });
+      }
+
+      /* ------------------------------------------------------------
+         3. FUNCTIONS SIDEBAR SEARCH & READ INTERACTION
+      ------------------------------------------------------------ */
+      const fnSearchInput = document.getElementById('fnSearchInput');
+      const fnItems = document.querySelectorAll('.ws-fn-item[data-fn]');
+      const wsFnName = document.getElementById('wsFnName');
+      const wsFnSig = document.getElementById('wsFnSig');
+      const wsReturnVal = document.getElementById('wsReturnVal');
+      const wsReturnSub = document.getElementById('wsReturnSub');
+      const wsReadBtn = document.getElementById('wsReadBtn');
+
+      const fnMeta = {
+        balanceOf: { sig: 'function balanceOf(address _owner) view returns (uint256)', val: '12,847,592,014', sub: '12,847.592014 USDC' },
+        transfer: { sig: 'function transfer(address to, uint256 value) returns (bool)', val: 'true', sub: 'Write call · requires wallet signature' },
+        transferFrom: { sig: 'function transferFrom(address from, address to, uint256 value) returns (bool)', val: 'true', sub: 'Write call · requires allowance' },
+        totalSupply: { sig: 'function totalSupply() view returns (uint256)', val: '32,418,904,112,480,000', sub: '32,418,904,112.48 USDC' },
+        decimals: { sig: 'function decimals() view returns (uint8)', val: '6', sub: 'uint8' },
+        symbol: { sig: 'function symbol() view returns (string)', val: '"USDC"', sub: 'string' },
+        name: { sig: 'function name() view returns (string)', val: '"USD Coin"', sub: 'string' },
+        allowance: { sig: 'function allowance(address owner, address spender) view returns (uint256)', val: '5,000,000,000', sub: '5,000.00 USDC' },
+        approve: { sig: 'function approve(address spender, uint256 value) returns (bool)', val: 'true', sub: 'Write call · updates allowance' },
+        approveMax: { sig: 'function approve(address spender, uint256 type(uint256).max) returns (bool)', val: 'true', sub: 'Write call · unlimited allowance' }
+      };
+
+      fnItems.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.fn;
+          fnItems.forEach((b) => b.classList.toggle('is-selected', b === btn));
+          if (fnMeta[name]) {
+            wsFnName.textContent = name;
+            wsFnSig.textContent = fnMeta[name].sig;
+            wsReturnVal.textContent = fnMeta[name].val;
+            wsReturnSub.textContent = fnMeta[name].sub;
+          }
+        });
+      });
+
+      if (fnSearchInput) {
+        fnSearchInput.addEventListener('input', () => {
+          const q = fnSearchInput.value.trim().toLowerCase();
+          fnItems.forEach((btn) => {
+            const match = btn.dataset.fn.toLowerCase().includes(q);
+            btn.parentElement.style.display = match ? '' : 'none';
+          });
+        });
+      }
+
+      if (wsReadBtn) {
+        wsReadBtn.addEventListener('click', () => {
+          wsReadBtn.textContent = 'Reading…';
+          setTimeout(() => {
+            wsReadBtn.textContent = 'Read';
+          }, 260);
+        });
+      }
+
+      /* ------------------------------------------------------------
+         4. DEVELOPER EXPERIENCE TABS
+      ------------------------------------------------------------ */
+      const devTabs = document.querySelectorAll('#devTabs .dev-tab');
+      const devPanes = document.querySelectorAll('.code-pane');
+      const devFileName = document.getElementById('devFileName');
+      const devFileTag = document.getElementById('devFileTag');
+      const devCopyBtn = document.getElementById('devCopyBtn');
+
+      const devMeta = {
+        cli: {
+          file: 'terminal',
+          tag: 'CLI',
+          code: 'npm install -g 0xweb\n0xweb i 0x5F4eC3Df9cbd43714FE2740f5E3616155c5b8419 --name ChainlinkOracleEth --chain eth\n0xweb c read ChainlinkOracleEth latestAnswer'
+        },
+        ts: {
+          file: 'chainlink-oracle.ts',
+          tag: 'Contract',
+          code: 'const oracle = new ChainlinkOracleEth();\nconst decimals = await oracle.decimals();\nconst price = await oracle.latestAnswer();\nconsole.log(decimals, price);'
+        },
+        rest: {
+          file: 'GET /api/c/read',
+          tag: 'HTTP',
+          code: 'GET /api/c/read/ChainlinkOracleEth/latestAnswer?chain=eth'
+        },
+        mcp: {
+          file: 'mcp-session',
+          tag: 'MCP',
+          code: 'Read the latest ETH/USD price from the installed Chainlink oracle.'
+        }
+      };
+
+      devTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const key = tab.dataset.dev;
+          devTabs.forEach((t) => {
+            t.classList.toggle('is-active', t === tab);
+            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          });
+          devPanes.forEach((p) => {
+            p.classList.toggle('is-active', p.dataset.devPane === key);
+          });
+          if (devMeta[key]) {
+            devFileName.textContent = devMeta[key].file;
+            devFileTag.textContent = devMeta[key].tag;
+            devCopyBtn.dataset.copy = devMeta[key].code;
+          }
+        });
+      });
+
+      /* ------------------------------------------------------------
+         5. COPY-TO-CLIPBOARD BUTTONS
+      ------------------------------------------------------------ */
+      const checkSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const text = btn.dataset.copy;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+          }
+          const orig = btn.innerHTML;
+          const hasLabel = btn.querySelector('span');
+          btn.innerHTML = hasLabel ? checkSvg + '<span>Copied</span>' : checkSvg;
+          setTimeout(() => {
+            btn.innerHTML = orig;
+          }, 1200);
+        });
+      });
+
+      /* ------------------------------------------------------------
+         6. SCROLL REVEALS & SUBTLE HERO PARALLAX
+      ------------------------------------------------------------ */
+      const revealEls = document.querySelectorAll('.reveal-up, .reveal-fade');
+      if (!reducedMotion && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        revealEls.forEach((el) => io.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+      }
+
+      if (!reducedMotion) {
+        const rocketLayer = document.querySelector('.hero-rocket-layer');
+        const cloudsLayer = document.querySelector('.hero-clouds-layer');
+        let ticking = false;
+
+        window.addEventListener('scroll', () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            const y = Math.min(window.scrollY, 900);
+            if (rocketLayer && window.innerWidth > 760) {
+              rocketLayer.style.transform = `translateY(${-y * 0.18}px)`;
+            }
+            if (cloudsLayer) {
+              cloudsLayer.style.transform = `translateY(${-y * 0.08}px)`;
+            }
+            ticking = false;
+          });
+        }, { passive: true });
+      }
+    })();
+  </script>
+</body>
+</html>

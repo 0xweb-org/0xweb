@@ -1,103 +1,108 @@
+import HomePage from '@www/pages/home/HomePage';
 import AppCtr from './AppCtr.ts';
 import ConnectButton from '@controls/ConnectButton/ConnectButton';
 import AiAssistant from '@www/compos/AiAssistant/AiAssistant';
 
 
 define App extends AppCtr {
-    .app-shell {
-        a .skip-link href='#main-content' x-tap='skipToContent' > 'Skip to content'
-        header .topbar {
-            .topbar-left {
-                a .brand href='/contracts' aria-label='0xweb home' x-tap="go('/contracts')" {
-                    img src='/src/www/assets/logo.svg' alt='0xweb' height='20';
+    if (this.isHome) {
+        HomePage;
+    } else {
+        .app-shell {
+            a .skip-link href='#main-content' x-tap='skipToContent' > 'Skip to content'
+            header .topbar {
+                .topbar-left {
+                    a .brand href='/' aria-label='0xweb home' {
+                        img src='/src/www/assets/logo.svg' alt='0xweb' height='20';
+                    }
+                    nav .app-nav aria-label='Primary' {
+                        a .nav-link class="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'active' : '']"
+                            aria-current="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'page' : null]"
+                            href='/contracts'
+                            x-tap="go('/contracts')"
+                            x-dynamic > 'Contracts'
+                        a .nav-link class="~[bind: this.scope.section === 'intents' || this.scope.section === 'intent' ? 'active' : '']"
+                            aria-current="~[bind: this.scope.section === 'intents' ? 'page' : null]"
+                            href='/intents'
+                            x-tap="go('/intents')"
+                            x-dynamic > 'Intents'
+                        a .nav-link class="~[bind: this.scope.section === 'accounts' ? 'active' : '']"
+                            aria-current="~[bind: this.scope.section === 'accounts' ? 'page' : null]"
+                            href='/accounts'
+                            x-tap="go('/accounts')"
+                            x-dynamic > 'Accounts'
+                        a .nav-link class="~[bind: this.scope.section === 'devbook' ? 'active' : '']"
+                            aria-current="~[bind: this.scope.section === 'devbook' ? 'page' : null]"
+                            href='/devbook'
+                            x-tap="go('/devbook')"
+                            x-dynamic > 'DevBook'
+                    }
                 }
-                nav .app-nav aria-label='Primary' {
-                    a .nav-link class="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'active' : '']"
-                        aria-current="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'page' : null]"
-                        href='/contracts'
-                        x-tap="go('/contracts')"
-                        x-dynamic > 'Contracts'
-                    a .nav-link class="~[bind: this.scope.section === 'intents' || this.scope.section === 'intent' ? 'active' : '']"
-                        aria-current="~[bind: this.scope.section === 'intents' ? 'page' : null]"
-                        href='/intents'
-                        x-tap="go('/intents')"
-                        x-dynamic > 'Intents'
-                    a .nav-link class="~[bind: this.scope.section === 'accounts' ? 'active' : '']"
-                        aria-current="~[bind: this.scope.section === 'accounts' ? 'page' : null]"
-                        href='/accounts'
-                        x-tap="go('/accounts')"
-                        x-dynamic > 'Accounts'
-                    a .nav-link class="~[bind: this.scope.section === 'devbook' ? 'active' : '']"
-                        aria-current="~[bind: this.scope.section === 'devbook' ? 'page' : null]"
-                        href='/devbook'
-                        x-tap="go('/devbook')"
-                        x-dynamic > 'DevBook'
-                }
-            }
-            .topbar-right {
-                ConnectButton;
-            }
-        }
-        main #main-content .app-main tabindex='-1' {
-            AiAssistant;
-            ViewManager {
-                View route='contracts' default='/contracts' navigateDefault {
-                    import ContractsPage from '@www/pages/contracts/ContractsPage';
-                    ContractsPage;
-                }
-                View route='accounts' {
-                    import AccountsPage from '@www/pages/accounts/AccountsPage';
-                    AccountsPage;
-                }
-                View route='intents' recycle {
-                    import IntentsPage from '@www/pages/intents/IntentsPage';
-                    IntentsPage;
-                }
-                View route='^contract/:addressOrName' {
-                    import ContractPage from '@www/pages/contract/ContractPage/ContractPage';
-                    ContractPage;
-                }
-                View route='intent/:key' recycle {
-                    import IntentPage from '@www/pages/intent/IntentPage';
-                    IntentPage;
-                }
-                View route='tx/:chain/:hash' {
-                    import TxPage from '@www/pages/tx/TxPage';
-                    TxPage;
-                }
-                View route='devbook/ui' {
-                    import DevBookUi from '@www/pages/devbook/DevBookUi';
-                    DevBookUi;
-                }
-                View route='devbook/tx-traces' {
-                    import DevBookTxTraces from '@www/pages/devbook/DevBookTxTraces';
-                    DevBookTxTraces;
-                }
-                View route='devbook/intent-template' {
-                    import DevBookIntentTemplate from '@www/pages/devbook/DevBookIntentTemplate';
-                    DevBookIntentTemplate;
-                }
-                View route='devbook/timeseries' {
-                    import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
-                    DevBookTimeseries;
-                }
-                View route='devbook/timeseries/pauser' {
-                    import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
-                    DevBookTimeseries example='pauser';
-                }
-                View route='devbook/timeseries/balancer' {
-                    import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
-                    DevBookTimeseries example='balancer';
-                }
-                View route='devbook' {
-                    import DevBook from '@www/pages/devbook/DevBook';
-                    DevBook;
+                .topbar-right {
+                    ConnectButton;
                 }
             }
-        }
-        footer .app-footer {
-            span > '0xweb';
-            span > 'Smart contract tools';
+            main #main-content .app-main tabindex='-1' {
+                AiAssistant;
+                ViewManager {
+                    View route='contracts' default='/contracts' navigateDefault {
+                        import ContractsPage from '@www/pages/contracts/ContractsPage';
+                        ContractsPage;
+                    }
+                    View route='accounts' {
+                        import AccountsPage from '@www/pages/accounts/AccountsPage';
+                        AccountsPage;
+                    }
+                    View route='intents' recycle {
+                        import IntentsPage from '@www/pages/intents/IntentsPage';
+                        IntentsPage;
+                    }
+                    View route='^contract/:addressOrName' {
+                        import ContractPage from '@www/pages/contract/ContractPage/ContractPage';
+                        ContractPage;
+                    }
+                    View route='intent/:key' recycle {
+                        import IntentPage from '@www/pages/intent/IntentPage';
+                        IntentPage;
+                    }
+                    View route='tx/:chain/:hash' {
+                        import TxPage from '@www/pages/tx/TxPage';
+                        TxPage;
+                    }
+                    View route='devbook/ui' {
+                        import DevBookUi from '@www/pages/devbook/DevBookUi';
+                        DevBookUi;
+                    }
+                    View route='devbook/tx-traces' {
+                        import DevBookTxTraces from '@www/pages/devbook/DevBookTxTraces';
+                        DevBookTxTraces;
+                    }
+                    View route='devbook/intent-template' {
+                        import DevBookIntentTemplate from '@www/pages/devbook/DevBookIntentTemplate';
+                        DevBookIntentTemplate;
+                    }
+                    View route='devbook/timeseries' {
+                        import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
+                        DevBookTimeseries;
+                    }
+                    View route='devbook/timeseries/pauser' {
+                        import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
+                        DevBookTimeseries example='pauser';
+                    }
+                    View route='devbook/timeseries/balancer' {
+                        import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';
+                        DevBookTimeseries example='balancer';
+                    }
+                    View route='devbook' {
+                        import DevBook from '@www/pages/devbook/DevBook';
+                        DevBook;
+                    }
+                }
+            }
+            footer .app-footer {
+                span > '0xweb';
+                span > 'Smart contract tools';
+            }
         }
     }
 }

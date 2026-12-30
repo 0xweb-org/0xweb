@@ -59,11 +59,14 @@ UTest.create({
         const log = console.log;
         try {
             console.log = value => { lines.push(String(value)); };
+            $console.setMode('cli', true);
             $console.json(result);
         } finally {
+            $console.setMode('cli');
             console.log = log;
         }
-        deepEq_(JSON.parse(lines.join('')), serialized);
+        eq_(lines.length, 1);
+        deepEq_(JSON.parse(lines[0]), serialized);
     },
     async 'storage timeline batches packed slot reads and preserves per-block errors'() {
         const resolved = await new CommandsHandler().register(CContract()).findCommand(
