@@ -25,7 +25,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                     contractName: 'Vault', implementation: '0x' + '2'.repeat(40),
                     files: [
                         {path:'./0xc/eth/Contract/Contract/lib/Base.sol',content:'// <b>Base</b>'},
-                        {path:'./0xc/eth/Contract/Contract/contracts/src/Vault.sol',content:'contract Vault is Base {}'}
+                        {path:'./0xc/eth/Contract/Contract/contracts/src/Vault.sol',content:'contract Vault is Base { mapping(address => uint) public balances; int128 delta; bool active; bytes32 key; string label = "address"; /* uint */ }'}
                     ]
                 };
             } else if (url.pathname === '/api/c/list') {
@@ -241,6 +241,13 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     await until("document.querySelector('.contract-source')?.textContent.includes('contract Vault')");
     check(await evaluate("document.querySelector('pre.ui-prism.contract-source > code .token.keyword')?.textContent === 'contract' && !document.querySelector('.contract-source').hasAttribute('content')"), 'Prism renders Solidity in a single styled pre without duplicating source in attributes');
+    check(await evaluate(`(() => {
+        const code = document.querySelector('.contract-source');
+        const types = [...code.querySelectorAll('.token.builtin > .token')];
+        return types.map(x => x.classList[1]).join(',') === 'address,number,number,boolean,bytes,string'
+            && new Set(types.map(x => getComputedStyle(x).color)).size === 5
+            && !code.querySelector('.comment .builtin, .string .builtin');
+    })()`), 'Solidity source distinguishes ABI types and preserves comments and strings');
     check(await evaluate("document.querySelector('.contract-title h1').textContent === 'Vault' && document.querySelector('.contract-title .contract-proxy').textContent === 'Proxy'"), 'address route shows name and proxy badge');
     check(await evaluate(`(() => {
         const file = document.querySelector('.contract-source-file[aria-current=true]');

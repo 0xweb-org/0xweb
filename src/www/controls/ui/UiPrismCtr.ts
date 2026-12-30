@@ -1,16 +1,19 @@
 declare const Prism: {
-    languages: Record<string, object>;
+    languages: Record<string, Record<string, unknown>>;
     highlight(content: string, grammar: object, language: string): string;
 };
 
-// Solidity's default grammar groups all primitive types under "builtin".
-const abiGrammar = {
+const solidityTypes = {
     number: /\bu?int\d*\b/,
     address: /\baddress\b/,
     boolean: /\bbool\b/,
-    bytes: /\bbytes\d*\b/,
+    bytes: /\b(?:byte|bytes\d*)\b/,
     string: /\bstring\b/,
     tuple: /\btuple\b/,
+};
+
+const abiGrammar = {
+    ...solidityTypes,
     keyword: /\b(?:function|event|error|returns|view|pure|payable|indexed|external|internal|memory|storage|calldata)\b/,
     function: /[\w$]+(?=\s*\()/,
     punctuation: /[(),\[\]]/
@@ -40,10 +43,14 @@ export class UiPrismCtr extends mask.Component {
         // Mask forwards attributes to the host element for "as" components.
         this.code.parentElement!.removeAttribute('content');
         const content = this.content ?? '';
-        const grammar = this.language === 'solidity-abi' ? abiGrammar : Prism.languages[this.language];
+        let grammar = this.language === 'solidity-abi' ? abiGrammar : Prism.languages[this.language];
         if (!grammar) {
             this.code.textContent = content;
             return;
+        }
+        if (grammar === Prism.languages.solidity && grammar.builtin) {
+            // Refine only Prism's builtin tokens, leaving comments and literals intact.
+            grammar = { ...grammar, builtin: { pattern: grammar.builtin, inside: solidityTypes } };
         }
         this.code.innerHTML = Prism.highlight(content, grammar, this.language);
     }
