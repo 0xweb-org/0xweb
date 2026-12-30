@@ -53,7 +53,12 @@ let endpoint: string;
 
 UTest.create({
     async $before() {
-        let app = await new ServerService(Object.assign(new App(), { chain: { client: { platform: 'eth', network: 'eth' }, tokens: tokenService } }) as App).createServer();
+        const chain = {
+            platform: 'eth',
+            client: { platform: 'eth', network: 'eth' },
+            tokens: tokenService
+        };
+        const app = await new ServerService(Object.assign(new App(), { chain })).createServer();
         app.processor({ middleware: [middleware.bodyJson()] });
         http = createServer((req, res) => app.process(req, res));
         await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));

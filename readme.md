@@ -1,231 +1,361 @@
-## [`0xweb`](https://0xweb.org) - Contract package manager and CLI Web3 Toolkit
+# 0xweb
 
+Explore EVM contracts, read historical state, and prepare transactions for a browser wallet. Use the **web UI** for interactive work, the **CLI** for scripts, the **HTTP API** for applications, or **MCP** for AI clients. You can also install a contract as a typed TypeScript or JavaScript package powered by [dequanto](https://github.com/0xweb-org/dequanto).
 
-<p align='center'>
-    <img src='images/background.jpg'/>
-</p>
-
-----
 [![Website Link](https://img.shields.io/badge/%F0%9F%8C%90-website-green.svg)](https://0xweb.org)
 [![Documentation Link](https://img.shields.io/badge/%E2%9D%93-documentation-green.svg)](https://docs.0xweb.org)
 [![NPM version](https://badge.fury.io/js/0xweb.svg)](http://badge.fury.io/js/0xweb)
 [![CircleCI](https://circleci.com/gh/0xweb-org/0xweb.svg?style=svg)](https://circleci.com/gh/0xweb-org/0xweb)
 
-| | |
-|--|--|
+[Quick start](#quick-start) · [Web UI](#web-ui) · [Wallet signing](#wallet-signing) · [HTTP API](#http-api) · [MCP](#mcp) · [CLI](#cli) · [Contract packages](#contract-packages) · [Configuration](#configuration) · [Development](#development) · [Agent skill](skills/0xweb/SKILL.md)
+
+Each 0xweb release triggers the demo test suites. Click a status badge to view the latest run.
+
+| Demo repository | Test status |
+| --- | --- |
 |[Demo: Backend](https://github.com/0xweb-org/examples-backend) | [![CircleCI](https://dl.circleci.com/status-badge/img/gh/0xweb-org/examples-backend/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/0xweb-org/examples-backend/tree/master) |
 |[Demo: Storage](https://github.com/0xweb-org/examples-storage) | [![CircleCI](https://dl.circleci.com/status-badge/img/gh/0xweb-org/examples-storage/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/0xweb-org/examples-storage/tree/master) |
 |[Demo: Hardhat](https://github.com/0xweb-org/examples-hardhat) | [![CircleCI](https://dl.circleci.com/status-badge/img/gh/0xweb-org/examples-hardhat/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/0xweb-org/examples-hardhat/tree/master) |
 |[Demo: Price Loader](https://github.com/0xweb-org/examples-price) | [![CircleCI](https://dl.circleci.com/status-badge/img/gh/0xweb-org/examples-price/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/0xweb-org/examples-price/tree/master) |
 
+## Quick start
 
+Install a local package for Chainlink’s Ethereum mainnet ETH/USD price feed, then query it by name from the CLI. Start in a project directory with Node.js 24 and npm. You’ll need an Ethereum RPC endpoint and access to a [blockchain explorer](#configuration).
 
-- Generate TypeScript or ES6 classes for contracts fetched from Etherscan and Co.
-- CLI commands to query the contracts or to submit transactions
-- RESTful API for the installed contracts
-- Deploy and track deployed contracts with ease
-
-> [Dequanto library 📦](https://github.com/0xweb-org/dequanto) is used for the wrapped classes
-
-Here the example of generated classes: [0xweb-org/0xweb-sample 🔗](https://github.com/0xweb-org/0xweb-sample)
-
-
-### Install
-
-```bash
-$ npm i 0xweb -g
-
-# Boostrap dequanto library in cwd
-$ 0xweb init
-
-# Download sources/ABI and generate TS classes
-$ 0xweb install 0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419 --name chainlink/oracle-eth --chain eth
+```sh
+npm install --global 0xweb
+0xweb init
+0xweb install 0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419 --name ChainlinkOracleEth --chain eth
+0xweb contract read ChainlinkOracleEth decimals --chain eth --json
+0xweb contract read ChainlinkOracleEth latestAnswer --chain eth --json
 ```
 
-> Use the `--hardhat` flag, if you want to develop|compile|deploy|test contracts: `0xweb init --hardhat`
+`0xweb init` sets up dequanto and TypeScript path aliases. `0xweb install` fetches the contract ABI and available sources, generates a TypeScript binding under `./0xc/eth/ChainlinkOracleEth/`, and registers `ChainlinkOracleEth` in `0xweb.json`.
 
-#### Install from scripts and AI agents
+The two reads return the feed’s decimal precision and its latest answer. Divide the answer by `10 ** decimals` to get the USD price of one ETH. For example, an answer of `250000000000` with `8` decimals means **$2,500.00**.
 
-The portable [0xweb skill](skills/0xweb/SKILL.md) provides CLI workflows and
-examples for coding agents. Keep the complete `skills/0xweb` directory together;
-its [task index](skills/0xweb/INDEX.md) links to the relevant references.
+Start the web UI, HTTP API, and MCP endpoint together from your project directory.
 
-To inspect a contract without installing it, use `contract info`:
-
-```bash
-0xweb contract info ./Contract.sol --chain hardhat --json
-0xweb contract info 0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419 --chain eth --json
+```sh
+0xweb server start
 ```
 
-It returns the same metadata and file descriptors as `install --save false`,
-always includes contents, and never writes generated files or package metadata.
-Explorer dependencies may still use caches. `--name` is optional (default:
-`Contract`) and only names the generated binding. Inputs are addresses or local
-files, not installed package names. ABI and available source contents are in
-`files` entries with kinds `abi` and `source`; unverified contracts may not have
-sources. Every entry has `written: false`. The `--source`, `--contract-name`,
-`--implementation`, and `--target` options work as with install. Saving cannot
-be enabled on this command.
+| To do this | Open or connect to |
+| --- | --- |
+| Browse installed contracts | [Contracts](http://127.0.0.1:3000/contracts) |
+| Open the installed oracle | [Chainlink ETH/USD → Functions → latestAnswer](http://127.0.0.1:3000/contract/ChainlinkOracleEth/functions?chain=eth&fn=latestAnswer) |
+| Check the running server | [GET /api/version](http://127.0.0.1:3000/api/version) |
+| Discover HTTP operations | [OpenAPI document](http://127.0.0.1:3000/api/discovery) |
+| Connect an MCP client | `http://127.0.0.1:3000/mcp` |
 
-Provide `--name` and `--chain`, or use a chain-prefixed address such as
-`eth:sepolia:0x...`. The prefix and an explicit `--chain` must agree. There is no
-default chain. Missing required input fails without prompting when stdin is not
-interactive. Use `--json` to receive one JSON result on stdout; failures exit
-with a nonzero status and diagnostics on stderr.
+Keep the process running. Use `0xweb server start --port 3100` to change the port.
 
-```bash
-# Generate from a local Solidity file without installing generated files or metadata
-0xweb install ./Contract.sol --name Contract --chain hardhat --save false --json
+> **Run on a trusted machine.** The server can expose project files, configured accounts, and operations that modify state or submit transactions. Restrict network access to the server port. Use a dedicated project directory and review which tools an AI client may call.
 
-# Install from an ABI array or compiler artifact JSON
-0xweb install ./artifacts/Contract.json --name Contract --chain eth --json
+## Web UI
 
-# Use local source for an existing deployed address
-0xweb install 0x0000000000000000000000000000000000000001 --source ./Contract.sol --name Contract --chain hardhat --json
+Open `/contract/<address-or-name>?chain=eth` to inspect a contract. Use an installed package name or a deployed address.
+
+### Explore a contract
+
+| Tab | What you can do |
+| --- | --- |
+| **Functions** | Search read and write methods. Select a read without arguments to run it automatically. Choose a block or date, inspect typed results, or plot a timeline using the same inputs. |
+| **Events** | Filter by date, event signature, and arguments. Use the activity heatmap to find busy periods, then open a time bucket to inspect the matching logs. |
+| **Live** | Subscribe to events over WebSocket. Hover to pause the chart, select a dot to inspect that group, and return to all events to follow the stream again. |
+| **Code** | Search verified source files by path and browse highlighted Solidity. For a detected proxy, the header identifies the proxy and the Code tab shows the implementation. |
+| **Storage** | Inspect state variables, read a value at a block, and chart its history. Layout discovery needs verified Solidity sources or an installed binding with a storage layout. |
+| **Intents** | Choose a compatible template, select a sender, inspect the preview and encoded calls, then add them to a new or existing batch. |
+
+To share a selected function, use `/contract/<address>/functions?chain=eth&fn=balanceOf`. For historical reads, choose an RPC provider that serves state at the requested blocks. For **Live**, configure a WebSocket endpoint that accepts subscriptions from your browser origin.
+
+### Prepare and review transactions
+
+1. Open a write method in **Functions** or select a template in **Intents**.
+2. Enter the arguments. Pick addresses from the address book and check the amount scale. Template amount fields display the token decimals used for conversion.
+3. Choose **Add to batch** and open the saved intent in [Intents](http://127.0.0.1:3000/intents).
+4. Review the sender, chain, target, value, and decoded arguments. Run a simulation or inspect the call tree, gas usage, events, and reverts before signing.
+5. Connect the wallet from the header and verify the transaction in the wallet.
+
+**Simulation** runs on a local fork and can process pending calls in order. **Traces** show nested calls and their results. Simulation results depend on the fork state and can change before execution.
+
+On supported Chrome installations, **Ask AI** opens a local assistant for contract sources or transaction traces. The browser may need to download the model first. This feature works independently of the MCP server.
+
+### Built-in intent templates
+
+| Standard | Available actions |
+| --- | --- |
+| ERC‑20 | Transfer and Allowance. Enter zero to revoke a spender’s allowance. |
+| ERC‑4626 | Deposit, Mint, Withdraw, and Redeem. |
+| ERC‑7540 | Request Deposit, Request Redeem, Claim Deposit, Claim Redeem, Set Operator, and Revoke Operator. |
+
+For example, **Request Deposit** creates an asset approval followed by a vault request. Claim the deposit separately when it becomes claimable. The request ID field filters pending and claimable previews. Use `0` for vaults that aggregate requests by controller.
+
+The UI matches templates against the contract ABI. It checks asynchronous deposits and redemptions independently. Template reads such as `decimals()` and `balanceOf()` use the browser’s configured RPC. See the [template definitions](data/intent-templates/) to add another workflow.
+
+## Wallet signing
+
+An **intent** is a transaction or group of transactions prepared for review. A CLI process can request a signature from a browser wallet without storing the wallet’s private key in 0xweb.
+
+Register the wallet address once. Replace `<wallet-address>` with your own address.
+
+```sh
+0xweb accounts add --name browser --type intent --address "<wallet-address>"
 ```
 
-`--source` accepts a Solidity or JSON file when the positional input is an
-address. For Solidity files containing several contracts, select one explicitly
-with `--contract-name`. Remote addresses require explorer configuration and may
-require API keys; local files do not require explorer requests to load the ABI.
+Install WETH and try a transfer with `c read`. Replace `<recipient-address>` with the destination. The `--wad` amount is 0.001 WETH in base units. This dry run uses the registered wallet as the caller and sends no transaction.
 
-By default, installation writes under `./0xc/<chain>/<name>/` and updates the
-working directory's `0xweb.json`. A chain containing `:` uses `_` in its directory
-name. `--output` changes the root. `--global` overrides that root and writes files
-and the registry under the appdata `.dequanto` directory. `--global false` keeps
-installation local. Existing generated files and the matching package entry can
-be overwritten; no overwrite confirmation is requested.
+```sh
+0xweb i 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 --name weth --chain eth
+0xweb c read weth transfer --dst "<recipient-address>" --wad 1000000000000000 --account browser
+```
 
-Targets are `ts`, `js` (ES modules in `.js`), `mjs` (ES modules in `.mjs`), and
-`cjs` (CommonJS in `.js`). JavaScript targets also produce `.d.ts` declarations.
-The default is `settings.generate.target`, falling back to `ts`. Choose a target
-compatible with the consuming project's module configuration.
+To request a **real WETH transfer on Ethereum mainnet**, use `c write` with the same arguments. Verify the recipient and amount before signing.
 
-The JSON result contains `platform`, `address` (`null` for file inputs), `name`,
-`main`, and `files`. `implementation` is present for a distinct resolved proxy
-implementation; `contractName` can be omitted when unavailable, such as with a
-bare ABI array. For example, a no-save ABI input returns:
+```sh
+0xweb c write weth transfer --dst "<recipient-address>" --wad 1000000000000000 --account browser
+```
+
+0xweb starts or reuses the server and opens `/intent/<key>`. Keep the CLI running while you review the request. The transaction hash lets the waiting process start receipt polling. The mined receipt completes the transaction lifecycle.
+
+| Location | Persistence |
+| --- | --- |
+| Browser | The [address book](http://127.0.0.1:3000/accounts) and intents created in the UI use local storage for that browser origin. |
+| Server | CLI-created requests and their results use dequanto’s `.dequanto/tx-intents.json` and `.dequanto/tx-receipts.json` under the application-data directory by default. |
+
+To inspect server-side requests from another terminal, run `0xweb intents list --json` or `0xweb intent "<key>" view --json`.
+
+The Intents page combines both sources and saves edits back to the original store. Use the same hostname and port each time. `localhost` and `127.0.0.1` have separate browser storage.
+
+An EOA submits pending calls one at a time. A group of EOA transactions can partially complete. For Safe and Timelock workflows, configure the account and its operator in the address book. Review the proposed Safe transaction or scheduled operation separately from its eventual execution.
+
+## HTTP API
+
+Use `http://127.0.0.1:3000/api` as the base URL. The server generates an [OpenAPI 3.1.1 document](http://127.0.0.1:3000/api/discovery) from the registered HTTP commands. It describes path parameters, query options, request bodies, defaults, and allowed values. Response schemas are open. Check `/api/version` for the package version.
+
+### Read a contract
+
+With [WETH installed as `weth`](#wallet-signing), call `decimals` by name from the browser console or a Node.js module.
+
+```js
+const api = 'http://127.0.0.1:3000/api';
+const response = await fetch(`${api}/c/read/weth/decimals?chain=eth`);
+if (!response.ok) {
+    throw new Error(await response.text());
+}
+console.log(await response.json()); // 18
+```
+
+For methods with inputs, pass `arg0`, `arg1`, and so on in the query string. Use decimal strings for large integers to preserve precision. For POST requests, JSON body values take precedence over query parameters.
+
+### Query historical events
+
+Start with `events-summary` to count activity across a large range. For individual logs, use `events-parsed` with a page limit. This example requests up to 100 transfers or 1,000 scanned blocks, whichever comes first.
+
+```js
+const response = await fetch('http://127.0.0.1:3000/api/c/events-parsed/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+        chain: 'eth',
+        from: '2025-01-01T00:00:00Z',
+        to: '2025-01-01T01:00:00Z',
+        event: 'Transfer(address,address,uint256)',
+        max: { logs: 100, blocks: 1000 }
+    })
+});
+if (!response.ok) {
+    throw new Error(await response.text());
+}
+const { logs, next } = await response.json();
+console.log(logs.length, next);
+```
+
+- **Next page** — send the same filters and `max` with `cursor` set to the returned `next` value. Stop when `next` is null.
+- **Full range** — omit `max` and `cursor`. A busy contract can return millions of logs.
+- **Progress** — set `stream: true` without pagination. Parse each line of the `application/x-ndjson` response separately.
+- **Event selection** — use a canonical signature for overloaded events or `*` for all events. Supply an event ABI array in `abi` if you already have it. Use `params` for indexed argument filters.
+
+### Common endpoints
+
+Both `/api/c` and `/api/contract` address the contract commands.
+
+| Method | Path relative to `/api` | Purpose |
+| --- | --- | --- |
+| GET | `/c/list` | List installed contracts |
+| GET | `/c/info/{Address}` | Get contract metadata, proxy implementation, and verified sources |
+| GET | `/abi/get?contracts={Address}&chain=eth` | Get ABIs keyed by address |
+| GET | `/c/timeline/{NameOrAddress}/{MethodOrAbi}` | Sample a read over `from`, `to`, and `interval` |
+| GET | `/c/vars/{NameOrAddress}` | List storage variables |
+| GET | `/c/var/{NameOrAddress}/{Accessor}` | Read a storage variable |
+| POST | `/hardhat/simulate` or `/hardhat/trace` | Inspect a call using `chain`, `from`, `to`, `data`, and optional `value` |
+| GET | `/intent-templates` | List template groups |
+| GET | `/intents/list` or `/intent/{key}/view` | Inspect server-side intents |
+| POST | `/intent/{key}/submit` | Record a submission, transaction hash, or mined receipt |
+
+## MCP
+
+The same server exposes the **Model Context Protocol** over HTTP at `http://127.0.0.1:3000/mcp`. Start `0xweb server start` first. Choose an HTTP connection in your MCP client and enter that URL. For clients that use an `mcpServers` configuration with a `url` field, the entry looks like this.
 
 ```json
 {
-  "platform": "hardhat",
-  "address": null,
-  "name": "Contract",
-  "main": "./0xc/hardhat/Contract/Contract.ts",
-  "files": [
-    { "kind": "binding", "path": "./0xc/hardhat/Contract/Contract.ts", "written": false, "content": "...generated TypeScript..." },
-    { "kind": "abi", "path": "./0xc/hardhat/Contract/ContractAbi.json", "written": false, "content": "[]" }
-  ]
+  "mcpServers": {
+    "0xweb": {
+      "url": "http://127.0.0.1:3000/mcp"
+    }
+  }
 }
 ```
 
-File kinds are `binding`, `declaration`, `abi`, and `source`. `written` describes
-whether this invocation wrote the file, not whether that path already exists.
-`--save-abi false` and `--save-sources false` suppress those writes but retain
-their generated descriptors. `--include-content` includes contents even when
-saving; `--save false` includes contents automatically and skips generated-file
-and package-registry writes. Use it with `--json` to retrieve those contents in
-the CLI. It is not a guarantee against dependency caches or compilation artifacts.
+Try asking your client to **read WETH decimals on Ethereum using `contract_read` and report the raw result**. For a first connection, enable only the inspection tools you need. The server also exposes tools that can write contracts, sign or send transactions, and change account or intent state.
 
-#### API Usage
+| Task | Example tool names |
+| --- | --- |
+| Discover contracts | `contract_list`, `contract_info`, `abi_get` |
+| Inspect state | `contract_read`, `contract_timeline`, `contract_vars`, `contract_var` |
+| Analyze events | `contract_events-summary`, `contract_events-parsed` |
+| Inspect transactions | `tx_view`, `gas_estimate`, `hardhat_simulate`, `hardhat_trace` |
+| Review requests | `intent-templates`, `intents_list`, `intent_view` |
 
-> Use autogenerated TypeScript classes for much safer and faster backend implementation
+To test the connection without making a blockchain request, call `intent-templates` with an empty arguments object. It returns the template groups bundled with the server.
+
+### MCP request and result
+
+Use `tools/list` to discover the exact tool names, argument casing, and required fields. The MCP and HTTP command sets differ. Here is the WETH read as a JSON-RPC message after initialization.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "contract_read",
+    "arguments": {
+      "chain": "eth",
+      "NameOrAddress": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "MethodOrAbi": "function decimals() view returns (uint8)"
+    }
+  }
+}
+```
+
+The response includes `result.structuredContent` with `{ "result": 18 }` and a text representation in `result.content`. Objects appear directly in `structuredContent`. Scalars and arrays use the `result` wrapper. Check both JSON-RPC errors and tool results with `isError: true`.
+
+For a custom client, POST JSON-RPC messages to `/mcp` with `Content-Type: application/json` and `Accept: application/json, text/event-stream`. Send `initialize`, then `notifications/initialized`, then `tools/list` or `tools/call`. The endpoint accepts local Host and Origin values and returns JSON for requests. Opening the endpoint in a browser sends GET and returns 405.
+
+For agents that use shell commands, see the [portable 0xweb skill](skills/0xweb/SKILL.md) and its [task index](skills/0xweb/INDEX.md). Keep the complete skill directory together.
+
+## CLI
+
+Use `0xweb --help` to list commands and `0xweb contract read --help` for a specific operation. The alias `c` is short for `contract`. In scripts, use `--json` on supported commands and check the exit code before parsing stdout.
+
+### Inspect without installing
+
+```sh
+0xweb contract info 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 --chain eth --json
+0xweb contract vars 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 --chain eth --json
+0xweb contract info ./Contract.sol --chain hardhat --json
+```
+
+For deployed addresses, `contract info` uses the blockchain explorer and returns metadata, ABI, and available sources without generating a wrapper. Local Solidity, ABI, and artifact inputs also return generated binding contents. Neither mode installs files or updates the package registry. Explorer caches and compiler artifacts may still be written.
+
+### Read history and export logs
+
+```sh
+0xweb contract timeline 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 "function totalSupply() view returns (uint256)" --chain eth --from 2025-01-01T00:00:00Z --to 2025-01-08T00:00:00Z --interval 6h --json
+0xweb contract events-parsed 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 --chain eth --from 2025-01-01T00:00:00Z --to 2025-01-01T01:00:00Z --event "Transfer(address,address,uint256)" --output transfers.csv
+```
+
+Timelines accept block numbers or ISO dates and return up to 240 points. Use `--timestamp-sample-every 1` for exact block timestamps. Use `contract var-timeline` with a storage accessor in place of the function to sample contract storage.
+
+The CLI exports the full requested event range. Use a `.json` output filename for JSON. For other tasks, see the [command overview](https://docs.0xweb.org/cli/commands-overview).
+
+```sh
+0xweb block get latest --chain eth
+0xweb token price WETH --chain eth --json
+0xweb gas price --chain eth
+0xweb hardhat trace-tx "<transaction-hash>" --chain eth
+```
+
+## Contract packages
+
+The [quick start](#quick-start) generates a typed binding for the Chainlink ETH/USD feed. Use it to read and scale the price in TypeScript. For projects that also need Hardhat, use `0xweb init --hardhat` during setup.
 
 ```ts
-import { ChainlinkOracleEth } from '0xc/eth/chainlink/oracle-eth/oracle-eth';
+import { ChainlinkOracleEth } from '0xc/eth/ChainlinkOracleEth/ChainlinkOracleEth';
 import { Config } from 'dequanto/config/Config';
 import { $bigint } from 'dequanto/utils/$bigint';
 
 await Config.fetch();
-
-let oracle = new ChainlinkOracleEth();
-let decimals = await oracle.decimals();
-let price = await oracle.latestAnswer();
-
-console.log(`ETH Price`, $bigint.toEther(price, decimals));
+const oracle = new ChainlinkOracleEth();
+const [answer, decimals] = await Promise.all([oracle.latestAnswer(), oracle.decimals()]);
+console.log('ETH/USD', $bigint.toEther(answer, decimals));
 ```
 
-### CLI Usage
+### Installation options
 
-> **READ** and **WRITE** to installed contracts directly from the command line
-
-```bash
-$ 0xweb contract chainlink/oracle-eth latestAnswer
+```sh
+0xweb install ./Contract.sol --name Contract --chain hardhat --save false --json
+0xweb install ./artifacts/Contract.json --name Contract --chain eth --json
+0xweb install 0x0000000000000000000000000000000000000001 --source ./Contract.sol --name Contract --chain hardhat --json
 ```
 
-#### WEB Usage
+| Option | Behavior |
+| --- | --- |
+| `--name`, `--chain` | Supply both for unattended installation. A chain-prefixed address such as `eth:0x…` also supplies the chain. An explicit chain must match the prefix. |
+| `--source`, `--contract-name` | Pair a deployed address with a local Solidity or JSON file. Select a contract explicitly when a source contains multiple contracts. |
+| `--implementation` | Specify a proxy implementation when automatic resolution is insufficient. |
+| `--target` | Choose `ts`, `js`, `mjs`, or `cjs`. JavaScript targets include declarations. The default comes from `settings.generate.target` and falls back to `ts`. |
+| `--output`, `--global` | Change the output root or use the application-data `.dequanto` directory for both files and registry. Global installation overrides the output root. |
+| `--save false` | Return generated contents without writing bindings or updating the registry. Use with `--json` for scripts. |
+| `--save-abi false`, `--save-sources false` | Skip those file writes while retaining the descriptors. |
+| `--include-content` | Include file contents in the result even when saving. |
 
-The package has the built-in web interface to make the blockchain analyze and interaction simpler.
+Local installation writes under `./0xc/<chain>/<name>/` and updates `0xweb.json`. Colons in chain directory names become underscores. Existing generated files and matching registry entries can be overwritten without a prompt.
 
-1. If you initialize the Transaction via CMD, you may want to sign the transaction with your browser wallet. For this, 0xweb spins up the HTTP server and redirects your browser to visit local page where the details of the transaction being shown, and you can sign and submit the transaction.
+The JSON result includes `platform`, `address`, `name`, `main`, and `files`. File inputs have a null address. A distinct proxy implementation appears in `implementation` when resolved. File kinds include `binding`, `declaration`, `abi`, and `source`. Each descriptor’s `written` flag refers to the current invocation.
 
-2. Launch local server to view the validated contract in UI interface to interact with.
+[Generated bindings](https://github.com/0xweb-org/0xweb-sample)
 
-```bash
-0xweb server start
+## Configuration
+
+```sh
+0xweb config --view
+0xweb config --edit --local
+0xweb config --edit --global
 ```
 
-`GET /api/discovery` returns an OpenAPI 3.1.1 document for the registered HTTP API
-routes, without requiring a chain or account. It describes path/query parameters
-and JSON request bodies, including declared types, defaults, and allowed values.
-POST parameters can also be supplied in the query string; JSON body values take
-precedence. Conditional requirements and CLI examples are included as `x-*`
-extensions. Response schemas remain open because commands do not declare output
-schemas. The document's `info.version` tracks the API description version.
+Configure HTTP RPC endpoints for reads, WebSocket endpoints for subscriptions, and explorer credentials for verified ABIs and sources. To override RPC for one command, append `--endpoint "https://your-rpc.example"`. Use `--global` when you want the server to use your global configuration.
 
-No Swagger SDK or UI is required. Fetch the document from the running server or
-load its URL in an OpenAPI-compatible client.
+| Symptom | What to check |
+| --- | --- |
+| A read works at latest but fails for an older block | Check the provider’s historical state coverage. |
+| A contract has no verified code | Check the chain, explorer configuration, and implementation address. A read with a complete ABI signature can still work. |
+| Live events are unavailable | Check WebSocket support, `eth_subscribe`, and the provider’s allowed browser origins. |
+| Browser reads still use old settings | The UI caches configuration in local storage. Remove only `0xweb/config` for this origin and reload. Clearing all site data also removes local intents and accounts. |
+| MCP returns 403 or 406 | Use the local server URL and check the Host, Origin, and Accept headers. |
 
-## Config
+## Development
 
-> ❗❣️❗ We include our default KEYs for etherscan/co and infura. They are rate-limited. Please, create and insert your keys. Thank you!
+The publish workflow uses Node.js 24. From a checkout with the dequanto submodule, run the development server to use the current UI sources.
 
-```bash
-$ 0xweb config --edit
-
-## optionally, you can provide the Nodes Endpoint with `--endpoint` flag
-$ 0xweb COMMAND --endpoint https://my-node-url-here
+```sh
+git submodule update --init --recursive
+npm ci
+npm run server-dev
 ```
 
-## [Commands overview 🔗](https://docs.0xweb.org/cli/commands-overview)
+The development server uses `index.dev.html` and global configuration. Open [DevBook](http://127.0.0.1:3000/devbook) to inspect components, intent templates, trace examples, and time series.
 
-## Various Blockchain tools
-
-> Get the commands overview
-
-```bash
-$ 0xweb --help
-$ 0xweb install --help
+```sh
+npm run build
+npm run build-web
+npm test
+npm run test:ui -- intent-templates contract-writer
 ```
 
-### `block`
+Run `npm run test:ui` without suite names for the full browser suite. The runner starts a test server and Chrome with a temporary profile.
 
-1. Get current block info
+## License
 
-```bash
-$ 0xweb block get latest
-```
-
-### `token`
-
-1. Get Token Price
-
-```bash
-$ 0xweb token price WETH
-```
-
-### `accounts`
-
-**🔐 Wallet** feature allows to store accounts in encrypted local storage. We use local machine KEY and provided PIN in arguments or environment to create cryptographically strong secrets 🔑 for account encryption.
-
-When calling contracts `WRITE` methods, you should first add an account to the wallet, and then use PIN to unlock the storage
-
-```bash
-$ 0xweb account add --name foo --key the_private_key --pin foobar
-$ 0xweb token transfer USDC --from foo --to 0x123456 --amount 20 --pin foobar
-```
-
-🏁
-
-----
-©️ MIT License.
+MIT
