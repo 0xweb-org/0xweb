@@ -78,7 +78,7 @@ UTest.create({
             'accounts_list', 'safe_wallet', 'intents_group', 'intents_list', 'intent-templates',
             'intent_view', 'intent_submit', 'intent_append', 'intent_save', 'intent_edit', 'intent_reorder', 'intent_remove',
             'account_balance', 'account_view', 'account_current', 'account_rename', 'rpc',
-            'abi_get', 'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',
+            'abi_standards', 'abi_standard', 'abi_get', 'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',
             'tx_sign', 'tx_send', 'tx_view',
             'auth_2fa_status', 'auth_2fa_disable', 'auth_2fa_setup', 'auth_status', 'auth_login',
             'gas_price', 'gas_estimate', 'hardhat_trace', 'hardhat_simulate-batch', 'hardhat_simulate',

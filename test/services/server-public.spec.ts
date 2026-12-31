@@ -6,9 +6,22 @@ import { ServerService } from '@core/services/ServerService';
 import { $console } from '@core/utils/$console';
 import { createServer } from 'http';
 import type { AddressInfo } from 'net';
-import type { HttpResponse } from 'atma-server';
+import { Application, type HttpResponse } from 'atma-server';
+
+let previousRoot: Application;
 
 UTest.create({
+    async $before() {
+        // Reproduce a private server starting before the public server in the same process.
+        previousRoot = Application.current;
+        const app = new App();
+        app.config = {} as any;
+        Application.current = await new ServerService(app).createServer();
+    },
+    $after() {
+        Application.current = previousRoot;
+    },
+
     async 'public server serves the production UI and limits static files'() {
         const app = new App();
         app.config = {} as any;

@@ -146,6 +146,12 @@ export class ServerService {
         });
 
         if (policy) {
+            // Atma falls back to the root application's handlers, which may include private MCP.
+            this.server.handlers.registerHandler('/mcp', {
+                controller: {
+                    process: async () => new HttpResponse({ statusCode: 404, content: 'Not Found' })
+                }
+            }, null);
             return this.server;
         }
         const mcp = new McpFactory(
