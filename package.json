@@ -28,6 +28,7 @@
     "scripts": {
         "build": "npm run build-bundle",
         "build-bundle": "app-bundler",
+        "build-standard-abis": "atma act ./tools/build-standard-abis.act.ts",
         "build-web": "app-bundler --app web",
         "build-dts": "tsc -p tsconfig-build.json && atma run tools/build-dts",
         "watch": "app-bundler -watch",

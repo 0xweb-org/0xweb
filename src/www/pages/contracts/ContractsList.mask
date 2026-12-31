@@ -1,0 +1,34 @@
+import UiSpinner from '@controls/ui/UiSpinner';
+import UiBadge from '@controls/ui/UiBadge';
+
+define ContractsList {
+    .contracts-list {
+        +if (busy) {
+            .ui-empty > UiSpinner label='Loading contracts...';
+        }
+        +if (!busy && error) {
+            .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+        }
+        +if (!busy && !error && contracts.length) {
+            .ui-table-wrap > table .ui-table {
+                thead > tr {
+                    th > 'Network';
+                    th > 'Name';
+                    th > 'Address';
+                    @actionsHeader as=th;
+                }
+                tbody > +for (item of contracts) {
+                    tr {
+                        td > UiBadge tone='info' > '~item.platform';
+                        td > a href='~item.href' x-dynamic > '~item.name';
+                        td > a href='~item.href' x-dynamic > code > '~item.address';
+                        @actions as=td;
+                    }
+                }
+            }
+        }
+        +if (!busy && !error && !contracts.length) {
+            .ui-empty > '@[attr.empty]';
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import HomePage from '@www/pages/home/HomePage';
 import AppCtr from './AppCtr.ts';
+import UiIcon from '@controls/ui/UiIcon';
 import ConnectButton from '@controls/ConnectButton/ConnectButton';
 import AiAssistant from '@www/compos/AiAssistant/AiAssistant';
 
@@ -13,7 +14,7 @@ define App extends AppCtr {
             header .topbar {
                 .topbar-left {
                     a .brand href='/' aria-label='0xweb home' {
-                        img src='/src/www/assets/logo.svg' alt='0xweb' height='20';
+                        img src='/src/www/assets/logo-text.svg' height='20' alt='0xweb';
                     }
                     nav .app-nav aria-label='Primary' {
                         a .nav-link class="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'active' : '']"
@@ -43,6 +44,22 @@ define App extends AppCtr {
                 }
             }
             main #main-content .app-main tabindex='-1' {
+                +if (this.scope.showPublicNotice) {
+                    aside .public-notice aria-label='About the public server' {
+                        .public-notice-content {
+                            div {
+                                strong > '0xweb is free for everyone. '
+                                'The public server offers core features with usage limits. '
+                                a href='https://github.com/0xweb-org/0xweb#quick-start' target='_blank' rel='noopener noreferrer' > 'Install 0xweb and run it locally'
+                                ' for the full feature set with no tracking by 0xweb. For better performance, use your own private RPC endpoints.'
+                                p > 'Donations of any size help keep this public server running. Thank you!'
+                            }
+                            button .ui-icon-button type='button' aria-label='Dismiss public server notice' x-tap='dismissPublicNotice' {
+                                UiIcon name='close';
+                            }
+                        }
+                    }
+                }
                 AiAssistant;
                 ViewManager {
                     View route='contracts' default='/contracts' navigateDefault {

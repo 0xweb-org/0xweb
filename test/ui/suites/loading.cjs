@@ -12,17 +12,39 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     check(await evaluate("document.querySelector('h1')?.textContent === 'Contracts' && !!document.querySelector('.ui-loading .ui-spinner')"), 'page renders while request pending');
     check(await evaluate("!document.body.innerText.includes('No contracts installed yet.')"), 'no premature empty state');
+    await evaluate("document.querySelectorAll('.contracts-tabs button')[1].click()");
+    check(await evaluate("document.body.innerText.includes('No contracts in your address book.')"), 'address book loads independently while installed request is pending');
     await evaluate("window.finishContracts([{platform:'eth',name:'TestToken',address:'0x1234'}])");
     await delay(200);
+    check(await evaluate("!document.body.innerText.includes('TestToken')"), 'installed response does not replace the active tab');
+    await evaluate("document.querySelector('.contracts-tabs button').click()");
     check(await evaluate("document.body.innerText.includes('TestToken') && !document.querySelector('.ui-loading')?.getClientRects().length"), 'success replaces spinner with contracts');
-    await send('Page.reload'); await delay(2000);
+    const reloadContracts = async () => {
+        await evaluate("delete window.finishContracts");
+        await send('Page.reload');
+        await ready();
+        for (let i = 0; i < 100; i++) {
+            if (await evaluate("typeof window.finishContracts === 'function'")) {
+                return;
+            }
+            await delay(100);
+        }
+        throw new Error('Contracts list request did not start');
+    };
+    await reloadContracts();
     await evaluate("window.finishContracts([],500)"); await delay(200);
     check(await evaluate("!!document.querySelector('[role=alert]') && !document.querySelector('.ui-loading')?.getClientRects().length"), 'error clears spinner');
-    await send('Page.reload'); await delay(2000);
+    await reloadContracts();
     await evaluate("window.finishContracts([])"); await delay(200);
     check(await evaluate("document.body.innerText.includes('No contracts installed yet.') && !document.querySelector('.ui-loading')?.getClientRects().length"), 'empty state after loading');
     await send('Network.setCacheDisabled',{cacheDisabled:true});
-    await send('Page.navigate', {url:`${baseUrl}/devbook/ui`}); await delay(2000);
+    await send('Page.navigate', {url:`${baseUrl}/devbook/ui`});
+    for (let i = 0; i < 100; i++) {
+        if (await evaluate("document.querySelectorAll('#spinners .ui-spinner').length === 2")) {
+            break;
+        }
+        await delay(100);
+    }
     check(await evaluate("document.querySelectorAll('#spinners .ui-spinner').length === 2"), 'DevBook spinner examples');
     check(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
     

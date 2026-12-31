@@ -1,0 +1,14 @@
+.standard-abis {
+    .ui-input { margin-bottom: 12px; }
+    .standard-abi {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 0;
+        overflow-wrap: anywhere;
+        & + .standard-abi { border-top: 1px solid var(--border-rule); }
+    }
+    .standard-description { color: var(--ink-muted); margin-top: 4px; }
+    .ui-button > span { display: inline-flex; align-items: center; gap: 8px; }
+}

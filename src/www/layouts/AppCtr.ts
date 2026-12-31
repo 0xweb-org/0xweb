@@ -1,13 +1,25 @@
 import { WebConfigService } from '../services/WebConfigService';
 
+const publicNoticeKey = '0xweb/public-notice-dismissed';
+
 export class AppCtr {
     isHome = window.location.pathname === '/';
-    scope = { section: window.location.pathname.split('/')[1] || 'contracts' };
+    scope = {
+        section: window.location.pathname.split('/')[1] || 'contracts',
+        showPublicNotice: false
+    };
 
     async onRenderStart() {
         if (!this.isHome) {
             await new WebConfigService().load();
+            this.scope.showPublicNotice = WebConfigService.isPublic && !localStorage.getItem(publicNoticeKey);
         }
+    }
+
+    @mask.deco.slotPrivate()
+    dismissPublicNotice() {
+        this.scope.showPublicNotice = false;
+        localStorage.setItem(publicNoticeKey, '1');
     }
 
     private updateSection = () => {

@@ -2,6 +2,7 @@ import memd from 'memd';
 import type { IIntentResult, ITxIntent, TIntent, TIntentAccount } from '@dequanto/txs/agents/IntentsAgent';
 import type { IIntentCall } from '../../models/IIntentCall';
 import { ArgumentEdit, IntentData, IntentSettings, IntentSubmission, StoredIntent } from '../../models/IntentData';
+import { WebConfigService } from './WebConfigService';
 import { IntentsClient } from '../clients/IntentsClient';
 import { $promise } from '@dequanto/utils/$promise';
 import alot from 'alot';
@@ -118,6 +119,9 @@ export class IntentsService {
 
     @memd.deco.memoize({ clearOn: result => result.error != null })
     private async loadFromServer () {
+        if (WebConfigService.isPublic) {
+            return { error: null, list: [] };
+        }
         const { error, result: data } = await $promise.caught(this.server.getIntents());
         const list = data?.map(x => ({ ...x, source: 'server' as const })) ?? [];
         return {

@@ -16,7 +16,7 @@ export class ServerCommandExecutor {
     static async execute(command: ICommand, cliArgs: any[], cliParams: Record<string, any>, appFromCli: App, process = command.process, onTiming?: (result: CommandTimingResult) => void, stream?: {
         signal: AbortSignal;
         send: (items: AsyncIterable<unknown>) => Promise<void>;
-    }) {
+    }, publicApi = false) {
         const app = new App();
         app.env = 'api';
         $console.setMode(app.env);
@@ -28,7 +28,7 @@ export class ServerCommandExecutor {
             const { isLocal } = appFromCli.configSource;
             const mode = { isLocal, local: isLocal, global: !isLocal };
             cliParams = { ...this.sanitizeParams(cliParams), ...mode };
-            const defaults = await AccountsService.getSession(cliParams);
+            const defaults = publicApi ? {} : await AccountsService.getSession(cliParams);
             timing.start('validation');
             cliParams = { ...defaults, ...cliParams };
             await command.prepare?.(cliArgs, cliParams);

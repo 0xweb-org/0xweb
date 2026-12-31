@@ -1,36 +1,89 @@
+import './ContractsPage.less';
+import NewAccountDialog from '@www/compos/NewAccountDialog/NewAccountDialog';
+import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
 import ContractsPageCtr from './ContractsPageCtr.ts';
-import UiSpinner from '@controls/ui/UiSpinner';
+import AddressPicker from '@controls/AddressPicker/AddressPicker';
+import ContractsList from './ContractsList';
 import UiPanel from '@controls/ui/UiPanel';
-import UiBadge from '@controls/ui/UiBadge';
+import UiButton from '@controls/ui/UiButton';
+import UiIcon from '@controls/ui/UiIcon';
+
+import InstalledContractsListCtr from './ContractsListCtr.ts';
+import AddressBookContractsListCtr from './ContractsListCtr.ts';
+import RecentContractsListCtr from './ContractsListCtr.ts';
+import SearchResultContractsListCtr from './ContractsListCtr.ts';
+
+define InstalledContractsList extends InstalledContractsListCtr {
+    ContractsList empty='No contracts installed yet.';
+}
+
+define AddressBookContractsList extends AddressBookContractsListCtr {
+    ContractsList empty='No contracts in your address book.';
+}
+
+define RecentContractsList extends RecentContractsListCtr {
+    .recent-contracts {
+        ContractsList empty='No recently opened contracts.' {
+            @actionsHeader > 'Actions';
+            @actions {
+                .recent-actions {
+                    if (!item.saved) {
+                        UiButton variant='secondary' x-tap='addAccount(item)' > 'Add';
+                    }
+                    UiButton variant='danger-secondary' x-tap='removeRecent(item.id)' > 'Remove';
+                }
+            }
+        }
+        NewAccountDialog;
+    }
+}
+
+define SearchResultContractsList extends SearchResultContractsListCtr {
+    ContractsList empty='No matching accounts.';
+}
 
 define ContractsPage extends ContractsPageCtr {
-    .page {
+    .page.contracts-page {
         header .page-heading {
             div {
                 .page-eyebrow > 'Workspace'
                 h1 > 'Contracts'
-                p > 'Your installed contracts, grouped by network.'
             }
         }
-        UiPanel title='Installed contracts' {
+        form .contracts-open x-signal='submit: openContract' {
+            AddressPicker {
+                input .ui-input name='address' placeholder='Search by name or enter a contract address' aria-label='Search accounts or enter a contract address'
+                    autocomplete='off' spellcheck='false' aria-invalid='~[bind: !!addressError]' {
+                    dualbind value='address' x-signal='dom: search';
+                }
+            }
+            select .ui-input name='chain' aria-label='Chain' {
+                for (network of chains) {
+                    option value='~network.platform' > '~network.platform · ~network.id';
+                }
+                dualbind value='chain' x-signal='dom: search';
+            }
+            UiButton type='submit' {
+                'Open'
+                UiIcon name='arrow';
+            }
+        }
+        +if (addressError) {
+            .ui-field-error role='alert' > '~[bind: addressError]';
+        }
+        nav .contracts-tabs aria-label='Contract lists' {
+            for (tab of tabs) {
+                button type='button' aria-pressed='~[bind: active === tab.id]' x-tap='selectTab(tab.id)' > '~tab.label';
+            }
+        }
+        UiPanel {
             @content {
-                +if (busy) {
-                    .ui-empty > UiSpinner label='Loading contracts...'
-                } else if (error) {
-                    .ui-notice.ui-notice-error role='alert' > '~error'
-                } else if (contracts.length) {
-                    .ui-table-wrap > table .ui-table {
-                        thead > tr { th > 'Network'; th > 'Name'; th > 'Address'; }
-                        tbody > for (item of contracts) {
-                            tr {
-                                td > UiBadge tone='info' > '~item.platform'
-                                td > a href='~item.href' x-dynamic > '~item.name';
-                                td > a href='~item.href' x-dynamic > code > '~item.address';
-                            }
-                        }
-                    }
-                } else {
-                    .ui-empty > 'No contracts installed yet.'
+                +switch (active) {
+                    case ('installed') > InstalledContractsList;
+                    case ('book') > AddressBookContractsList active='~[bind: active === "book"]';
+                    case ('recent') > RecentContractsList active='~[bind: active === "recent"]';
+                    case ('search') > SearchResultContractsList query='~[bind: address]' chain='~[bind: chain]';
+                    case ('standards') > StandardAbis;
                 }
             }
         }

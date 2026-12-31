@@ -143,6 +143,10 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.navigate', {url:baseUrl + '/contract/0x' + '1'.repeat(40) + '?chain=eth'});
     await until("document.querySelectorAll('.contract-function').length === 7");
     check(await evaluate("document.querySelector('.contract-page').textContent.includes('eth')"), 'direct address route loads explorer ABI');
+    await until('readRequests.length === 1');
+    check(await evaluate("readRequests.shift().path.includes('name()')"), 'recent contract metadata reads name when symbol is absent');
+    await evaluate("window.readResult = 'Test Token'; finishRead()");
+    await until("JSON.parse(localStorage.getItem('0xweb/accounts/recent'))[0].name === 'Test Token'");
     await evaluate("window.readResult = '<b>Token</b>'; [...document.querySelectorAll('.contract-function')].find(x => x.title.includes('function name(')).click()");
     await until('readRequests.length === 1');
     await evaluate('finishRead()');

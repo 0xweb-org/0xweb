@@ -30,14 +30,62 @@ import { CIntentTemplates } from '@core/commands/list/CIntentTemplates';
 import { CIntent } from '@core/commands/list/CIntent';
 import { ServerCommandExecutor } from './ServerCommandExecutor';
 import { McpFactory } from './McpFactory';
+import { PublicApi } from './PublicApi';
 import { OpenApiFactory } from './OpenApiFactory';
 import type { THttpServiceDefinition } from 'atma-server/HttpService/types';
 import { createServer } from 'net';
-import type { ServerResponse } from 'http';
+import type { IncomingMessage, ServerResponse } from 'http';
 import { $console } from '@core/utils/$console';
 
 
 const PORT_DEFAULT = 3000;
+
+const publicFiles = new Set([
+    '/index.html',
+    '/lib/www/main_index.css',
+    '/lib/www/main_index.js',
+    '/lib/www/main_vendor.js',
+    '/src/www/assets/logo.svg',
+    '/src/www/assets/logo-text.svg',
+    '/src/www/assets/icons/favicon.png',
+    '/src/www/assets/fonts/fonts.css',
+    '/src/www/assets/fonts/inter-OFL.txt',
+    '/src/www/assets/fonts/inter-cyrillic-ext.woff2',
+    '/src/www/assets/fonts/inter-cyrillic.woff2',
+    '/src/www/assets/fonts/inter-greek-ext.woff2',
+    '/src/www/assets/fonts/inter-greek.woff2',
+    '/src/www/assets/fonts/inter-latin-ext.woff2',
+    '/src/www/assets/fonts/inter-latin.woff2',
+    '/src/www/assets/fonts/inter-vietnamese.woff2',
+    '/src/www/assets/fonts/roboto-mono-OFL.txt',
+    '/src/www/assets/fonts/roboto-mono-cyrillic-ext.woff2',
+    '/src/www/assets/fonts/roboto-mono-cyrillic.woff2',
+    '/src/www/assets/fonts/roboto-mono-greek.woff2',
+    '/src/www/assets/fonts/roboto-mono-latin-ext.woff2',
+    '/src/www/assets/fonts/roboto-mono-latin.woff2',
+    '/src/www/assets/fonts/roboto-mono-vietnamese.woff2'
+]);
+
+function staticFiles(publicMode: boolean) {
+    let base = env.applicationDir.toDir();
+    if (!/0xweb\/?$/.test(base)) {
+        base = env.currentDir.toDir();
+    }
+    const serve = middleware.static({ base });
+    if (!publicMode) {
+        return serve;
+    }
+    return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+        // SPA routes have already been rewritten to the root.
+        const path = req.url.split('?', 1)[0];
+        const file = path === '/' ? '/index.html' : path;
+        if ((req.method !== 'GET' && req.method !== 'HEAD') || !publicFiles.has(file)) {
+            return next();
+        }
+        req.url = file;
+        return serve(req, res, next);
+    };
+}
 
 export class ServerService {
 
@@ -48,14 +96,14 @@ export class ServerService {
     }
 
     @memd.deco.memoize({ perInstance: true })
-    async createServer(params?: { dev?: boolean }) {
+    async createServer(params?: { dev?: boolean, public?: boolean }) {
 
         // Programmatic callers may supply an App that has not run the CLI startup.
         this.app.config ??= await Config.fetch(this.app.configSource);
-        const debug = Boolean(params?.dev ?? false);
+        const policy = params?.public ? new PublicApi(this.app.config) : null;
+        const debug = !policy && Boolean(params?.dev);
         this.server = await Application.create({
             configs: null,
-            //debug: true, //Boolean(params?.dev ?? false),
             config: {
                 debug,
                 serializer: {
@@ -86,11 +134,20 @@ export class ServerService {
         });
 
         const api = ServerCommands.toService(
-            createServerCommands(),
-            this.app
-        )
+            createServerCommands(policy),
+            this.app,
+            policy
+        );
         await this.server.handlers.registerService('^/api', api);
 
+        this.server.processor({
+            middleware: [middleware.bodyJson(policy ? { limit: '256KB' } : undefined)],
+            after: [staticFiles(policy != null)]
+        });
+
+        if (policy) {
+            return this.server;
+        }
         const mcp = new McpFactory(
             createServerCommands(),
             this.app
@@ -101,25 +158,11 @@ export class ServerService {
 
     async start(params: {
         port: number,
-        dev: boolean
+        dev?: boolean
+        public?: boolean
     }) {
-        let basePath = env.applicationDir.toDir();
-        if (/0xweb\/?$/.test(basePath) === false) {
-            basePath = env.currentDir.toDir();
-        }
-        let server = await this.createServer({ dev: params.dev });
-        await server
-            .processor({
-                middleware: [
-                    middleware.bodyJson(),
-                ],
-                after: [
-                    middleware.static({
-                        base: basePath
-                    })
-                ]
-            })
-            .listen(params.port);
+        const server = await this.createServer({ dev: params.dev, public: params.public });
+        await server.listen(params.port);
     }
 
     async ensure (params: {
@@ -176,11 +219,17 @@ export class ServerService {
 
 
 namespace ServerCommands {
-    export function toService(commands: ICommand[], app: App) {
+    export function toService(commands: ICommand[], app: App, policy?: PublicApi) {
         let routes = alot(commands).mapMany(command => {
             return getRoutes('', command);
         }).toArray();
 
+        if (policy) {
+            routes = routes.flatMap(({ path, command }) => {
+                const restricted = policy.restrict(path, command);
+                return restricted ? [{ path, command: restricted }] : [];
+            });
+        }
         let apiRoutes = routes.flatMap(route => route.command.api == null ? [] : [{ ...route, api: route.command.api }]);
         let definition = alot(apiRoutes)
             .toDictionary(x => {
@@ -190,7 +239,7 @@ namespace ServerCommands {
                     meta: {
                         origins: '*'
                     },
-                    process: wrapProcessor(x.api.process ?? x.command.process, app, x.command)
+                    process: wrapProcessor(x.api.process ?? x.command.process, app, x.command, policy, x.path)
                 };
             });
 
@@ -207,7 +256,9 @@ namespace ServerCommands {
     function wrapProcessor(
         process: ICommand['process'],
         appFromCli: App,
-        command: ICommand
+        command: ICommand,
+        policy: PublicApi | null,
+        path: string
     ) {
         return async function (req: { body?: Record<string, any> }, res: ServerResponse, params: Record<string, any>) {
 
@@ -226,11 +277,21 @@ namespace ServerCommands {
                 }
             }
 
+            const release = policy?.acquire(path);
+            if (policy && !release) {
+                return new HttpResponse({ statusCode: 429, content: { error: 'Public API limit reached. Try again later.' } });
+            }
             const controller = new AbortController();
             const abort = () => controller.abort();
             res.once('close', abort);
             let result;
             try {
+                if (policy) {
+                    const error = policy.validate(path, cliArgs, cliParams, command);
+                    if (error) {
+                        return new HttpResponse({ statusCode: 400, content: { error } });
+                    }
+                }
                 result = await ServerCommandExecutor.execute(command, cliArgs, cliParams, appFromCli, process, undefined, {
                     signal: controller.signal,
                     send: async items => {
@@ -238,18 +299,27 @@ namespace ServerCommands {
                         this.send = () => {};
                         await sendStream(res, items, controller.signal);
                     }
-                });
+                }, policy != null);
+                if (policy && command.command === 'list') {
+                    result = result
+                        .filter(item => Object.hasOwn(policy.config.web3, item.platform))
+                        .map(({ name, address, platform }) => ({ name, address, platform }));
+                }
             } catch (error) {
                 if (controller.signal.aborted) {
                     this.send = () => {};
                     return;
                 }
                 if (!res.headersSent) {
+                    if (policy) {
+                        return new HttpResponse({ statusCode: 400, content: { error: 'Public API request failed' } });
+                    }
                     throw error;
                 }
-                res.end(JSON.stringify({ type: 'error', message: error.message }) + '\n');
+                res.end(JSON.stringify({ type: 'error', message: policy ? 'Public API request failed' : error.message }) + '\n');
                 return;
             } finally {
+                release?.();
                 res.off('close', abort);
             }
             if (res.writableEnded) {
@@ -324,7 +394,7 @@ namespace ServerCommands {
     }
 }
 
-function createServerCommands() {
+function createServerCommands(policy?: PublicApi) {
     const safe = CSafe();
     safe.params = {};
     safe.subcommands = safe.subcommands.filter(command => command.command === 'wallet');
@@ -350,7 +420,7 @@ function createServerCommands() {
         CAuth(),
         CGas(),
         hardhat,
-        config,
+        ...(policy ? policy.commands() : [config]),
         CNs(),
         CDeployment(),
         CInfo(),

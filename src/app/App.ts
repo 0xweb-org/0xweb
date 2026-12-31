@@ -91,7 +91,8 @@ export class App {
         let { params: cliParams, args: cliArgs } = $cli.parse();
 
         $console.toast('Loading config');
-        let defaults = await AccountsService.getSession(cliParams);
+        const publicServer = cliArgs[0] === 'server' && cliArgs[1] === 'start' && cliParams.public;
+        let defaults = publicServer ? null : await AccountsService.getSession(cliParams);
         if (defaults != null) {
             for (let key in defaults) {
                 if (key in cliParams === false) {
@@ -146,7 +147,9 @@ export class App {
             ;
 
         // Register the browser callback without starting a server until an intent is created.
-        new WebIntentHandler(this).listen();
+        if (!publicServer) {
+            new WebIntentHandler(this).listen();
+        }
 
         let { command, params, args, paramsDefinition } = await this.commands.findCommand(cliArgs, cliParams);
 

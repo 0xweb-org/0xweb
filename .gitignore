@@ -21,7 +21,8 @@ index.html
 
 # local dev assets
 /dev/
-/tools/
+/tools/*
+!/tools/build-standard-abis.act.ts
 
 
 # html assets

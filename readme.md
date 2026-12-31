@@ -52,6 +52,26 @@ Keep the process running. Use `0xweb server start --port 3100` to change the por
 
 > **Run on a trusted machine.** The server can expose project files, configured accounts, and operations that modify state or submit transactions. Restrict network access to the server port. Use a dedicated project directory and review which tools an AI client may call.
 
+### Public server
+
+Run `0xweb server start --public --port 3000` in a dedicated project directory. Open `/` or link directly to pages such as `/contracts`. The server serves only the production HTML, bundled scripts and styles, local fonts and their licenses, logos, and favicon. When running from a source checkout, run `npm run build` first. You can also host the frontend separately and proxy `/api/*` to this process.
+
+Public mode disables MCP and account session restoration. It does not expose backend accounts, stored intents, signing, transaction submission, or arbitrary RPC calls. Browser accounts and local intents still work.
+
+`GET /api/discovery` lists the enabled routes. They cover contract reads, verified source, storage, timelines, events, ABI lookup, intent templates, gas, token prices, bytecode checks, simulation, and traces. Installed contract names, addresses, platforms and ABIs are public.
+
+**RPC URLs are public.** `GET /api/config` returns `public: true`, the configured networks and HTTPS/WSS endpoints, including keys in URL paths or queries. Use a dedicated dequanto configuration with limited browser-facing RPC credentials. Transport headers, account data and explorer keys are omitted. For example, override the Ethereum endpoints in the server's dequanto configuration.
+
+```yaml
+web3:
+  eth:
+    endpoints:
+      - url: https://eth.drpc.org
+      - url: wss://eth.drpc.org
+```
+
+Each process accepts up to 300 command requests per minute and 16 concurrent commands. Event queries, timelines, simulations and traces share a smaller budget of 30 per minute and two concurrent jobs. Capacity limits return HTTP 429. JSON bodies are limited to 256 KB, simulation batches to 10 calls, ABI lookups to 20 contracts, and event ranges to 31 days. Parsed event pages return at most 200 logs across 1,000 blocks. Apply per-client rate limits at the reverse proxy.
+
 ## Web UI
 
 Open `/contract/<address-or-name>?chain=eth` to inspect a contract. Use an installed package name or a deployed address.
@@ -189,6 +209,8 @@ Both `/api/c` and `/api/contract` address the contract commands.
 | GET | `/c/vars/{NameOrAddress}` | List storage variables |
 | GET | `/c/var/{NameOrAddress}/{Accessor}` | Read a storage variable |
 | POST | `/hardhat/simulate` or `/hardhat/trace` | Inspect a call using `chain`, `from`, `to`, `data`, and optional `value` |
+| GET | `/abi/standards` | List OpenZeppelin ABI IDs, names and descriptions |
+| GET | `/abi/standard/ERC4626` | Get a standard and its full ABI by case-insensitive ID |
 | GET | `/intent-templates` | List template groups |
 | GET | `/intents/list` or `/intent/{key}/view` | Inspect server-side intents |
 | POST | `/intent/{key}/submit` | Record a submission, transaction hash, or mined receipt |
@@ -258,6 +280,17 @@ Use `0xweb --help` to list commands and `0xweb contract read --help` for a speci
 ```
 
 For deployed addresses, `contract info` uses the blockchain explorer and returns metadata, ABI, and available sources without generating a wrapper. Local Solidity, ABI, and artifact inputs also return generated binding contents. Neither mode installs files or updates the package registry. Explorer caches and compiler artifacts may still be written.
+
+### Browse standard ABIs
+
+```sh
+0xweb abi standards
+0xweb abi standard ERC4626 --json
+```
+
+The list includes IDs, names and short descriptions. Look up an ID in any letter case to get its full ABI. Both commands work offline.
+
+To refresh the bundled list, update [the descriptions](data/standards-metas.json) and run `npm run build-standard-abis`. The builder copies each ABI from `dequanto/src/prebuilt/openzeppelin` into `data/standards-abis.json` unchanged.
 
 ### Read history and export logs
 

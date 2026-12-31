@@ -1,3 +1,4 @@
+import type { ContractPageCtr } from '../ContractPageCtr';
 import { LiveEventsChart } from './LiveEventsChart';
 import { EventBucket, HistoryEventsChart } from './HistoryEventsChart';
 import type { EventSummary } from '../../../../../services/ContractEventSummary';
@@ -75,10 +76,12 @@ export class ContractEventsPageCtr {
             this.scope.eventChain = this.model.chainId;
             const explorer = $config.get(`blockchainExplorer.${this.chain}.url`);
             this.explorer = typeof explorer === 'string' && /^https?:\/\//.test(explorer) ? explorer : '';
-            this.abis = (await client.abi(pkg?.name || target, this.chain, options)).filter(x => x.type === 'event');
-            if (this.init.signal.aborted) {
+            const page = mask.Compo.closest(this, 'ContractPage') as unknown as ContractPageCtr;
+            const abi = await page.loadAbi(pkg?.name || target, this.address, this.chain, options);
+            if (options.signal.aborted) {
                 return;
             }
+            this.abis = abi.filter(x => x.type === 'event');
             this.model.events = this.abis.map(abi => {
                 const fragment = EventFragment.from(abi);
                 this.byTopic.set(fragment.topicHash.toLowerCase(), abi);

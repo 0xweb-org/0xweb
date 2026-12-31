@@ -6,7 +6,7 @@ const ts = require('typescript');
 (async () => {
     const cache = new Map();
     const events = [];
-    const config = { web3: { eth: { chainId: 1 } } };
+    const config = { public: true, web3: { eth: { chainId: 1 } } };
     const exports = {};
     const source = ts.transpileModule(fs.readFileSync('src/www/services/WebConfigService.ts', 'utf8'), {
         compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }
@@ -31,7 +31,7 @@ const ts = require('typescript');
         }
     });
     const service = new exports.WebConfigService({ get: async url => {
-        assert.equal(url, '/config/view');
+        assert.equal(url, '/config');
         events.push('request');
         return config;
     } });
@@ -40,6 +40,15 @@ const ts = require('typescript');
     events.length = 0;
     await service.load();
     assert.deepEqual(events, ['Config.fetch']);
+    assert.equal(exports.WebConfigService.isPublic, true);
+    cache.set('0xweb/config', JSON.stringify({ web3: {} }));
+    events.length = 0;
+    await service.load();
+    assert.deepEqual(events, ['request', 'store', 'Config.fetch']);
+    config.public = false;
+    cache.set('0xweb/config', JSON.stringify(config));
+    await service.load();
+    assert.equal(exports.WebConfigService.isPublic, false);
     cache.clear();
     events.length = 0;
     const failure = new exports.WebConfigService({ get: async () => { throw new Error('Unavailable'); } });

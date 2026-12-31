@@ -1,3 +1,4 @@
+import type { ContractPageCtr } from '../ContractPageCtr';
 import { $abiParser } from '@dequanto/utils/$abiParser';
 import { $abiType } from '@dequanto/utils/$abiType';
 import { ContractsClient, type StorageVariable } from '../../../../clients/ContractsClient';
@@ -80,7 +81,11 @@ export class ContractFunctionsPageCtr {
                 this.model.functions = vars.filter(slot => slot.name && !slot.name.endsWith('$'))
                     .map((slot, id) => this.storageEntry(slot, id));
             } else {
-                const abi = await this.client.abi(pkg?.name || this.target, this.model.chain, options);
+                const page = mask.Compo.closest(this, 'ContractPage') as unknown as ContractPageCtr;
+                const abi = await page.loadAbi(pkg?.name || this.target, this.model.address, this.model.chain, options);
+                if (options.signal.aborted) {
+                    return;
+                }
                 this.model.functions = abi.filter(item => item.type === 'function').map((item, id) => ({
                     id, abi: item, name: item.name,
                     signature: FunctionFragment.from(item).format('full'),

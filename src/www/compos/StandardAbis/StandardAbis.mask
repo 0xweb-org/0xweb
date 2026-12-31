@@ -1,0 +1,34 @@
+import './StandardAbis.less';
+import StandardAbisCtr from './StandardAbisCtr.ts';
+import UiButton from '@controls/ui/UiButton';
+import UiIcon from '@controls/ui/UiIcon';
+import UiSpinner from '@controls/ui/UiSpinner';
+
+define StandardAbis extends StandardAbisCtr {
+    .standard-abis {
+        input .ui-input type='search' placeholder='Filter by standard or description' aria-label='Filter standard ABIs' {
+            dualbind value='filter' x-signal='dom: filter';
+        }
+        +if (busy) {
+            .ui-empty > UiSpinner label='Loading standard ABIs...';
+        } else if (error) {
+            .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+            UiButton variant='secondary' x-tap='load' > 'Try again';
+        } else if (items.length) {
+            +for (item of items) {
+                .standard-abi {
+                    div {
+                        strong > '~item.name';
+                        .standard-description > '~item.description';
+                    }
+                    UiButton variant='secondary' x-tap='openStandard(item.id)' {
+                        'Open'
+                        UiIcon name='arrow';
+                    }
+                }
+            }
+        } else {
+            .ui-empty > 'No matching standard ABIs.';
+        }
+    }
+}

@@ -96,7 +96,7 @@ export class ContractsClient {
             const result = await this.http.get<Record<string, TAbiItem[]>>('/abi/get', {
                 ...options, params: { contracts: nameOrAddress, chain }
             });
-            const key = Object.keys(result).find(key => key.toLowerCase() === nameOrAddress.toLowerCase());
+            const key = Object.keys(result ?? {}).find(key => key.toLowerCase() === nameOrAddress.toLowerCase());
             if (key == null) {
                 throw new Error('No ABI returned for this contract.');
             }

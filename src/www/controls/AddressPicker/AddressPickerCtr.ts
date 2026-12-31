@@ -18,6 +18,7 @@ export class AddressPickerCtr {
         this.scope.addressPicker.account = null;
         this.input.value = account.address;
         this.input.dispatchEvent(new Event('input', { bubbles: true }));
+        mask.Compo.signal.emitOut(this, 'addressPicked', this, [account]);
         this.input.focus({ preventScroll: true });
     }
 }

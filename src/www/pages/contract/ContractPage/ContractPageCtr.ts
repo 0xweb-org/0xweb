@@ -1,3 +1,8 @@
+import { AbiClient, type StandardAbi } from '../../../clients/AbiClient';
+import type { HttpOptions } from '../../../clients/HttpClient';
+import { AccountsService, type AccountAddress } from '../../../services/AccountsService';
+import type { TAbiItem } from '@dequanto/types/TAbi';
+import { $abiUtils } from '@dequanto/utils/$abiUtils';
 import { ContractSourceTree } from './ContractSourceTree';
 import { ContractsClient, type ContractInfo } from '../../../clients/ContractsClient';
 import type { AiAssistantCtr } from '../../../compos/AiAssistant/AiAssistantCtr';
@@ -6,6 +11,7 @@ import { $config } from '@dequanto/utils/$config';
 export class ContractPageCtr {
     model = {
         contractRoute: null as { addressOrName: string; base: string; query: string },
+        standard: '', missingAbi: false, showStandards: false,
         section: 'functions', name: '', address: '', chainId: 1, headerError: ''
     };
     scope = {
@@ -15,6 +21,10 @@ export class ContractPageCtr {
             tree: null as ReturnType<typeof ContractSourceTree.create>, relativePath: ''
         }
     };
+    private standardRequest: Promise<StandardAbi & { abi: TAbiItem[] }>;
+    private sourceDeferred = false;
+    private recorded = false;
+    private header: Promise<void>;
     private headerRequest: AbortController;
 
     onRenderStart(model, ctx) {
@@ -37,9 +47,17 @@ export class ContractPageCtr {
         this.model.section = location.pathname.split('/')[3] || 'functions';
         const current = this.model.contractRoute;
         if (current?.addressOrName === addressOrName && current.query === query) {
+            if (this.sourceDeferred && this.model.section === 'code') {
+                this.header = this.loadHeader(addressOrName, query);
+            }
             return;
         }
-        void this.loadHeader(addressOrName, query);
+        this.model.standard = new URLSearchParams(query).get('abi')?.trim() || '';
+        this.model.missingAbi = false;
+        this.model.showStandards = false;
+        this.standardRequest = null;
+        this.recorded = false;
+        this.header = this.loadHeader(addressOrName, query);
         // Recreate cached child views when the contract or network changes.
         this.model.contractRoute = {
             addressOrName,
@@ -48,7 +66,103 @@ export class ContractPageCtr {
         };
     }
 
+    async loadAbi(target: string, address: string, platform: string, options: HttpOptions) {
+        const { standard } = this.model;
+        if (standard) {
+            if (!AccountsService.validAddress(address) || !/^[a-z0-9_]+$/i.test(standard)) {
+                throw new Error('Provide a contract address and valid standard ABI ID.');
+            }
+            this.standardRequest ??= new AbiClient().standard(standard);
+            const request = this.standardRequest;
+            try {
+                const item = await request;
+                return item.abi;
+            } catch (error) {
+                if (request === this.standardRequest) {
+                    this.standardRequest = null;
+                }
+                throw error;
+            }
+        }
+
+        let abi: TAbiItem[];
+        try {
+            abi = await new ContractsClient().abi(target, platform, options);
+            if (!abi?.length) {
+                throw new Error('No ABI returned for this contract.');
+            }
+        } catch (error) {
+            if (!options.signal?.aborted && AccountsService.validAddress(address)
+                && /no abi|abi (?:was )?(?:not found|unavailable)|(?:source code|contract) (?:is )?not verified|unverified contract/i.test(error.message)) {
+                this.model.missingAbi = true;
+            }
+            throw error;
+        }
+        if (!options.signal?.aborted) {
+            this.model.missingAbi = false;
+            if (!this.recorded && AccountsService.validAddress(address)) {
+                this.recorded = true;
+                void this.rememberContract(address, platform, abi, this.headerRequest.signal);
+            }
+        }
+        return abi;
+    }
+
+    @mask.deco.slotPrivate()
+    toggleStandards() {
+        this.model.showStandards = !this.model.showStandards;
+    }
+
+    @mask.deco.slot()
+    openStandard(event, id: string) {
+        const url = new URL(location.href);
+        url.searchParams.set('abi', id);
+        url.searchParams.delete('fn');
+        ruta.navigate(url.pathname + url.search);
+    }
+
+    private async rememberContract(address: AccountAddress, platform: string, abi: TAbiItem[], signal: AbortSignal) {
+        try {
+            const accounts = new AccountsService();
+            const saved = accounts.list().find(item => item.platform === platform
+                && item.address.toLowerCase() === address.toLowerCase());
+            if (saved) {
+                accounts.remember(saved);
+                return;
+            }
+            const target = this.scope.contractDetails.target;
+            const account = { type: 'contract' as const, address, platform };
+            const fallback = AccountsService.validAddress(this.model.name)
+                ? address.slice(0, 6) + '…' + address.slice(-4) : this.model.name;
+            // Keep the visit even when the user leaves before metadata resolves.
+            accounts.remember({ ...account, name: fallback });
+            if (AccountsService.validAddress(target)) {
+                const client = new ContractsClient();
+                for (const method of ['symbol', 'name']) {
+                    if (signal.aborted || !abi.some(item => item.type === 'function' && item.name === method
+                        && !item.inputs?.length && item.outputs?.length === 1 && item.outputs[0].type === 'string'
+                        && $abiUtils.isReadMethod(item))) {
+                        continue;
+                    }
+                    const signature = 'function ' + method + '() view returns (string)';
+                    const label = await client.read(address, signature, platform, [], { signal }).catch(() => null);
+                    if (!signal.aborted && typeof label === 'string' && label.trim()) {
+                        accounts.remember({ ...account, name: label.trim() });
+                        return;
+                    }
+                }
+            }
+            await this.header;
+            if (!signal.aborted && this.model.name !== target && this.model.name !== fallback) {
+                accounts.remember({ ...account, name: this.model.name });
+            }
+        } catch (error) {
+            console.warn('Could not update recent contracts', error);
+        }
+    }
+
     private async loadHeader(target: string, query: string) {
+        this.sourceDeferred = !!this.model.standard && this.model.section !== 'code';
         this.headerRequest?.abort();
         const request = this.headerRequest = new AbortController();
         const details = this.scope.contractDetails;
@@ -69,7 +183,7 @@ export class ContractPageCtr {
             details.chainId = this.model.chainId = $config.getWeb3Options(platform as any).chainId;
             this.model.name = pkg?.name || target;
             this.model.address = pkg?.address || (/^0x[\da-f]{40}$/i.test(target) ? target : '');
-            if (!this.model.address) {
+            if (!this.model.address || this.sourceDeferred) {
                 return;
             }
             const info = await client.info(this.model.address, platform, { signal: request.signal });
@@ -82,6 +196,10 @@ export class ContractPageCtr {
             details.implementation = info.implementation || '';
             details.files = info.files;
             if (info.files.length) {
+                if (!this.recorded && ['code', 'storage'].includes(this.model.section) && AccountsService.validAddress(this.model.address)) {
+                    this.recorded = true;
+                    void this.rememberContract(this.model.address, platform, [], request.signal);
+                }
                 details.tree = ContractSourceTree.create(info.files, info.contractName || this.model.name);
                 this.selectSource(null, details.tree.selected);
             }

@@ -1,3 +1,4 @@
+import type { ContractPageCtr } from '../ContractPageCtr';
 import { $config } from '@dequanto/utils/$config';
 import { ContractsClient } from '../../../../clients/ContractsClient';
 import { HttpClient } from '../../../../clients/HttpClient';
@@ -34,7 +35,11 @@ export class ContractIntentsPageCtr {
             m.chain = chain || pkg?.platform || 'eth';
             m.chainId = $config.getWeb3Options(m.chain as any).chainId;
             m.address = pkg?.address || target;
-            const abi = await client.abi(pkg?.name || target, m.chain, options);
+            const page = mask.Compo.closest(this, 'ContractPage') as unknown as ContractPageCtr;
+            const abi = await page.loadAbi(pkg?.name || target, m.address, m.chain, options);
+            if (options.signal.aborted) {
+                return;
+            }
             m.groups = groups.map(group => ({
                 standard: group.standard,
                 templates: group.templates.filter(item => IntentTemplateResolver.matches(item, abi))

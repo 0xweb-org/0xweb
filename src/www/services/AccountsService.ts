@@ -116,6 +116,10 @@ export class AccountsService {
             throw new Error('This account is still used as an operator.');
         }
         this.storage.setItem(bookKey, JSON.stringify(accounts.filter(x => AccountsService.id(x) !== id)));
+        this.removeRecent(id);
+    }
+
+    removeRecent(id: string) {
         this.storage.setItem(recentKey, JSON.stringify(this.recent().filter(x => AccountsService.id(x) !== id)));
     }
 
@@ -127,7 +131,7 @@ export class AccountsService {
         const { name, address, platform, type, symbol, decimals, operatorId } = account;
         const rest = this.recent().filter(x => AccountsService.id(x) !== AccountsService.id(account));
         this.storage.setItem(recentKey, JSON.stringify([
-            { name, address, platform, type, symbol, decimals, operatorId }, ...rest.slice(0, 9)
+            { name, address, platform, type, symbol, decimals, operatorId }, ...rest
         ]));
     }
 

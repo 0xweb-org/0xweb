@@ -1,3 +1,4 @@
+import { $path as $appPath } from '@core/utils/$path';
 import alot from 'alot';
 import memd from 'memd';
 import { File } from 'atma-io';
@@ -20,7 +21,34 @@ import { $path } from '@dequanto/utils/$path';
 
 export type TAbiRequest = { contract: TEth.Address; selectors: TEth.Hex[] };
 
+export interface IStandardAbi {
+    id: string;
+    name: string;
+    description: string;
+    abi: TAbiItem[];
+}
+
 export class AbiService {
+
+    @memd.deco.memoize()
+    private static async loadStandards() {
+        return File.readAsync<IStandardAbi[]>($appPath.resolve('/data/standards-abis.json'));
+    }
+
+    static async standards() {
+        const standards = await this.loadStandards();
+        return standards.map(({ id, name, description }) => ({ id, name, description }));
+    }
+
+    static async standard(id: string) {
+        const key = id.trim().toLowerCase();
+        const item = (await this.loadStandards()).find(x => x.id.toLowerCase() === key);
+        if (!item) {
+            throw new Error('Unknown ABI standard "' + id + '". Run 0xweb abi standards to list available IDs.');
+        }
+        return item;
+    }
+
 
     static async get(contracts: string, chain: TPlatform = 'eth', explorer?: IBlockchainExplorer): Promise<Record<string, TAbiItem[]>> {
 

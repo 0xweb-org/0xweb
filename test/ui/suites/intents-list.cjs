@@ -23,6 +23,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         };
     `});
     await send('Page.navigate',{url:`${baseUrl}/intents`});await ready();
+    check(await evaluate("!document.querySelector('.public-notice')"), 'private server has no public notice');
     check(await evaluate("document.body.innerText.includes('Loading intents...')"),'loading');
     await evaluate(`const client = mask.Compo.find(window.app,'IntentsPage').client;
         const controller = new AbortController();

@@ -20,9 +20,7 @@
     <meta name="referrer" content="no-referrer">
 
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet" data-bundler="ignore">
+    <link href="/src/www/assets/fonts/fonts.css" rel="stylesheet" data-bundler="ignore">
     <link href="/src/www/style/tokens.less" rel="stylesheet">
     <link href="/src/www/style/base.less" rel="stylesheet">
     <link href="/src/www/style/layout.less" rel="stylesheet">
@@ -31,48 +29,43 @@
 
     <script type="importmap" data-bundler="ignore">
         {
-    "imports":  {
-                    "a-di":  "/node_modules/a-di/lib/esm/di.mjs",
-                    "memd":  "/node_modules/memd/lib/esm/memd.mjs",
-                    "atma-utils":  "/node_modules/atma-utils/lib/esm/utils.mjs",
-                    "alot":  "/node_modules/alot/lib/esm/alot.mjs",
-                    "atma-io":  "/node_modules/atma-io/lib/esm/browser/io.mjs",
-                    "appcfg":  "/node_modules/appcfg/lib/esm/browser/appcfg.mjs",
-                    "@noble/hashes/pbkdf2":  "/node_modules/@noble/hashes/esm/pbkdf2.js",
-                    "@noble/hashes/sha3":  "/node_modules/@noble/hashes/esm/sha3.js",
-                    "@noble/hashes/crypto":  "/node_modules/@noble/hashes/esm/crypto.js",
-                    "@noble/hashes/sha2":  "/node_modules/@noble/hashes/esm/sha2.js",
-                    "@noble/hashes/scrypt":  "/node_modules/@noble/hashes/esm/scrypt.js",
-                    "@noble/hashes/sha256":  "/node_modules/@noble/hashes/esm/sha256.js",
-                    "@noble/hashes/utils":  "/node_modules/@noble/hashes/esm/utils.js",
-                    "@noble/hashes/hmac":  "/node_modules/@noble/hashes/esm/hmac.js",
-                    "@noble/hashes/ripemd160":  "/node_modules/@noble/hashes/esm/ripemd160.js",
-                    "@noble/hashes/sha512":  "/node_modules/@noble/hashes/esm/sha512.js",
-                    "@noble/hashes/_assert":  "/node_modules/@noble/hashes/esm/_assert.js",
-                    "@noble/curves/abstract/modular":  "/node_modules/@noble/curves/esm/abstract/modular.js",
-                    "@noble/curves/secp256k1":  "/node_modules/@noble/curves/esm/secp256k1.js",
-                    "@scure/bip32":  "/node_modules/@scure/bip32/lib/esm/index.js",
-                    "@scure/bip39":  "/node_modules/@scure/bip39/esm/index.js",
-                    "@scure/base":  "/node_modules/@scure/base/lib/esm/index.js",
-                    "class-json":  "/node_modules/class-json/lib/esm/json.mjs",
-                    "@everlog/core":  "/node_modules/@everlog/core/lib/esm/browser/everlog.mjs",
-                    "clsx":  "/node_modules/clsx/dist/clsx.m.js",
-                    "preact":  "/node_modules/preact/dist/preact.module.js",
-                    "preact/hooks":  "/node_modules/preact/hooks/dist/hooks.module.js",
-                    "eventemitter3":  "/node_modules/eventemitter3/dist/eventemitter3.esm.js",
-                    "monaco-editor/min/vs/editor/editor.main":  "/node_modules/monaco-editor/min/vs/editor/editor.main.js"
+            "imports": {
+                    "a-di": "/node_modules/a-di/lib/esm/di.mjs",
+                    "memd": "/node_modules/memd/lib/esm/memd.mjs",
+                    "atma-utils": "/node_modules/atma-utils/lib/esm/utils.mjs",
+                    "alot": "/node_modules/alot/lib/esm/alot.mjs",
+                    "atma-io": "/node_modules/atma-io/lib/esm/browser/io.mjs",
+                    "appcfg": "/node_modules/appcfg/lib/esm/browser/appcfg.mjs",
+                    "@noble/hashes/pbkdf2": "/node_modules/@noble/hashes/esm/pbkdf2.js",
+                    "@noble/hashes/sha3": "/node_modules/@noble/hashes/esm/sha3.js",
+                    "@noble/hashes/crypto": "/node_modules/@noble/hashes/esm/crypto.js",
+                    "@noble/hashes/sha2": "/node_modules/@noble/hashes/esm/sha2.js",
+                    "@noble/hashes/scrypt": "/node_modules/@noble/hashes/esm/scrypt.js",
+                    "@noble/hashes/sha256": "/node_modules/@noble/hashes/esm/sha256.js",
+                    "@noble/hashes/utils": "/node_modules/@noble/hashes/esm/utils.js",
+                    "@noble/hashes/hmac": "/node_modules/@noble/hashes/esm/hmac.js",
+                    "@noble/hashes/ripemd160": "/node_modules/@noble/hashes/esm/ripemd160.js",
+                    "@noble/hashes/sha512": "/node_modules/@noble/hashes/esm/sha512.js",
+                    "@noble/hashes/_assert": "/node_modules/@noble/hashes/esm/_assert.js",
+                    "@noble/curves/abstract/modular": "/node_modules/@noble/curves/esm/abstract/modular.js",
+                    "@noble/curves/secp256k1": "/node_modules/@noble/curves/esm/secp256k1.js",
+                    "@scure/bip32": "/node_modules/@scure/bip32/lib/esm/index.js",
+                    "@scure/bip39": "/node_modules/@scure/bip39/esm/index.js",
+                    "@scure/base": "/node_modules/@scure/base/lib/esm/index.js",
+                    "class-json": "/node_modules/class-json/lib/esm/json.mjs",
+                    "@everlog/core": "/node_modules/@everlog/core/lib/esm/browser/everlog.mjs"
                 },
-    "scopes":  {
-                   "/node_modules/@scure/bip39/":  {
-                                                       "@noble/hashes/utils":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/utils.js",
-                                                       "@noble/hashes/sha256":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/sha256.js",
-                                                       "@noble/hashes/_assert":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/_assert.js",
-                                                       "@noble/hashes/sha512":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/sha512.js",
-                                                       "@noble/hashes/pbkdf2":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/pbkdf2.js"
-                                                   },
-                   "/node_modules/@scure/bip32/":  {
-                                                       "@noble/hashes/_assert":  "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/_assert.js"
-                                                   }
+                "scopes": {
+                   "/node_modules/@scure/bip39/": {
+                        "@noble/hashes/utils": "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/utils.js",
+                        "@noble/hashes/sha256": "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/sha256.js",
+                        "@noble/hashes/_assert": "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/_assert.js",
+                        "@noble/hashes/sha512": "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/sha512.js",
+                        "@noble/hashes/pbkdf2": "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/pbkdf2.js"
+                    },
+                    "/node_modules/@scure/bip32/": {
+                        "@noble/hashes/_assert": "/node_modules/@scure/bip39/node_modules/@noble/hashes/esm/_assert.js"
+                    }
                }
 }
     </script>
@@ -215,7 +208,6 @@
                     "dequanto": "/dequanto/src/{0}",
                     "@dequanto-contracts": "/dequanto/src/prebuilt/{0}",
                     "@vendors": [ "/src/www/vendors/{0}" ],
-                    "vs": "/node_modules/monaco-editor/min/vs/{0}"
                 });
 
             mask.Module.cfg({

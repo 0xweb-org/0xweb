@@ -19,6 +19,37 @@ export function CAbi() {
 
         subcommands: [
             {
+                command: 'standards',
+                description: ['List bundled OpenZeppelin standards without ABI data'],
+                params: {
+                    '--json': { description: 'Print standard metadata as JSON' }
+                },
+                api: { method: 'get' },
+                async process() {
+                    const items = await AbiService.standards();
+                    $console.table(items.map(item => [item.id, item.description]));
+                    return items;
+                }
+            },
+            {
+                command: 'standard',
+                description: ['Get a bundled standard and its complete ABI'],
+                arguments: [
+                    { name: 'id', description: 'Case-insensitive standard ID, e.g. ERC4626', type: 'string', required: true }
+                ],
+                params: {
+                    '--json': { description: 'Print the standard and its ABI as JSON' }
+                },
+                api: { method: 'get' },
+                async process(args) {
+                    const item = await AbiService.standard(args[0]);
+                    if (!$console.isJsonOnly()) {
+                        $console.json(item);
+                    }
+                    return item;
+                }
+            },
+            {
                 command: 'get',
                 description: [
                     'Get contract ABI items. Known selectors are resolved from the shared ABI store before querying the explorer',

@@ -115,7 +115,7 @@ export namespace $abiInput {
         };
     }
 
-    async function getValue (abi: TEth.Abi.Input, idx: number, params: Record<string, string>) {
+    async function getValue (abi: TEth.Abi.Input, idx: number, params: Record<string, string>, allowFiles: boolean) {
         let pfx = getPfx(abi, idx, params);
         if (pfx == null) {
             return null;
@@ -129,7 +129,7 @@ export namespace $abiInput {
             if (isCsvInput(abi, x)) {
                 return parseCsvInput(abi, x);
             }
-            if (isFileInput(x)) {
+            if (allowFiles && isFileInput(x)) {
                 return await loadFileInput(x);
             }
             return x;
@@ -196,7 +196,7 @@ export namespace $abiInput {
     }
 
     async function getArgument (abi: TEth.Abi.Input, idx: number, params: Record<string, string>, argumentProvider: IArgumentProvider) {
-        let value = await getValue(abi, idx, params);
+        let value = await getValue(abi, idx, params, argumentProvider !== apiInputAsker);
         if (value != null) {
             return value;
         }

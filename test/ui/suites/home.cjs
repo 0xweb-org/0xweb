@@ -29,6 +29,9 @@ module.exports = async ({ send, evaluate, check, delay, errors, baseUrl, screens
     await send('Page.navigate', { url: baseUrl + '/' });
     await waitFor("window.starDraws > 0 && !!document.querySelector('.hero-wrapper.in-view')");
     check(await evaluate("!document.querySelector('.topbar') && document.querySelector('.home-brand img').naturalWidth > 0"), 'standalone header with logo');
+    check(await evaluate(`Promise.all(['400 14px Inter', '700 14px Inter', '400 14px "Roboto Mono"', '500 14px "Roboto Mono"']
+        .map(font => document.fonts.load(font, '0xweb'))).then(groups => groups.every(group => group.length && group.every(face => face.status === 'loaded')))`), 'local UI and code fonts load');
+    check(await evaluate(`performance.getEntriesByType('resource').every(entry => !['fonts.googleapis.com', 'fonts.gstatic.com'].includes(new URL(entry.name).hostname))`), 'no Google Fonts requests');
     await delay(400);
     const draws = await evaluate('window.starDraws');
     await delay(750);
@@ -54,5 +57,15 @@ module.exports = async ({ send, evaluate, check, delay, errors, baseUrl, screens
     await evaluate("document.querySelector('.site-header a[href=\"/contracts\"]').click()");
     await waitFor("location.pathname === '/contracts'");
     await ready();
+    await waitFor("document.querySelector('.topbar .brand img')?.naturalWidth > 0");
+    for (const width of [390, 1440]) {
+        await resize(width, 900);
+        check(await evaluate(`(() => {
+            const logo = document.querySelector('.topbar .brand img');
+            return logo.src.endsWith('/assets/logo-text.svg') && !logo.hasAttribute('width') && logo.height === 20
+                && Math.abs(logo.width - logo.height * logo.naturalWidth / logo.naturalHeight) < 1
+                && document.querySelector('.topbar').scrollWidth <= innerWidth;
+        })()`), 'workspace logo at ' + width);
+    }
     check(await evaluate("location.pathname === '/contracts' && !document.querySelector('.page-home')"), 'Launch App opens the workspace');
 };

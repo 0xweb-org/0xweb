@@ -20,15 +20,18 @@ export function CServer() {
 
                 ],
                 params: {
+                    '--public': {
+                        description: 'Serve the built web UI and restricted public API without MCP, project file access or account sessions',
+                        type: 'boolean'
+                    },
                     '--port': {
                         description: 'Port number for the API server',
                         type: 'number',
                         default: 3000
                     }
                 },
-                async process(args: string[], params: { port: number, dev: boolean }, app: App) {
+                async process(args: string[], params: { port: number, dev: boolean, public?: boolean }, app: App) {
 
-                    //-app.config.debug = params.dev;
                     const service = new ServerService(app);
                     await service.start(params);
                     return { status: 'wait' } as TAppProcessResult

@@ -1,4 +1,6 @@
 import './ContractPage.less';
+import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
+import UiPanel from '@controls/ui/UiPanel';
 import ContractPageCtr from './ContractPageCtr.ts';
 import UiButton from '@controls/ui/UiButton';
 import UiIcon from '@controls/ui/UiIcon';
@@ -32,6 +34,9 @@ define ContractPage extends ContractPageCtr {
                 a .page-eyebrow href='/contracts' x-dynamic > 'Contracts';
                 .contract-title {
                     h1 > '~[bind: name]';
+                    +if (standard) {
+                        span .ui-badge.ui-badge-info.contract-standard title='Manually selected interface. Compatibility is unverified.' > '~[bind: standard] ABI';
+                    }
                     +if (contractDetails.implementation) {
                         span .ui-badge.ui-badge-info.contract-proxy title='~[bind: contractDetails.implementation]' > 'Proxy';
                     }
@@ -57,6 +62,18 @@ define ContractPage extends ContractPageCtr {
             a class="~[bind: section === 'code' ? 'active' : '']" aria-current="~[bind: section === 'code' ? 'page' : null]" href='~[bind: contractRoute.base + "/code" + contractRoute.query]' x-dynamic > 'Code';
             a class="~[bind: section === 'storage' ? 'active' : '']" aria-current="~[bind: section === 'storage' ? 'page' : null]" href='~[bind: contractRoute.base + "/storage" + contractRoute.query]' x-dynamic > 'Storage';
             a class="~[bind: section === 'intents' ? 'active' : '']" aria-current="~[bind: section === 'intents' ? 'page' : null]" href='~[bind: contractRoute.base + "/intents" + contractRoute.query]' x-dynamic > 'Intents';
+        }
+        +if (missingAbi && section !== 'code' && section !== 'storage') {
+            UiPanel title='Contract ABI unavailable' description='If you know which interface this contract implements, you can choose a standard ABI.' {
+                @status {
+                    UiButton variant='secondary' x-tap='toggleStandards' > '~[bind: showStandards ? "Hide standard ABIs" : "Choose standard ABI"]';
+                }
+                @content {
+                    +if (showStandards) {
+                        StandardAbis;
+                    }
+                }
+            }
         }
         +with (contractRoute) {
             ViewManager {
