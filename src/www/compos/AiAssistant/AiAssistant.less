@@ -50,7 +50,11 @@
     article.You p { width: auto; max-width: 86%; color: #fff; background: #161616; border-color: #161616; border-radius: 10px 10px 3px 10px; }
     .ai-assistant-compose { padding: 12px 14px; border-top: 1px solid var(--border-rule, #eee); }
     .ai-assistant-input { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 10px; border: 1px solid var(--border-card, #e5e5e5); border-radius: 10px; background: var(--bg-stage, #fafafa); }
-    .ai-assistant-input:focus-within { border-color: var(--action-blue, #0070f3); background: #fff; }
+    .ai-assistant-input:focus-within {
+        border-color: var(--input-focus-border);
+        box-shadow: var(--input-focus-ring);
+        background: #fff;
+    }
     textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 110px; resize: none; padding: 2px 0; border: 0; background: transparent; font: inherit; font-size: 12.5px; }
     textarea:focus-visible { outline: none; }
     .ai-assistant-input .ui-button { padding: 6px 10px; font-size: 12px; }

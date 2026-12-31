@@ -1,0 +1,10 @@
+import './UiChainIcon.less';
+
+define UiChainIcon {
+    svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' aria-hidden='true' {
+        path .eth fill='currentColor' stroke='none' d='M12 2L5.5 12.2 12 16l6.5-3.8L12 2zm0 15.6L5.5 13.8 12 22l6.5-8.2-6.5 3.8z';
+        polygon .polygon points='12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3' stroke-width='2.2';
+        path .hardhat d='M4 15a8 8 0 0 1 16 0M2 15h20M12 7v8';
+        circle .dot cx='12' cy='12' r='7' fill='currentColor' stroke='none';
+    }
+}

@@ -1,8 +1,22 @@
+import { config } from '@dequanto/config/Config';
+import { AddressIdenticon } from '../../controls/ui/AddressIdenticon';
+import { ChainLabel } from './ChainLabel';
 import type { NewAccountDialogCtr } from '../../compos/NewAccountDialog/NewAccountDialogCtr';
-import { ContractsClient, type InstalledContract } from '../../clients/ContractsClient';
-import { AccountsService, type BrowserAccount } from '../../services/AccountsService';
+import type { InstalledContract } from '../../clients/ContractsClient';
+import { AccountsService, accountTypes, type BrowserAccount } from '../../services/AccountsService';
 
-type ContractRow = InstalledContract & { href: string };
+type ContractRow = InstalledContract & {
+    href: string;
+    network: string;
+    chainId: number;
+    icon: string;
+    prefix: string;
+    suffix: string;
+    copyOnly: boolean;
+    type?: string;
+    label?: string;
+    valid: boolean;
+};
 
 class ContractsListCtr extends mask.Component {
     model = { busy: false, error: '', contracts: [] as ContractRow[] };
@@ -11,11 +25,26 @@ class ContractsListCtr extends mask.Component {
         const platform = item.platform || chain;
         const target = 'type' in item ? item.address : item.name || item.address;
         const href = '/contract/' + encodeURIComponent(target) + '?chain=' + encodeURIComponent(platform);
-        return { name: item.name, address: item.address, platform, href };
+        const type = 'type' in item ? item.type : undefined;
+        const chainId = config.web3?.[platform]?.chainId;
+        const address = item.address || '';
+        const valid = AccountsService.validAddress(address);
+        return {
+            name: item.name, address: item.address, platform, href,
+            network: ChainLabel.name(platform), chainId,
+            copyOnly: !chainId || platform === 'hardhat',
+            prefix: address.slice(0, -6), suffix: address.slice(-6),
+            icon: AddressIdenticon.toDataUrl(valid ? address : item.name || address),
+            type, label: type ? accountTypes[type] : undefined,
+            valid
+        };
     }
 }
 
 export class InstalledContractsListCtr extends ContractsListCtr {
+    @mask.deco.attr()
+    installed: Promise<InstalledContract[]>;
+
     onRenderStart() {
         void this.load();
     }
@@ -23,7 +52,7 @@ export class InstalledContractsListCtr extends ContractsListCtr {
     private async load() {
         this.model.busy = true;
         try {
-            const installed = await new ContractsClient().list();
+            const installed = await this.installed;
             this.model.contracts = installed.map(item => this.row(item));
         } catch (error) {
             this.model.error = error.message;
@@ -54,6 +83,7 @@ abstract class AccountContractsListCtr extends ContractsListCtr {
     protected refresh() {
         try {
             this.model.contracts = this.rows();
+            this.emitOut('listCount', this.attr.list, this.model.contracts.length);
             this.model.error = '';
         } catch (error) {
             this.model.error = error.message;
@@ -90,6 +120,7 @@ export class RecentContractsListCtr extends AccountContractsListCtr {
 
     @mask.deco.slotPrivate()
     accountSaved() {
+        this.emitOut('refreshAccountCounts');
         this.refresh();
     }
 
@@ -105,6 +136,9 @@ export class RecentContractsListCtr extends AccountContractsListCtr {
 }
 
 export class SearchResultContractsListCtr extends ContractsListCtr {
+    @mask.deco.attr()
+    installed: Promise<InstalledContract[]>;
+
     @mask.deco.attr({ default: '' })
     query: string;
 
@@ -112,7 +146,7 @@ export class SearchResultContractsListCtr extends ContractsListCtr {
     chain: string;
 
     private accounts = new AccountsService();
-    private installed: InstalledContract[];
+    private items: InstalledContract[];
     private loadError = '';
 
     onRenderStart() {
@@ -122,7 +156,7 @@ export class SearchResultContractsListCtr extends ContractsListCtr {
 
     private async load() {
         try {
-            this.installed = await new ContractsClient().list();
+            this.items = await this.installed;
         } catch (error) {
             this.loadError = error.message;
         }
@@ -142,7 +176,7 @@ export class SearchResultContractsListCtr extends ContractsListCtr {
         }
         const rows = new Map<string, ContractRow>();
         const add = (item: InstalledContract | BrowserAccount) => {
-            const fields = [item.name, item.address, 'symbol' in item ? item.symbol : null];
+            const fields = [item.name, item.address, item.platform, ChainLabel.name(item.platform || this.chain), 'symbol' in item ? item.symbol : null];
             if (!fields.some(value => value?.toLowerCase().includes(query))) {
                 return;
             }
@@ -152,7 +186,7 @@ export class SearchResultContractsListCtr extends ContractsListCtr {
                 rows.set(key, row);
             }
         };
-        this.installed?.forEach(add);
+        this.items?.forEach(add);
         let error = this.loadError;
         try {
             this.accounts.list().forEach(add);
@@ -162,6 +196,6 @@ export class SearchResultContractsListCtr extends ContractsListCtr {
         }
         this.model.contracts = Array.from(rows.values());
         this.model.error = rows.size ? '' : error;
-        this.model.busy = !rows.size && !error && !this.installed;
+        this.model.busy = !rows.size && !error && !this.items;
     }
 }

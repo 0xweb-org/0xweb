@@ -6,8 +6,16 @@ import UiSpinner from '@controls/ui/UiSpinner';
 
 define StandardAbis extends StandardAbisCtr {
     .standard-abis {
-        input .ui-input type='search' placeholder='Filter by standard or description' aria-label='Filter standard ABIs' {
-            dualbind value='filter' x-signal='dom: filter';
+        .abi-filter {
+            label {
+                UiIcon name='search';
+                input .ui-input type='search' placeholder='Filter by standard or description' aria-label='Filter standard ABIs' {
+                    dualbind value='filter' x-signal='dom: filter';
+                }
+            }
+            +if (total) {
+                span > '~[bind: items.length] of ~[bind: total] standards';
+            }
         }
         +if (busy) {
             .ui-empty > UiSpinner label='Loading standard ABIs...';
@@ -17,6 +25,7 @@ define StandardAbis extends StandardAbisCtr {
         } else if (items.length) {
             +for (item of items) {
                 .standard-abi {
+                    UiIcon .abi-icon name='code';
                     div {
                         strong > '~item.name';
                         .standard-description > '~item.description';

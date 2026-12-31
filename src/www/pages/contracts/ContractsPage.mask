@@ -4,6 +4,7 @@ import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
 import ContractsPageCtr from './ContractsPageCtr.ts';
 import AddressPicker from '@controls/AddressPicker/AddressPicker';
 import ContractsList from './ContractsList';
+import UiChainIcon from '@controls/ui/UiChainIcon';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
 import UiIcon from '@controls/ui/UiIcon';
@@ -14,23 +15,22 @@ import RecentContractsListCtr from './ContractsListCtr.ts';
 import SearchResultContractsListCtr from './ContractsListCtr.ts';
 
 define InstalledContractsList extends InstalledContractsListCtr {
-    ContractsList empty='No contracts installed yet.';
+    ContractsList icon='block' empty='No contracts installed yet.' hint='Install a contract with the CLI or open an address above.';
 }
 
 define AddressBookContractsList extends AddressBookContractsListCtr {
-    ContractsList empty='No contracts in your address book.';
+    ContractsList icon='address-book' empty='No contracts in your address book.' hint='Add a contract from Recent or save one in Accounts.';
 }
 
 define RecentContractsList extends RecentContractsListCtr {
     .recent-contracts {
-        ContractsList empty='No recently opened contracts.' {
-            @actionsHeader > 'Actions';
+        ContractsList icon='clock' empty='No recently opened contracts.' hint='Contracts you open will appear here.' {
             @actions {
                 .recent-actions {
                     if (!item.saved) {
-                        UiButton variant='secondary' x-tap='addAccount(item)' > 'Add';
+                        UiButton variant='secondary' title='Add to address book' aria-label='Add ~item.name to address book' x-tap='addAccount(item)' > UiIcon name='bookmark';
                     }
-                    UiButton variant='danger-secondary' x-tap='removeRecent(item.id)' > 'Remove';
+                    UiButton variant='danger-secondary' title='Remove from Recent' aria-label='Remove ~item.name from Recent' x-tap='removeRecent(item.id)' > UiIcon name='trash';
                 }
             }
         }
@@ -39,31 +39,53 @@ define RecentContractsList extends RecentContractsListCtr {
 }
 
 define SearchResultContractsList extends SearchResultContractsListCtr {
-    ContractsList empty='No matching accounts.';
+    ContractsList icon='search' empty='No matching accounts.' hint='Try another name or enter a full contract address.';
 }
 
 define ContractsPage extends ContractsPageCtr {
     .page.contracts-page {
         header .page-heading {
             div {
-                .page-eyebrow > 'Workspace'
-                h1 > 'Contracts'
+                h1 > 'Contracts';
+                p > 'Explore and interact with smart contracts across EVM networks.';
             }
+            <svg class="page-orbital" viewBox="0 0 176 54" fill="none" aria-hidden="true">
+                  <ellipse cx="96" cy="30" rx="72" ry="16" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" transform="rotate(-7 96 30)" />
+                  <circle cx="34" cy="14" r="1.5" fill="#94a3b8" />
+                  <circle cx="156" cy="12" r="1.5" fill="#94a3b8" />
+                  <circle cx="122" cy="44" r="1.2" fill="#cbd5e1" />
+                  <circle cx="48" cy="34" r="4" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.2" />
+                  <g transform="translate(124, 9) rotate(24)">
+                        <path d="M8 0 C11 4 12 10 11 16 L5 16 C4 10 5 4 8 0 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="1.1" />
+                        <circle cx="8" cy="8.5" r="1.8" fill="#2563eb" />
+                        <path d="M5 13 L2.5 16.5 L5.5 15.5 Z" fill="#94a3b8" />
+                        <path d="M11 13 L13.5 16.5 L10.5 15.5 Z" fill="#94a3b8" />
+                        <path d="M6.5 16.5 Q8 20.5 9.5 16.5 Z" fill="#f59e0b" />
+                  </g>
+            </svg>
         }
         form .contracts-open x-signal='submit: openContract' {
             AddressPicker {
-                input .ui-input name='address' placeholder='Search by name or enter a contract address' aria-label='Search accounts or enter a contract address'
+                UiIcon .contracts-search-icon name='search';
+                input .ui-input.ui-input-lg name='address' placeholder='Search by name or enter a contract address' aria-label='Search accounts or enter a contract address'
                     autocomplete='off' spellcheck='false' aria-invalid='~[bind: !!addressError]' {
                     dualbind value='address' x-signal='dom: search';
                 }
-            }
-            select .ui-input name='chain' aria-label='Chain' {
-                for (network of chains) {
-                    option value='~network.platform' > '~network.platform · ~network.id';
+                +if (address) {
+                    button .ui-icon-button.contracts-clear type='button' aria-label='Clear search' x-tap='clearSearch' > UiIcon name='close';
                 }
-                dualbind value='chain' x-signal='dom: search';
             }
-            UiButton type='submit' {
+            .contracts-network {
+                span .ui-chain-icon data-chain='~[bind: chain]' > UiChainIcon;
+                select .ui-input.ui-input-lg name='chain' aria-label='Chain' {
+                    for (network of chains) {
+                        option value='~network.platform' > '~network.name · ~network.id';
+                    }
+                    dualbind value='chain' x-signal='dom: search';
+                }
+                UiIcon .network-chevron name='chevron';
+            }
+            UiButton .ui-button-lg type='submit' data-ready='~[bind: ready]' {
                 'Open'
                 UiIcon name='arrow';
             }
@@ -73,16 +95,21 @@ define ContractsPage extends ContractsPageCtr {
         }
         nav .contracts-tabs aria-label='Contract lists' {
             for (tab of tabs) {
-                button type='button' aria-pressed='~[bind: active === tab.id]' x-tap='selectTab(tab.id)' > '~tab.label';
+                button type='button' aria-pressed='~[bind: active === tab.id]' x-tap='selectTab(tab.id)' {
+                    UiIcon name='~tab.icon';
+                    span > '~tab.label';
+                    span .tab-count > '~[bind: tab.count]';
+                }
             }
+            span .tab-indicator aria-hidden='true';
         }
-        UiPanel {
+        UiPanel .contracts-surface {
             @content {
                 +switch (active) {
-                    case ('installed') > InstalledContractsList;
-                    case ('book') > AddressBookContractsList active='~[bind: active === "book"]';
-                    case ('recent') > RecentContractsList active='~[bind: active === "recent"]';
-                    case ('search') > SearchResultContractsList query='~[bind: address]' chain='~[bind: chain]';
+                    case ('installed') > InstalledContractsList installed='~[installed]';
+                    case ('book') > AddressBookContractsList list='book' active='~[bind: active === "book"]';
+                    case ('recent') > RecentContractsList list='recent' active='~[bind: active === "recent"]';
+                    case ('search') > SearchResultContractsList installed='~[installed]' query='~[bind: address]' chain='~[bind: chain]';
                     case ('standards') > StandardAbis;
                 }
             }

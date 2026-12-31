@@ -17,7 +17,13 @@ export namespace HistoryEventsChart {
         }
     }
 
-    export function render(root: HTMLElement, data: EventSummary, selected: EventBucket, select: (bucket: EventBucket) => void) {
+    export function render(
+        root: HTMLElement,
+        data: EventSummary,
+        selected: EventBucket,
+        select: (bucket: EventBucket) => void,
+        preselect: (signature: string) => void
+    ) {
         const container = root.querySelector<HTMLElement>('.events-history-chart');
         const left = container.scrollLeft;
         const grid = document.createElement('div');
@@ -40,7 +46,10 @@ export namespace HistoryEventsChart {
         const max = Math.max(...counts);
         const label = (row: EventSeries) => data.series.some(other => other !== row && other.event === row.event) ? row.signature : row.event;
         for (const row of [...data.series].sort((a, b) => a.signature.localeCompare(b.signature))) {
-            const name = document.createElement('div');
+            const name = document.createElement('button');
+            name.type = 'button';
+            name.disabled = row.signature === '*';
+            name.onclick = () => preselect(row.signature);
             name.className = 'heat-label';
             name.textContent = label(row);
             name.title = row.signature;

@@ -1,14 +1,54 @@
 .standard-abis {
-    .ui-input { margin-bottom: 12px; }
-    .standard-abi {
+    .abi-filter {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
+        gap: 12px;
+        padding-bottom: 14px;
+        color: var(--ink-secondary);
+        font-size: 12px;
+        label {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            .ui-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
+        }
+        .ui-input { min-height: 34px; padding: 6px 10px 6px 34px; font: 13px var(--font-sans); }
+        > span { white-space: nowrap; }
+    }
+    .standard-abi {
+        display: flex;
+        align-items: center;
+        gap: 12px;
         padding: 14px 0;
         overflow-wrap: anywhere;
-        & + .standard-abi { border-top: 1px solid var(--border-rule); }
+        border-top: 1px solid var(--border-rule);
+        strong { font: 600 14px var(--font-mono); color: var(--ink-strong); }
     }
-    .standard-description { color: var(--ink-muted); margin-top: 4px; }
+    .abi-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        color: var(--action-blue);
+        background: #eff6ff;
+    }
+    .standard-description { color: var(--ink-secondary); margin-top: 3px; font-size: 13px; }
+    .ui-button { margin-left: auto; min-height: 32px; padding: 6px 12px; }
     .ui-button > span { display: inline-flex; align-items: center; gap: 8px; }
+
+    @media (max-width: 580px) {
+        .abi-filter > span, .abi-icon { display: none; }
+        .abi-filter label { max-width: none; }
+    }
+}
+
+.contracts-page .standard-abis {
+    .abi-filter, .standard-abi { padding: 14px clamp(12px, 2vw, 18px); }
+    .abi-filter { border-radius: 14px 14px 0 0; }
+    .abi-filter, .standard-abi:hover { background: var(--contracts-soft); }
+    .standard-abi:last-child { border-radius: 0 0 14px 14px; }
+    .ui-notice { margin: 14px; }
 }

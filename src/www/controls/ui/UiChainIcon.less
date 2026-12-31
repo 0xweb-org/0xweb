@@ -1,0 +1,28 @@
+.ui-chain-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    border-radius: 6px;
+    color: #2563eb;
+    background: #eff6ff;
+    background: color-mix(in srgb, currentColor 9%, white);
+    svg { width: 13px; height: 13px; }
+    svg > :not(.dot) { display: none; }
+
+    &[data-chain='eth'] { color: #4f46e5; }
+    &[data-chain='polygon'] { color: #7c3aed; }
+    &[data-chain='hardhat'] { color: #ca8a04; }
+    &[data-chain='arbitrum'] { color: #0284c7; }
+    &[data-chain='bsc'] { color: #db9404; }
+    &[data-chain='optimism'], &[data-chain='avalanche'] { color: #e11d48; }
+    &[data-chain='gnosis'], &[data-chain='xdai'] { color: #059669; }
+
+    &[data-chain='eth'], &[data-chain='polygon'], &[data-chain='hardhat'] {
+        .dot { display: none; }
+    }
+    &[data-chain='eth'] .eth, &[data-chain='polygon'] .polygon, &[data-chain='hardhat'] .hardhat {
+        display: block;
+    }
+}

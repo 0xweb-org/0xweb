@@ -18,9 +18,9 @@
     .block-picker-trigger svg { width: 16px; height: 16px; flex-shrink: 0; }
     .block-picker-chevron { color: var(--text-muted); transition: transform 150ms ease; }
     .block-picker-trigger[aria-expanded='true'], .block-picker-trigger:focus-visible {
-        border-color: var(--action-blue, #0070f3);
-        outline: 2px solid rgba(0, 112, 243, 0.18);
-        outline-offset: 1px;
+        border-color: var(--input-focus-border);
+        outline: 2px solid transparent;
+        box-shadow: var(--input-focus-ring);
     }
     .block-picker-trigger[aria-expanded='true'] .block-picker-chevron { transform: rotate(180deg); }
     .block-picker-overlay { position: absolute; top: calc(100% + 8px); left: 0; width: 312px; max-width: calc(100vw - 64px); padding: 16px; z-index: 60; display: flex; flex-direction: column; gap: 14px; background: white; border: 1px solid var(--border-rule); border-radius: 12px; box-shadow: 0 12px 32px #00000014; animation: block-picker-in 140ms ease-out; }

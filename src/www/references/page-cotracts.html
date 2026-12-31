@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contracts — 0xweb</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Light grounds (from 0xweb reference) */
+      --bg-page: #ffffff;
+      --bg-surface: #fefefe;
+      --bg-subtle: #f8fafc;
+      --bg-select: #f1f5f9;
+      --border-soft: #f0f2f5;
+      --border-default: #e2e8f0;
+      --border-input: #e5e7eb;
+
+      /* Ink */
+      --ink-primary: #0f172a;
+      --ink-secondary: #64748b;
+      --ink-muted: #94a3b8;
+
+      /* Accents */
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-blue-soft: #eff6ff;
+      --accent-blue-border: #bfdbfe;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+
+      /* Layout & Radii */
+      --container-max: 1188px;
+      --side-pad: 24px;
+      --r-sm: 6px;
+      --r-md: 8px;
+      --r-lg: 10px;
+      --r-xl: 14px;
+
+      /* Shadows */
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scrollbar-gutter: stable;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-sans);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    input {
+      font-family: inherit;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .container {
+      width: 100%;
+      max-width: calc(var(--container-max) + var(--side-pad) * 2);
+      margin: 0 auto;
+      padding-left: var(--side-pad);
+      padding-right: var(--side-pad);
+    }
+
+    /* ============================================================
+       APPLICATION HEADER
+    ============================================================ */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      line-height: 20px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--accent-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .app-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .app-nav-link {
+      position: relative;
+      height: 60px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: color 150ms ease;
+    }
+
+    .app-nav-link:hover {
+      color: var(--ink-primary);
+    }
+
+    .app-nav-link.is-active {
+      color: var(--ink-primary);
+    }
+
+    .app-nav-link.is-active::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 2px;
+      background: var(--accent-blue);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--r-md);
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-xs);
+      transition: border-color 150ms ease, background-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .wallet-btn:hover {
+      border-color: #cbd5e1;
+      background: var(--bg-subtle);
+    }
+
+    .wallet-btn.is-connected {
+      border-color: #a7f3d0;
+      background: #f0fdf4;
+      color: #065f46;
+    }
+
+    .wallet-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      display: none;
+    }
+
+    .wallet-btn.is-connected .wallet-dot {
+      display: inline-block;
+    }
+
+    /* ============================================================
+       MAIN WORKSPACE
+    ============================================================ */
+    .workspace-main {
+      flex: 1;
+      padding: 32px 0 56px;
+    }
+
+    /* Page Header */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 26px;
+      line-height: 32px;
+      font-weight: 600;
+      letter-spacing: -0.6px;
+      color: var(--ink-primary);
+    }
+
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--ink-secondary);
+    }
+
+    .page-orbital {
+      flex-shrink: 0;
+      width: 176px;
+      height: 54px;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       PRIMARY SEARCH & OPEN BAR
+    ============================================================ */
+    .search-bar-wrap {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    .search-input-group {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-sm);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .search-input-group:focus-within {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--ink-muted);
+      pointer-events: none;
+      display: inline-flex;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 82px 0 40px;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--ink-primary);
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .search-input.is-address {
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .search-input-actions {
+      position: absolute;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .input-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--r-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-secondary);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .input-icon-btn:hover {
+      background: var(--bg-select);
+      color: var(--ink-primary);
+    }
+
+    .input-icon-btn.is-hidden {
+      display: none;
+    }
+
+    /* Address Book Picker Popover */
+    .ab-popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: min(460px, 100%);
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-pop);
+      padding: 6px;
+      z-index: 30;
+      display: none;
+    }
+
+    .ab-popover.is-open {
+      display: block;
+    }
+
+    .ab-popover-head {
+      padding: 6px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .ab-popover-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      text-align: left;
+      transition: background-color 120ms ease;
+    }
+
+    .ab-popover-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .ab-popover-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .ab-popover-addr {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    /* Network Dropdown */
+    .network-dropdown {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .network-trigger {
+      height: 44px;
+      min-width: 168px;
+      padding: 0 12px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .network-trigger:hover {
+      border-color: #cbd5e1;
+      background: var(--bg-surface);
+    }
+
+    .network-trigger-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .network-chain-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .network-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 210px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-pop);
+      padding: 6px;
+      z-index: 30;
+      display: none;
+    }
+
+    .network-menu.is-open {
+      display: block;
+    }
+
+    .network-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      transition: background-color 120ms ease;
+    }
+
+    .network-option:hover {
+      background: var(--bg-subtle);
+    }
+
+    .network-option.is-selected {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+
+    .network-option-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Primary Open Button */
+    .btn-open {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: var(--r-lg);
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 150ms ease, transform 120ms ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-open:hover {
+      background: #1e293b;
+    }
+
+    .btn-open.is-ready {
+      background: var(--accent-blue);
+    }
+
+    .btn-open.is-ready:hover {
+      background: var(--accent-blue-hover);
+    }
+
+    .btn-open:active {
+      transform: translateY(1px);
+    }
+
+    .btn-open svg {
+      transition: transform 150ms ease;
+    }
+
+    .btn-open:hover svg {
+      transform: translateX(2px);
+    }
+
+    /* ============================================================
+       NAVIGATION TABS
+    ============================================================ */
+    .tabs-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-default);
+      margin-bottom: 18px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      position: relative;
+      height: 40px;
+      padding: 0 12px 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 150ms ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink-primary);
+    }
+
+    .tab-btn.is-active {
+      color: var(--ink-primary);
+    }
+
+    .tab-btn svg {
+      color: var(--ink-muted);
+      transition: color 150ms ease;
+    }
+
+    .tab-btn.is-active svg {
+      color: var(--accent-blue);
+    }
+
+    .tab-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-select);
+      color: var(--ink-secondary);
+    }
+
+    .tab-btn.is-active .tab-count {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+
+    .tab-indicator {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      height: 2px;
+      background: var(--accent-blue);
+      border-radius: 2px 2px 0 0;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ============================================================
+       SURFACE CARD & CONTRACT LIST
+    ============================================================ */
+    .surface-card {
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+
+    .list-header {
+      display: grid;
+      grid-template-columns: 152px 1fr 140px;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-default);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .list-header-actions {
+      text-align: right;
+    }
+
+    .contract-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .contract-row {
+      display: grid;
+      grid-template-columns: 152px 1fr 140px;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      transition: background-color 120ms ease;
+      cursor: pointer;
+    }
+
+    .contract-row:last-child {
+      border-bottom: none;
+    }
+
+    .contract-row:hover {
+      background: var(--bg-subtle);
+    }
+
+    /* Network Badge */
+    .net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .net-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .net-eth { background: #eef2ff; color: #4f46e5; }
+    .net-polygon { background: #f3e8ff; color: #7c3aed; }
+    .net-base { background: #eff6ff; color: #2563eb; }
+    .net-arbitrum { background: #e0f2fe; color: #0284c7; }
+    .net-hardhat { background: #fefce8; color: #ca8a04; }
+
+    /* Contract Identity (Two-line: Name + Monospace Address) */
+    .contract-id {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .identicon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-subtle);
+      flex-shrink: 0;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .contract-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .contract-name-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .contract-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 120ms ease;
+    }
+
+    .contract-row:hover .contract-name {
+      color: var(--accent-blue);
+    }
+
+    .contract-address {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Account Type Badges (Address Book) */
+    .type-badge {
+      font-size: 10.5px;
+      line-height: 14px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+    }
+
+    .type-Contract { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+    .type-Token { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .type-Safe { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .type-Timelock { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .type-Zodiac { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+
+    /* Row Actions */
+    .row-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .row-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--r-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .row-action-btn:hover {
+      background: #ffffff;
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .row-action-btn--add:hover {
+      color: var(--accent-blue);
+    }
+
+    .row-action-btn--danger:hover {
+      color: var(--accent-red);
+      background: #fef2f2;
+    }
+
+    .row-chevron {
+      color: var(--ink-muted);
+      margin-left: 2px;
+      transition: transform 140ms ease, color 140ms ease;
+    }
+
+    .contract-row:hover .row-chevron {
+      color: var(--accent-blue);
+      transform: translateX(2px);
+    }
+
+    /* ============================================================
+       STANDARD ABIs TAB
+    ============================================================ */
+    .abi-filter-bar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-default);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .abi-filter-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+    }
+
+    .abi-filter-wrap svg {
+      position: absolute;
+      left: 11px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .abi-filter-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 12px 0 32px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      background: #ffffff;
+      font-size: 13px;
+      color: var(--ink-primary);
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .abi-filter-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .abi-filter-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .abi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      transition: background-color 120ms ease;
+    }
+
+    .abi-row:last-child {
+      border-bottom: none;
+    }
+
+    .abi-row:hover {
+      background: var(--bg-subtle);
+    }
+
+    .abi-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .abi-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--r-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      color: var(--accent-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .abi-name {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .abi-desc {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-top: 1px;
+    }
+
+    .btn-secondary {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-md);
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-blue-border);
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+
+    /* ============================================================
+       EMPTY STATES
+    ============================================================ */
+    .empty-state {
+      padding: 56px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-title {
+      margin: 4px 0 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .empty-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      max-width: 340px;
+    }
+
+    .empty-action {
+      margin-top: 6px;
+    }
+
+    /* ============================================================
+       TOAST FEEDBACK
+    ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 60;
+      padding: 10px 14px;
+      border-radius: var(--r-md);
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-pop);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ============================================================
+       PANEL VISIBILITY
+    ============================================================ */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.is-active {
+      display: block;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 860px) {
+      .list-header {
+        grid-template-columns: 120px 1fr 112px;
+      }
+      .contract-row {
+        grid-template-columns: 120px 1fr 112px;
+      }
+      .page-orbital {
+        display: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      :root {
+        --side-pad: 16px;
+      }
+
+      .app-nav {
+        display: none;
+      }
+
+      .search-bar-wrap {
+        flex-wrap: wrap;
+      }
+
+      .search-input-group {
+        flex: 1 1 100%;
+      }
+
+      .network-dropdown {
+        flex: 1;
+      }
+
+      .network-trigger {
+        width: 100%;
+      }
+
+      .list-header {
+        display: none;
+      }
+
+      .contract-row {
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      .net-pill {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap">
+</head>
+<body>
+
+  <!-- ============================================================
+       APPLICATION HEADER
+  ============================================================ -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a href="/" class="brand" aria-label="0xweb home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="8 6 2 12 8 18"></polyline>
+              <polyline points="16 6 22 12 16 18"></polyline>
+            </svg>
+          </span>
+          <span>0xweb</span>
+        </a>
+
+        <nav class="app-nav" aria-label="Application sections">
+          <a href="#contracts" class="app-nav-link is-active" aria-current="page">Contracts</a>
+          <a href="#intents" class="app-nav-link">Intents</a>
+          <a href="#accounts" class="app-nav-link">Accounts</a>
+          <a href="#devbook" class="app-nav-link">DevBook</a>
+        </nav>
+      </div>
+
+      <button type="button" class="wallet-btn" id="walletBtn">
+        <span class="wallet-dot" aria-hidden="true"></span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+          <path d="M16 12h4"></path>
+        </svg>
+        <span id="walletLabel">Connect wallet</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN WORKSPACE
+  ============================================================ -->
+  <main class="workspace-main">
+    <div class="container">
+
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Contracts</h1>
+          <p class="page-subtitle">Explore and interact with smart contracts across EVM networks.</p>
+        </div>
+
+        <!-- Subtle space-themed orbital illustration -->
+        <svg class="page-orbital" viewBox="0 0 176 54" fill="none" aria-hidden="true">
+          <ellipse cx="96" cy="30" rx="72" ry="16" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" transform="rotate(-7 96 30)" />
+          <circle cx="34" cy="14" r="1.5" fill="#94a3b8" />
+          <circle cx="156" cy="12" r="1.5" fill="#94a3b8" />
+          <circle cx="122" cy="44" r="1.2" fill="#cbd5e1" />
+          <!-- Small subtle satellite / planet -->
+          <circle cx="48" cy="34" r="4" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.2" />
+          <!-- Mini rocket on orbital path -->
+          <g transform="translate(124, 9) rotate(24)">
+            <path d="M8 0 C11 4 12 10 11 16 L5 16 C4 10 5 4 8 0 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="1.1" />
+            <circle cx="8" cy="8.5" r="1.8" fill="#2563eb" />
+            <path d="M5 13 L2.5 16.5 L5.5 15.5 Z" fill="#94a3b8" />
+            <path d="M11 13 L13.5 16.5 L10.5 15.5 Z" fill="#94a3b8" />
+            <path d="M6.5 16.5 Q8 20.5 9.5 16.5 Z" fill="#f59e0b" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Primary Contract Search & Open Control -->
+      <div class="search-bar-wrap">
+        <div class="search-input-group">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+          </span>
+
+          <input
+            type="text"
+            id="contractSearchInput"
+            class="search-input"
+            placeholder="Search by name or enter a contract address"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search by name or enter a contract address"
+          />
+
+          <div class="search-input-actions">
+            <button type="button" class="input-icon-btn is-hidden" id="clearSearchBtn" title="Clear search" aria-label="Clear search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+            <button type="button" class="input-icon-btn" id="abPickerBtn" title="Pick from address book" aria-label="Pick from address book" aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                <circle cx="12" cy="9" r="2"></circle>
+                <path d="M9.5 14c.6-1.2 1.5-1.8 2.5-1.8s1.9.6 2.5 1.8"></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Address Book Quick Picker -->
+          <div class="ab-popover" id="abPopover" role="listbox" aria-label="Address book quick picker"></div>
+        </div>
+
+        <!-- Network Dropdown -->
+        <div class="network-dropdown" id="networkDropdown">
+          <button type="button" class="network-trigger" id="networkTrigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="network-trigger-left" id="networkTriggerContent"></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-muted)" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="network-menu" id="networkMenu" role="listbox" aria-label="Select blockchain network"></div>
+        </div>
+
+        <!-- Open Button -->
+        <button type="button" class="btn-open" id="openContractBtn">
+          <span>Open</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="13 6 19 12 13 18"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tabs-bar" role="tablist" aria-label="Contract views" id="workspaceTabs">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="installed">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span>Installed</span>
+          <span class="tab-count" id="countInstalled">8</span>
+        </button>
+
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="addressbook">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Address book</span>
+          <span class="tab-count" id="countAddressBook">5</span>
+        </button>
+
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="recent">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+          <span>Recent</span>
+          <span class="tab-count" id="countRecent">3</span>
+        </button>
+
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="abis">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="8 6 2 12 8 18"></polyline>
+            <polyline points="16 6 22 12 16 18"></polyline>
+          </svg>
+          <span>Standard ABIs</span>
+          <span class="tab-count" id="countAbis">124</span>
+        </button>
+
+        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+      </div>
+
+      <!-- TAB 1: INSTALLED -->
+      <section class="tab-panel is-active" role="tabpanel" data-panel="installed">
+        <div class="surface-card" id="installedContainer"></div>
+      </section>
+
+      <!-- TAB 2: ADDRESS BOOK -->
+      <section class="tab-panel" role="tabpanel" data-panel="addressbook">
+        <div class="surface-card" id="addressBookContainer"></div>
+      </section>
+
+      <!-- TAB 3: RECENT -->
+      <section class="tab-panel" role="tabpanel" data-panel="recent">
+        <div class="surface-card" id="recentContainer"></div>
+      </section>
+
+      <!-- TAB 4: STANDARD ABIs -->
+      <section class="tab-panel" role="tabpanel" data-panel="abis">
+        <div class="surface-card">
+          <div class="abi-filter-bar">
+            <div class="abi-filter-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+              </svg>
+              <input type="text" id="abiFilterInput" class="abi-filter-input" placeholder="Filter by standard or description" aria-label="Filter standard ABIs" />
+            </div>
+            <span class="network-chain-id" id="abiCountLabel">10 of 124 standards</span>
+          </div>
+          <div id="abisContainer"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* ============================================================
+         NETWORK METADATA & ICONS
+      ============================================================ */
+      const NETWORKS = [
+        { id: 'eth', name: 'Ethereum', short: 'eth', chainId: '1', cls: 'net-eth', icon: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L5.5 12.2 12 16l6.5-3.8L12 2zm0 15.6L5.5 13.8 12 22l6.5-8.2-6.5 3.8z"/></svg>' },
+        { id: 'polygon', name: 'Polygon', short: 'polygon', chainId: '137', cls: 'net-polygon', icon: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/></svg>' },
+        { id: 'base', name: 'Base', short: 'base', chainId: '8453', cls: 'net-base', icon: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>' },
+        { id: 'arbitrum', name: 'Arbitrum', short: 'arb', chainId: '42161', cls: 'net-arbitrum', icon: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3l8 16H4L12 3z"/></svg>' },
+        { id: 'hardhat', name: 'Hardhat', short: 'hardhat', chainId: '31337', cls: 'net-hardhat', icon: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a8 8 0 0 1 16 0"/><line x1="2" y1="15" x2="22" y2="15"/><line x1="12" y1="7" x2="12" y2="15"/></svg>' }
+      ];
+
+      const getNetwork = (id) => NETWORKS.find((n) => n.id === id) || NETWORKS[0];
+
+      /* ============================================================
+         REALISTIC DATASET
+      ============================================================ */
+      const installedContracts = [
+        { network: 'eth', name: 'WETH', address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' },
+        { network: 'eth', name: 'ChainlinkOracleEth', address: '0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419' },
+        { network: 'eth', name: 'UniswapV3Router', address: '0xE592427A0AEce92De3Edee1F18E0157C05861564' },
+        { network: 'eth', name: 'StrataCDO', address: '0x7A250d5630B4cF539739dF2C5dAcb4c659F2488D' },
+        { network: 'polygon', name: 'USDC', address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359' },
+        { network: 'base', name: 'WrappedEther', address: '0x4200000000000000000000000000000000000006' },
+        { network: 'hardhat', name: 'StorageCounter', address: '0x5FbDB2315678afecb367f032d93F642f64180aa3' },
+        { network: 'hardhat', name: 'TestVault', address: '0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512' }
+      ];
+
+      let addressBookContracts = [
+        { network: 'eth', name: 'Treasury Safe', address: '0x849D52316331967b6fF1198e5E32A0eB168D039d', type: 'Safe' },
+        { network: 'eth', name: 'USDC', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', type: 'Token' },
+        { network: 'eth', name: 'Protocol Timelock', address: '0x1a9C8182C09F50C8318d769245beA52c32BE35BC', type: 'Timelock' },
+        { network: 'polygon', name: 'Reality Zodiac Module', address: '0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67', type: 'Zodiac' },
+        { network: 'base', name: 'Aero Router', address: '0xcF77a3Ba9A5CA399B7c97c74d54e5b1Beb874E43', type: 'Contract' }
+      ];
+
+      let recentContracts = [
+        { network: 'eth', name: 'AavePoolV3', address: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2' },
+        { network: 'eth', name: 'USDC', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' },
+        { network: 'base', name: 'cbBTC', address: '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf' }
+      ];
+
+      const standardAbis = [
+        { name: 'ERC20', desc: 'Fungible tokens with balances, transfers and spending allowances.' },
+        { name: 'ERC721', desc: 'Non-fungible tokens with ownership, approvals and transfers.' },
+        { name: 'ERC1155', desc: 'Multiple token types with single and batch transfers.' },
+        { name: 'ERC4626', desc: 'Tokenized vaults with deposits, withdrawals and share accounting.' },
+        { name: 'Ownable', desc: 'Contract ownership and ownership transfer management.' },
+        { name: 'AccessControl', desc: 'Role-based permissions and administration.' },
+        { name: 'TimelockController', desc: 'Schedule and execute delayed contract operations.' },
+        { name: 'Pausable', desc: 'Emergency stop mechanism to pause and unpause contract calls.' },
+        { name: 'Governor', desc: 'On-chain governance proposals, voting and execution.' },
+        { name: 'ReentrancyGuard', desc: 'Protection against nested reentrant function calls.' }
+      ];
+
+      /* ============================================================
+         STATE
+      ============================================================ */
+      let activeTab = 'installed';
+      let selectedNetworkId = 'eth';
+      let searchQuery = '';
+      let abiQuery = '';
+      let walletConnected = false;
+
+      /* ============================================================
+         HELPERS
+      ============================================================ */
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2000);
+      }
+
+      function generateIdenticon(address) {
+        const seed = address.toLowerCase().replace(/^0x/, '');
+        const hue = (parseInt(seed.slice(0, 4), 16) || 215) % 360;
+        const c1 = `hsl(${hue}, 70%, 52%)`;
+        const c2 = `hsl(${(hue + 38) % 360}, 65%, 82%)`;
+        let rects = '';
+        for (let i = 0; i < 9; i++) {
+          const code = seed.charCodeAt(i % seed.length) || 48;
+          if (code % 2 === 0) {
+            const x = (i % 3) * 8 + 3;
+            const y = Math.floor(i / 3) * 8 + 3;
+            rects += `<rect x="${x}" y="${y}" width="6" height="6" rx="1.5" fill="${i % 2 === 0 ? c1 : c2}" />`;
+          }
+        }
+        return `<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">${rects}</svg>`;
+      }
+
+      function isSavedInAddressBook(address, network) {
+        return addressBookContracts.some(
+          (c) => c.address.toLowerCase() === address.toLowerCase() && c.network === network
+        );
+      }
+
+      function getExplorerUrl(network, address) {
+        const map = {
+          eth: 'https://etherscan.io/address/',
+          polygon: 'https://polygonscan.com/address/',
+          base: 'https://basescan.org/address/',
+          arbitrum: 'https://arbiscan.io/address/',
+          hardhat: '#'
+        };
+        return (map[network] || map.eth) + address;
+      }
+
+      function renderEmptyState(kind) {
+        const presets = {
+          search: {
+            title: 'No matching contracts',
+            desc: 'Try another name or paste a full 0x contract address and click Open.',
+            svg: `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
+              <ellipse cx="32" cy="28" rx="26" ry="10" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="3 3" transform="rotate(-10 32 28)"/>
+              <circle cx="32" cy="26" r="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+              <circle cx="52" cy="12" r="1.5" fill="#94a3b8"/>
+              <circle cx="12" cy="14" r="1.2" fill="#cbd5e1"/>
+            </svg>`
+          },
+          installed: {
+            title: 'No installed contracts',
+            desc: 'Install contracts via CLI with 0xweb i <address> or open one directly above.',
+            svg: `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
+              <path d="M32 8L48 17v18L32 44 16 35V17l16-9z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+              <path d="M16 17l16 9 16-9M32 26v18" stroke="#cbd5e1" stroke-width="1.2"/>
+            </svg>`
+          },
+          addressbook: {
+            title: 'Address book is empty',
+            desc: 'Save frequently used contracts, Safes and tokens for quick access.',
+            svg: `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
+              <rect x="18" y="8" width="28" height="36" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+              <line x1="25" y1="18" x2="39" y2="18" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="25" y1="25" x2="35" y2="25" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>`
+          },
+          recent: {
+            title: 'No recent contracts',
+            desc: 'Contracts you open will appear here for fast switching.',
+            svg: `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
+              <circle cx="32" cy="26" r="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+              <polyline points="32 17 32 26 38 30" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+          }
+        };
+        const p = presets[kind] || presets.search;
+        return `
+          <div class="empty-state">
+            ${p.svg}
+            <h3 class="empty-title">${p.title}</h3>
+            <p class="empty-desc">${p.desc}</p>
+          </div>
+        `;
+      }
+
+      /* ============================================================
+         RENDER CONTRACT LISTS (INSTALLED, ADDRESS BOOK, RECENT)
+      ============================================================ */
+      function renderContractList(containerId, items, mode) {
+        const container = document.getElementById(containerId);
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = q
+          ? items.filter((c) => c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q) || c.network.toLowerCase().includes(q))
+          : items;
+
+        if (filtered.length === 0) {
+          container.innerHTML = renderEmptyState(q ? 'search' : mode);
+          return;
+        }
+
+        const rowsHtml = filtered.map((item) => {
+          const net = getNetwork(item.network);
+          const typeBadge = item.type ? `<span class="type-badge type-${item.type}">${item.type}</span>` : '';
+          const showAdd = mode === 'recent' && !isSavedInAddressBook(item.address, item.network);
+          const showRemove = mode === 'recent';
+
+          return `
+            <li class="contract-row" data-open-addr="${item.address}" data-open-net="${item.network}" data-open-name="${item.name}">
+              <div class="net-pill">
+                <span class="net-icon ${net.cls}" aria-hidden="true">${net.icon}</span>
+                <span>${net.name}</span>
+              </div>
+
+              <div class="contract-id">
+                <span class="identicon">${generateIdenticon(item.address)}</span>
+                <div class="contract-meta">
+                  <div class="contract-name-line">
+                    <span class="contract-name">${item.name}</span>
+                    ${typeBadge}
+                  </div>
+                  <span class="contract-address">${item.address}</span>
+                </div>
+              </div>
+
+              <div class="row-actions">
+                ${showAdd ? `
+                  <button type="button" class="row-action-btn row-action-btn--add" data-add-ab="${item.address}" data-net="${item.network}" data-name="${item.name}" title="Add to address book" aria-label="Add ${item.name} to address book">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                  </button>
+                ` : ''}
+                ${showRemove ? `
+                  <button type="button" class="row-action-btn row-action-btn--danger" data-remove-recent="${item.address}" data-net="${item.network}" title="Remove from recent" aria-label="Remove ${item.name} from recent">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                  </button>
+                ` : ''}
+                <button type="button" class="row-action-btn" data-copy-addr="${item.address}" title="Copy address" aria-label="Copy address">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+                ${item.network !== 'hardhat' ? `
+                  <a href="${getExplorerUrl(item.network, item.address)}" target="_blank" rel="noopener" class="row-action-btn" data-stop-row title="View on block explorer" aria-label="View on block explorer">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                  </a>
+                ` : ''}
+                <span class="row-chevron" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </span>
+              </div>
+            </li>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="list-header">
+            <span>Network</span>
+            <span>Contract</span>
+            <span class="list-header-actions">Actions</span>
+          </div>
+          <ul class="contract-list">${rowsHtml}</ul>
+        `;
+      }
+
+      /* ============================================================
+         RENDER STANDARD ABIs
+      ============================================================ */
+      function renderStandardAbis() {
+        const container = document.getElementById('abisContainer');
+        const countLabel = document.getElementById('abiCountLabel');
+        const q = abiQuery.trim().toLowerCase();
+        const filtered = q
+          ? standardAbis.filter((a) => a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q))
+          : standardAbis;
+
+        countLabel.textContent = q
+          ? `${filtered.length} matching`
+          : `${filtered.length} of 124 standards`;
+
+        if (filtered.length === 0) {
+          container.innerHTML = renderEmptyState('search');
+          return;
+        }
+
+        container.innerHTML = filtered.map((abi) => `
+          <div class="abi-row">
+            <div class="abi-left">
+              <span class="abi-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                  <polyline points="16 6 22 12 16 18"></polyline>
+                </svg>
+              </span>
+              <div>
+                <div class="abi-name">${abi.name}</div>
+                <div class="abi-desc">${abi.desc}</div>
+              </div>
+            </div>
+            <button type="button" class="btn-secondary" data-open-abi="${abi.name}">
+              <span>Open</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      /* ============================================================
+         RENDER NETWORK DROPDOWN & ADDRESS BOOK POPOVER
+      ============================================================ */
+      function renderNetworkDropdown() {
+        const current = getNetwork(selectedNetworkId);
+        document.getElementById('networkTriggerContent').innerHTML = `
+          <span class="net-icon ${current.cls}" aria-hidden="true">${current.icon}</span>
+          <span>${current.short}</span>
+          <span class="network-chain-id">${current.chainId}</span>
+        `;
+
+        document.getElementById('networkMenu').innerHTML = NETWORKS.map((n) => `
+          <button type="button" class="network-option ${n.id === selectedNetworkId ? 'is-selected' : ''}" data-select-net="${n.id}" role="option" aria-selected="${n.id === selectedNetworkId}">
+            <span class="network-option-left">
+              <span class="net-icon ${n.cls}" aria-hidden="true">${n.icon}</span>
+              <span>${n.name}</span>
+            </span>
+            <span class="network-chain-id">${n.chainId}</span>
+          </button>
+        `).join('');
+      }
+
+      function renderAbPopover() {
+        const pop = document.getElementById('abPopover');
+        if (addressBookContracts.length === 0) {
+          pop.innerHTML = `<div class="ab-popover-head">Address book is empty</div>`;
+          return;
+        }
+        pop.innerHTML = `
+          <div class="ab-popover-head">Address book</div>
+          ${addressBookContracts.map((c) => `
+            <button type="button" class="ab-popover-item" data-pick-addr="${c.address}" data-pick-net="${c.network}">
+              <span class="ab-popover-name">${c.name}</span>
+              <span class="ab-popover-addr">${c.address.slice(0, 8)}…${c.address.slice(-6)}</span>
+            </button>
+          `).join('')}
+        `;
+      }
+
+      function updateCounts() {
+        document.getElementById('countInstalled').textContent = installedContracts.length;
+        document.getElementById('countAddressBook').textContent = addressBookContracts.length;
+        document.getElementById('countRecent').textContent = recentContracts.length;
+      }
+
+      function renderAll() {
+        updateCounts();
+        renderContractList('installedContainer', installedContracts, 'installed');
+        renderContractList('addressBookContainer', addressBookContracts, 'addressbook');
+        renderContractList('recentContainer', recentContracts, 'recent');
+        renderStandardAbis();
+        renderNetworkDropdown();
+        renderAbPopover();
+      }
+
+      /* ============================================================
+         TABS & SLIDING INDICATOR
+      ============================================================ */
+      const tabBtns = document.querySelectorAll('#workspaceTabs .tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      const tabIndicator = document.getElementById('tabIndicator');
+
+      function positionIndicator(btn) {
+        if (!btn || !tabIndicator) return;
+        tabIndicator.style.width = btn.offsetWidth + 'px';
+        tabIndicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          tabBtns.forEach((b) => {
+            b.classList.toggle('is-active', b === btn);
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          tabPanels.forEach((p) => {
+            p.classList.toggle('is-active', p.dataset.panel === activeTab);
+          });
+          positionIndicator(btn);
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        const current = document.querySelector('#workspaceTabs .tab-btn.is-active');
+        positionIndicator(current);
+      });
+
+      /* ============================================================
+         INTERACTIONS
+      ============================================================ */
+      const searchInput = document.getElementById('contractSearchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const openBtn = document.getElementById('openContractBtn');
+      const abPickerBtn = document.getElementById('abPickerBtn');
+      const abPopover = document.getElementById('abPopover');
+      const networkTrigger = document.getElementById('networkTrigger');
+      const networkMenu = document.getElementById('networkMenu');
+      const abiFilterInput = document.getElementById('abiFilterInput');
+      const walletBtn = document.getElementById('walletBtn');
+      const walletLabel = document.getElementById('walletLabel');
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        const isAddr = /^0x[a-fA-F0-9]{4,}$/.test(searchQuery.trim());
+        searchInput.classList.toggle('is-address', isAddr);
+        openBtn.classList.toggle('is-ready', isAddr);
+        clearSearchBtn.classList.toggle('is-hidden', searchQuery.length === 0);
+        renderAll();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        searchInput.classList.remove('is-address');
+        openBtn.classList.remove('is-ready');
+        clearSearchBtn.classList.add('is-hidden');
+        searchInput.focus();
+        renderAll();
+      });
+
+      openBtn.addEventListener('click', () => {
+        const val = searchInput.value.trim();
+        const net = getNetwork(selectedNetworkId);
+        if (!val) {
+          searchInput.focus();
+          showToast('Enter a contract address or name to open');
+          return;
+        }
+        showToast(`Opening ${val.length > 20 ? val.slice(0, 10) + '…' + val.slice(-6) : val} on ${net.name}`);
+      });
+
+      abiFilterInput.addEventListener('input', () => {
+        abiQuery = abiFilterInput.value;
+        renderStandardAbis();
+      });
+
+      // Toggle Address Book Popover
+      abPickerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = abPopover.classList.toggle('is-open');
+        abPickerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        networkMenu.classList.remove('is-open');
+      });
+
+      // Toggle Network Dropdown
+      networkTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = networkMenu.classList.toggle('is-open');
+        networkTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        abPopover.classList.remove('is-open');
+      });
+
+      // Wallet Connect Toggle
+      walletBtn.addEventListener('click', () => {
+        walletConnected = !walletConnected;
+        walletBtn.classList.toggle('is-connected', walletConnected);
+        walletLabel.textContent = walletConnected ? '0xF047…88a1' : 'Connect wallet';
+        showToast(walletConnected ? 'Wallet connected' : 'Wallet disconnected');
+      });
+
+      // Delegated Clicks
+      document.addEventListener('click', (e) => {
+        // Close popovers on outside click
+        if (!e.target.closest('#networkDropdown')) {
+          networkMenu.classList.remove('is-open');
+          networkTrigger.setAttribute('aria-expanded', 'false');
+        }
+        if (!e.target.closest('.search-input-group')) {
+          abPopover.classList.remove('is-open');
+          abPickerBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        // Select network
+        const netOpt = e.target.closest('[data-select-net]');
+        if (netOpt) {
+          selectedNetworkId = netOpt.dataset.selectNet;
+          networkMenu.classList.remove('is-open');
+          renderNetworkDropdown();
+          return;
+        }
+
+        // Pick from address book popover
+        const pickItem = e.target.closest('[data-pick-addr]');
+        if (pickItem) {
+          searchInput.value = pickItem.dataset.pickAddr;
+          searchQuery = pickItem.dataset.pickAddr;
+          selectedNetworkId = pickItem.dataset.pickNet;
+          searchInput.classList.add('is-address');
+          openBtn.classList.add('is-ready');
+          clearSearchBtn.classList.remove('is-hidden');
+          abPopover.classList.remove('is-open');
+          renderAll();
+          return;
+        }
+
+        // Copy address
+        const copyBtn = e.target.closest('[data-copy-addr]');
+        if (copyBtn) {
+          e.stopPropagation();
+          const addr = copyBtn.dataset.copyAddr;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(addr).catch(() => {});
+          }
+          showToast('Address copied to clipboard');
+          return;
+        }
+
+        // Add to address book from recent
+        const addBtn = e.target.closest('[data-add-ab]');
+        if (addBtn) {
+          e.stopPropagation();
+          addressBookContracts.unshift({
+            network: addBtn.dataset.net,
+            name: addBtn.dataset.name,
+            address: addBtn.dataset.addAb,
+            type: 'Contract'
+          });
+          renderAll();
+          showToast(`Saved ${addBtn.dataset.name} to Address book`);
+          return;
+        }
+
+        // Remove from recent
+        const removeBtn = e.target.closest('[data-remove-recent]');
+        if (removeBtn) {
+          e.stopPropagation();
+          const addr = removeBtn.dataset.removeRecent;
+          const net = removeBtn.dataset.net;
+          recentContracts = recentContracts.filter((c) => !(c.address === addr && c.network === net));
+          renderAll();
+          showToast('Removed from recent history');
+          return;
+        }
+
+        // Stop row click on explorer links
+        if (e.target.closest('[data-stop-row]')) return;
+
+        // Open Standard ABI
+        const abiBtn = e.target.closest('[data-open-abi]');
+        if (abiBtn) {
+          const abiName = abiBtn.dataset.openAbi;
+          const addr = searchInput.value.trim();
+          const net = getNetwork(selectedNetworkId);
+          showToast(
+            addr
+              ? `Opening ${addr.slice(0, 10)}… with ${abiName} ABI on ${net.name}`
+              : `Opening ${abiName} standard ABI on ${net.name}`
+          );
+          return;
+        }
+
+        // Open Contract Row
+        const row = e.target.closest('.contract-row');
+        if (row) {
+          const net = getNetwork(row.dataset.openNet);
+          showToast(`Opening ${row.dataset.openName} on ${net.name}`);
+        }
+      });
+
+      // Init
+      renderAll();
+      positionIndicator(document.querySelector('#workspaceTabs .tab-btn.is-active'));
+    })();
+  </script>
+</body>
+</html>

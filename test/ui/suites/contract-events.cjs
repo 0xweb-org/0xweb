@@ -124,7 +124,14 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("calls[1].cursor==='older' && document.querySelector('.events-newer').offsetHeight && document.querySelector('.events-footer').innerText.includes('No more')"),'older cursor replaces page and enables newer navigation');
     check(await evaluate("!document.querySelector('.events-loading')?.offsetHeight && document.querySelector('.events-entry').offsetHeight > 0"), 'loaded rows replace the spinner');
     await screenshot('history');
-    await edit('.events-selector','Transfer(address,address,uint256)');
+    await evaluate(`window.previousSummary = summaryArgs;
+        window.dates = () => Array.from(document.querySelectorAll('.events-filters input[type=datetime-local]'), el => el.value).join(',');
+        window.previousDates = dates();
+        document.querySelector('.heat-label[title^="Approval("]').click()`);
+    check(await evaluate(`document.querySelector('.events-selector').value === 'Approval(address,address,uint256)'
+        && dates() === previousDates && calls.length === 2 && summaryArgs === previousSummary
+        && document.querySelectorAll('.events-entry').length === 2`), 'event label only preselects the filter without changing dates or loading results');
+    await evaluate(`document.querySelector('.heat-label[title^="Transfer("]').click()`);
     await until("document.querySelectorAll('.events-parameter').length===3");
     await edit('.events-parameter','invalid');
     await evaluate("document.querySelector('.events-load button, button.events-load').click()");

@@ -16,9 +16,13 @@
     strong { font-weight: 500; overflow-wrap: anywhere; }
     svg { flex: none; color: var(--ink-muted); }
 }
+.account-picker-trigger:focus-visible,
 .account-picker:has(:popover-open) .account-picker-trigger {
-    border-color: var(--action-blue);
-    box-shadow: 0 0 0 3px #0070f31c;
+    border-color: var(--input-focus-border);
+    outline: 2px solid transparent;
+    box-shadow: var(--input-focus-ring);
+}
+.account-picker:has(:popover-open) .account-picker-trigger {
     svg { transform: rotate(180deg); }
 }
 .account-picker-info { display: grid; min-width: 0; gap: 2px; }

@@ -22,6 +22,11 @@
         &:empty { display: none; }
     }
     .heat-label {
+        border: 0;
+        text-align: left;
+        &:disabled { cursor: default; }
+        &:enabled:hover, &:focus-visible { color: var(--action-blue); }
+        &:focus-visible { outline-offset: -2px; }
         font-size: 13px;
         overflow: hidden;
         white-space: nowrap;

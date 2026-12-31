@@ -1,6 +1,30 @@
 define UiIcon as span {
 
     switch (this.attr.name) {
+        case ('search') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M16 16l5 5';
+            }
+        }
+        case ('chevron') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='M9 6l6 6-6 6';
+            }
+        }
+        case ('bookmark') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z';
+            }
+        }
+        case ('trash') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                path d='M3 6h18 M9 6V3h6v3 M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14 M10 10v7 M14 10v7';
+            }
+        }
         case ('address-book') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
                 stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {

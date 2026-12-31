@@ -1,9 +1,9 @@
 import { AbiClient, type StandardAbi } from '../../clients/AbiClient';
 
 export class StandardAbisCtr {
-    model = { busy: true, error: '', filter: '', items: [] as StandardAbi[] };
+    model = { busy: true, total: 0, error: '', filter: '', items: [] as StandardAbi[] };
     private standards: StandardAbi[] = [];
-    private abort = new AbortController();
+    private disposed = false;
 
     onRenderStart() {
         void this.load();
@@ -14,8 +14,13 @@ export class StandardAbisCtr {
         this.model.busy = true;
         this.model.error = '';
         try {
-            this.standards = await new AbiClient().standards({ signal: this.abort.signal });
+            this.standards = await new AbiClient().standards();
+            if (this.disposed) {
+                return;
+            }
+            this.model.total = this.standards.length;
             this.filter();
+            mask.Compo.signal.emitOut(this, 'listCount', this, ['standards', this.model.total]);
         } catch (error) {
             this.model.error = error.message;
         } finally {
@@ -32,6 +37,6 @@ export class StandardAbisCtr {
     }
 
     dispose() {
-        this.abort.abort();
+        this.disposed = true;
     }
 }

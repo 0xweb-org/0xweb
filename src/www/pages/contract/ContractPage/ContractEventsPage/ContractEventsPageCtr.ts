@@ -309,7 +309,12 @@ export class ContractEventsPageCtr {
 
     private renderHistoryChart() {
         if (this.root && this.summary && this.active) {
-            HistoryEventsChart.render(this.root, this.summary, this.bucket, bucket => this.selectBucket(bucket));
+            HistoryEventsChart.render(this.root, this.summary, this.bucket, bucket => this.selectBucket(bucket), signature => {
+                if (this.model.event !== signature) {
+                    this.model.event = signature;
+                    this.eventChanged();
+                }
+            });
         }
     }
 

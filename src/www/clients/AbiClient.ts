@@ -1,4 +1,5 @@
-import { TAbiItem } from '@dequanto/types/TAbi';
+import memd from 'memd';
+import type { TAbiItem } from '@dequanto/types/TAbi';
 import { $config } from '@dequanto/utils/$config';
 import { HttpClient, HttpOptions } from './HttpClient';
 
@@ -11,12 +12,14 @@ export interface StandardAbi {
 export class AbiClient {
     constructor(private http = new HttpClient()) {}
 
-    standards(options: HttpOptions = {}) {
-        return this.http.get<StandardAbi[]>('/abi/standards', options);
+    @memd.deco.memoize({ clearOnReject: true })
+    standards() {
+        return this.http.get<StandardAbi[]>('/abi/standards');
     }
 
-    standard(id: string, options: HttpOptions = {}) {
-        return this.http.get<StandardAbi & { abi: TAbiItem[] }>('/abi/standard/' + encodeURIComponent(id), options);
+    @memd.deco.memoize({ clearOnReject: true, key: (_, id: string) => id.toLowerCase() })
+    standard(id: string) {
+        return this.http.get<StandardAbi & { abi: TAbiItem[] }>('/abi/standard/' + encodeURIComponent(id));
     }
 
     get(contracts: string, chainId: string | number = 1, options: HttpOptions = {}) {

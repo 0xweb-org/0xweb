@@ -4,17 +4,21 @@ import UiIcon from './UiIcon';
 
 define UiAddressLink extends UiAddressLinkCtr {
     span .ui-address-link {
-        span .ui-address-link-address .mono title='~[bind: this.address]' > '~[bind: this.getLabel(this.address, this.short)]'
+        if (!this.attr.actionsOnly) {
+            span .ui-address-link-address .mono title='~[bind: this.address]' > '~[bind: this.getLabel(this.address, this.short)]';
+        }
         button .ui-address-link-action .ui-address-link-copy type='button' aria-label='Copy address'
             class='~[bind: this.copyFeedback ? "has-feedback" : ""]' x-tap='copyAddress' {
             UiIcon name='copy';
             span .ui-address-link-tooltip role='status' aria-live='polite' > '~[bind: this.copyHint]'
         }
-        a .ui-address-link-action href='~[bind: this.getUrl(this.address, this.chain)]'
-            title='~[bind: this.getExplorerHint(this.chain)]'
-            aria-label='~[bind: this.getExplorerHint(this.chain)]'
-            target='_blank' rel='noopener noreferrer' {
-            UiIcon name='external';
+        if (!this.attr.copyOnly) {
+            a .ui-address-link-action href='~[bind: this.getUrl(this.address, this.chain)]'
+                title='~[bind: this.getExplorerHint(this.chain)]'
+                aria-label='~[bind: this.getExplorerHint(this.chain)]'
+                target='_blank' rel='noopener noreferrer' {
+                UiIcon name='external';
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-import { AbiClient, type StandardAbi } from '../../../clients/AbiClient';
+import { AbiClient } from '../../../clients/AbiClient';
 import type { HttpOptions } from '../../../clients/HttpClient';
 import { AccountsService, type AccountAddress } from '../../../services/AccountsService';
 import type { TAbiItem } from '@dequanto/types/TAbi';
@@ -21,7 +21,6 @@ export class ContractPageCtr {
             tree: null as ReturnType<typeof ContractSourceTree.create>, relativePath: ''
         }
     };
-    private standardRequest: Promise<StandardAbi & { abi: TAbiItem[] }>;
     private sourceDeferred = false;
     private recorded = false;
     private header: Promise<void>;
@@ -55,7 +54,6 @@ export class ContractPageCtr {
         this.model.standard = new URLSearchParams(query).get('abi')?.trim() || '';
         this.model.missingAbi = false;
         this.model.showStandards = false;
-        this.standardRequest = null;
         this.recorded = false;
         this.header = this.loadHeader(addressOrName, query);
         // Recreate cached child views when the contract or network changes.
@@ -72,17 +70,8 @@ export class ContractPageCtr {
             if (!AccountsService.validAddress(address) || !/^[a-z0-9_]+$/i.test(standard)) {
                 throw new Error('Provide a contract address and valid standard ABI ID.');
             }
-            this.standardRequest ??= new AbiClient().standard(standard);
-            const request = this.standardRequest;
-            try {
-                const item = await request;
-                return item.abi;
-            } catch (error) {
-                if (request === this.standardRequest) {
-                    this.standardRequest = null;
-                }
-                throw error;
-            }
+            const item = await new AbiClient().standard(standard);
+            return item.abi;
         }
 
         let abi: TAbiItem[];

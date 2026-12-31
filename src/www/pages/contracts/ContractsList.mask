@@ -1,5 +1,7 @@
 import UiSpinner from '@controls/ui/UiSpinner';
-import UiBadge from '@controls/ui/UiBadge';
+import UiChainIcon from '@controls/ui/UiChainIcon';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiIcon from '@controls/ui/UiIcon';
 
 define ContractsList {
     .contracts-list {
@@ -10,25 +12,50 @@ define ContractsList {
             .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
         }
         +if (!busy && !error && contracts.length) {
-            .ui-table-wrap > table .ui-table {
+            table .ui-table {
                 thead > tr {
                     th > 'Network';
-                    th > 'Name';
-                    th > 'Address';
-                    @actionsHeader as=th;
+                    th > 'Contract';
+                    th > 'Actions';
                 }
                 tbody > +for (item of contracts) {
                     tr {
-                        td > UiBadge tone='info' > '~item.platform';
-                        td > a href='~item.href' x-dynamic > '~item.name';
-                        td > a href='~item.href' x-dynamic > code > '~item.address';
-                        @actions as=td;
+                        td .contract-network {
+                            span .ui-chain-icon data-chain='~item.platform' > UiChainIcon;
+                            span title='~item.platform' > '~item.network';
+                        }
+                        td .contract-identity {
+                            img .contract-identicon src='~item.icon' alt='';
+                            .contract-meta {
+                                .contract-name {
+                                    a href='~item.href' title='~item.name' x-dynamic > '~item.name';
+                                    if (item.label) {
+                                        span .account-tag data-type='~item.type' > '~item.label';
+                                    }
+                                }
+                                code title='~item.address' {
+                                    span > '~item.prefix';
+                                    '~item.suffix'
+                                }
+                            }
+                        }
+                        td .contract-actions {
+                            @actions;
+                            if (item.valid) {
+                                UiAddressLink actionsOnly copyOnly='~item.copyOnly' address='~item.address' chain='~item.chainId';
+                            }
+                            UiIcon .row-chevron name='chevron';
+                        }
                     }
                 }
             }
         }
         +if (!busy && !error && !contracts.length) {
-            .ui-empty > '@[attr.empty]';
+            .ui-empty {
+                UiIcon name='@[attr.icon]';
+                strong > '@[attr.empty]';
+                span > '@[attr.hint]';
+            }
         }
     }
 }
