@@ -23,6 +23,7 @@ index.html
 /dev/
 /tools/*
 !/tools/build-standard-abis.act.ts
+!/tools/configure-web-api.cjs
 
 
 # html assets

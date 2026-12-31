@@ -30,6 +30,7 @@
         "build-bundle": "app-bundler && node tools/configure-web-api.cjs",
         "build-standard-abis": "atma act ./tools/build-standard-abis.act.ts",
         "build-web": "app-bundler --app web && node tools/configure-web-api.cjs",
+        "build-cli": "app-bundler --app cli",
         "build-dts": "tsc -p tsconfig-build.json && atma run tools/build-dts",
         "watch": "app-bundler -watch",
         "release": "atma bump && npm run build && git add -A && git commit -am 'bump' && git push && git push origin master:release",
