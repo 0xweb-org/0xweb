@@ -1,5 +1,6 @@
 import './UiAddressLink.less';
 import UiAddressLinkCtr from './UiAddressLinkCtr.ts';
+import UiCopyButton from './UiCopyButton';
 import UiIcon from './UiIcon';
 
 define UiAddressLink extends UiAddressLinkCtr {
@@ -7,11 +8,7 @@ define UiAddressLink extends UiAddressLinkCtr {
         if (!this.attr.actionsOnly) {
             span .ui-address-link-address .mono title='~[bind: this.address]' > '~[bind: this.getLabel(this.address, this.short)]';
         }
-        button .ui-address-link-action .ui-address-link-copy type='button' aria-label='Copy address'
-            class='~[bind: this.copyFeedback ? "has-feedback" : ""]' x-tap='copyAddress' {
-            UiIcon name='copy';
-            span .ui-address-link-tooltip role='status' aria-live='polite' > '~[bind: this.copyHint]'
-        }
+        UiCopyButton .ui-address-link-action.ui-address-link-copy value='~[bind: this.address]' label='Copy address';
         if (!this.attr.copyOnly) {
             a .ui-address-link-action href='~[bind: this.getUrl(this.address, this.chain)]'
                 title='~[bind: this.getExplorerHint(this.chain)]'

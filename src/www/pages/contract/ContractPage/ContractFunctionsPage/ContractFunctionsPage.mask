@@ -1,6 +1,8 @@
 import './ContractFunctionsPage.less';
 import ContractFunctionsPageCtr from './ContractFunctionsPageCtr.ts';
 import UiPrism from '@controls/ui/UiPrism';
+import UiIcon from '@controls/ui/UiIcon';
+import UiCopyButton from '@controls/ui/UiCopyButton';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
 import UiBadge from '@controls/ui/UiBadge';
@@ -14,16 +16,6 @@ import Writer from '../../Writer';
 
 define ContractFunctionsPage extends ContractFunctionsPageCtr {
     .contract-functions-page {
-        header .contract-functions-toolbar {
-            +if (!busy && !error) {
-                .contract-header-status {
-                    UiBadge tone='info' > '~[bind: chain]';
-                    BlockPicker hint='Read at block' {
-                        dualbind value='block' x-signal='dom: blockChanged';
-                    }
-                }
-            }
-        }
         +if (busy) {
             .ui-empty > UiSpinner label='Loading contract...';
         } else if (error) {
@@ -34,13 +26,19 @@ define ContractFunctionsPage extends ContractFunctionsPageCtr {
         } else {
             .contract-explorer {
                 aside .contract-functions aria-label='~[storage ? "Storage variables" : "Contract functions"]' {
-                    input .ui-input.contract-search type='search' placeholder='~[storage ? "Search variables..." : "Search functions..."]' aria-label='~[storage ? "Search variables" : "Search functions"]' {
-                        dualbind value='search' x-signal='dom: filter';
+                    .contract-search-wrap {
+                        UiIcon name='search';
+                        input .ui-input.contract-search type='search' placeholder='~[storage ? "Search variables..." : "Search functions..."]' aria-label='~[storage ? "Search variables" : "Search functions"]' {
+                            dualbind value='search' x-signal='dom: filter';
+                        }
                     }
                     .contract-function-list {
                         +each (groups) {
                             section .contract-function-group {
-                                h2 .contract-function-group-title > '~name';
+                                .contract-function-group-header {
+                                    h2 .contract-function-group-title > '~name';
+                                    span .contract-function-count > '~[functions.length]';
+                                }
                                 for (fn of functions) {
                                     button .contract-function type='button' class='~[bind: fn.active ? "active" : ""]' title='~fn.signature' x-tap='select(fn.id)' {
                                         span .contract-function-name > '~fn.name';
@@ -59,7 +57,16 @@ define ContractFunctionsPage extends ContractFunctionsPageCtr {
                         +with (selected) {
                             UiPanel title='~name' {
                                 @description > UiPrism .contract-signature language='solidity-abi' content='~[signature]';
-                                @status > UiBadge tone='~[read ? "info" : "warning"]' > '~[read ? "Read" : "Write"]';
+                                @titleAfter > UiBadge tone='~[read ? "info" : "warning"]' > '~[read ? "Read" : "Write"]';
+                                @status {
+                                    if (read) {
+                                        .contract-header-status {
+                                            BlockPicker hint='Read at block' {
+                                                dualbind value='page.block' x-signal='dom: blockChanged';
+                                            }
+                                        }
+                                    }
+                                }
                                 @content {
                                     +if (read) {
                                         form .ui-stack.contract-read-form x-signal='submit: read' {
@@ -87,8 +94,15 @@ define ContractFunctionsPage extends ContractFunctionsPageCtr {
                             .ui-notice.ui-notice-error role='alert' > '~[bind: readError]';
                         }
                         +if (hasResult) {
-                            UiPanel title='Result' description='Returned by the latest read call.' {
-                                @status > UiBadge tone='success' > 'Success';
+                            UiPanel title='Result' {
+                                @status {
+                                    span .contract-result-block > '~[bind: resultBlock]';
+                                    span .contract-success {
+                                        UiIcon name='check';
+                                        'Success'
+                                    }
+                                    UiCopyButton .ui-icon-button.contract-copy-result label='Copy result' value='~[bind: copyValue]';
+                                }
                                 @content {
                                     .contract-result.ui-stack {
                                         +each (outputs) {

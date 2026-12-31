@@ -1,3 +1,4 @@
+import '../../DetailPage.less';
 import './ContractPage.less';
 import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
 import UiPanel from '@controls/ui/UiPanel';
@@ -6,6 +7,7 @@ import UiButton from '@controls/ui/UiButton';
 import UiIcon from '@controls/ui/UiIcon';
 import UiPrism from '@controls/ui/UiPrism';
 import UiSpinner from '@controls/ui/UiSpinner';
+import UiChainIcon from '@controls/ui/UiChainIcon';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 
 define ContractSourceTree {
@@ -28,40 +30,73 @@ define ContractSourceTree {
 }
 
 define ContractPage extends ContractPageCtr {
-    .page.contract-page.contract-shell {
+    .page.detail-page.contract-page.contract-shell {
         header .page-heading {
-            div {
-                a .page-eyebrow href='/contracts' x-dynamic > 'Contracts';
-                .contract-title {
-                    h1 > '~[bind: name]';
-                    +if (standard) {
-                        span .ui-badge.ui-badge-info.contract-standard title='Manually selected interface. Compatibility is unverified.' > '~[bind: standard] ABI';
-                    }
-                    +if (contractDetails.implementation) {
-                        span .ui-badge.ui-badge-info.contract-proxy title='~[bind: contractDetails.implementation]' > 'Proxy';
-                    }
+            .contract-heading {
+                a .contract-back.detail-back href='/contracts' x-dynamic {
+                    UiIcon name='chevron';
+                    'Contracts'
                 }
-                +if (address) {
-                    UiAddressLink address='~[address]' chain='~[chainId]';
+                .contract-identity {
+                    img .contract-avatar src='~[bind: icon]' alt='';
+                    div {
+                        .contract-title.detail-title {
+                            h1 > '~[bind: name]';
+                            +if (network) {
+                                span .contract-network.detail-network {
+                                    span .ui-chain-icon data-chain='~[bind: platform]' > UiChainIcon;
+                                    '~[bind: network]'
+                                }
+                            }
+                            +if (standard) {
+                                span .ui-badge.ui-badge-info.contract-standard title='Manually selected interface. Compatibility is unverified.' > '~[bind: standard] ABI';
+                            }
+                            +if (contractDetails.implementation) {
+                                span .ui-badge.ui-badge-info.contract-proxy title='~[bind: contractDetails.implementation]' > 'Proxy';
+                            }
+                        }
+                        +if (address) {
+                            UiAddressLink address='~[bind: address]' chain='~[bind: chainId]';
+                        }
+                    }
                 }
                 +if (headerError) {
                     .ui-notice.ui-notice-error role='alert' > '~[bind: headerError]';
                 }
             }
             +if (!contractDetails.busy && contractDetails.files.length) {
-                UiButton .contract-ask-ai variant='secondary' x-tap='askAi' {
+                UiButton .contract-ask-ai.detail-ask-ai variant='secondary' x-tap='askAi' {
                     UiIcon name='ai';
                     span > 'Ask AI';
                 }
             }
         }
         nav .contract-tabs aria-label='Contract sections' {
-            a class="~[bind: section === 'functions' ? 'active' : '']" aria-current="~[bind: section === 'functions' ? 'page' : null]" href='~[bind: contractRoute.base + "/functions" + contractRoute.query]' x-dynamic > 'Functions';
-            a class="~[bind: section === 'events' ? 'active' : '']" aria-current="~[bind: section === 'events' ? 'page' : null]" href='~[bind: contractRoute.base + "/events" + contractRoute.query]' x-dynamic > 'Events';
-            a class="~[bind: section === 'live' ? 'active' : '']" aria-current="~[bind: section === 'live' ? 'page' : null]" href='~[bind: contractRoute.base + "/live" + contractRoute.query]' x-dynamic > 'Live';
-            a class="~[bind: section === 'code' ? 'active' : '']" aria-current="~[bind: section === 'code' ? 'page' : null]" href='~[bind: contractRoute.base + "/code" + contractRoute.query]' x-dynamic > 'Code';
-            a class="~[bind: section === 'storage' ? 'active' : '']" aria-current="~[bind: section === 'storage' ? 'page' : null]" href='~[bind: contractRoute.base + "/storage" + contractRoute.query]' x-dynamic > 'Storage';
-            a class="~[bind: section === 'intents' ? 'active' : '']" aria-current="~[bind: section === 'intents' ? 'page' : null]" href='~[bind: contractRoute.base + "/intents" + contractRoute.query]' x-dynamic > 'Intents';
+            a class="~[bind: section === 'functions' ? 'active' : '']" aria-current="~[bind: section === 'functions' ? 'page' : null]" href='~[bind: contractRoute.base + "/functions" + contractRoute.query]' x-dynamic {
+                UiIcon name='function';
+                'Functions'
+            }
+            a class="~[bind: section === 'events' ? 'active' : '']" aria-current="~[bind: section === 'events' ? 'page' : null]" href='~[bind: contractRoute.base + "/events" + contractRoute.query]' x-dynamic {
+                UiIcon name='events';
+                'Events'
+            }
+            a class="~[bind: section === 'live' ? 'active' : '']" aria-current="~[bind: section === 'live' ? 'page' : null]" href='~[bind: contractRoute.base + "/live" + contractRoute.query]' x-dynamic {
+                UiIcon name='live';
+                'Live'
+            }
+            a class="~[bind: section === 'code' ? 'active' : '']" aria-current="~[bind: section === 'code' ? 'page' : null]" href='~[bind: contractRoute.base + "/code" + contractRoute.query]' x-dynamic {
+                UiIcon name='code';
+                'Code'
+            }
+            a class="~[bind: section === 'storage' ? 'active' : '']" aria-current="~[bind: section === 'storage' ? 'page' : null]" href='~[bind: contractRoute.base + "/storage" + contractRoute.query]' x-dynamic {
+                UiIcon name='storage';
+                'Storage'
+            }
+            a class="~[bind: section === 'intents' ? 'active' : '']" aria-current="~[bind: section === 'intents' ? 'page' : null]" href='~[bind: contractRoute.base + "/intents" + contractRoute.query]' x-dynamic {
+                UiIcon name='layers';
+                'Intents'
+            }
+            span .tab-indicator aria-hidden='true';
         }
         +if (missingAbi && section !== 'code' && section !== 'storage') {
             UiPanel title='Contract ABI unavailable' description='If you know which interface this contract implements, you can choose a standard ABI.' {
@@ -77,27 +112,27 @@ define ContractPage extends ContractPageCtr {
         }
         +with (contractRoute) {
             ViewManager {
-                View route='contract/:addressOrName/?functions' {
+                View route='c/:addressOrName/?functions' {
                     import ContractFunctionsPage from './ContractFunctionsPage/ContractFunctionsPage';
                     ContractFunctionsPage;
                 }
-                View route='contract/:addressOrName/storage' {
+                View route='c/:addressOrName/storage' {
                     import ContractFunctionsPage from './ContractFunctionsPage/ContractFunctionsPage';
                     ContractFunctionsPage storage;
                 }
-                View route='contract/:addressOrName/intents' {
+                View route='c/:addressOrName/intents' {
                     import ContractIntentsPage from './ContractIntentsPage/ContractIntentsPage';
                     ContractIntentsPage;
                 }
-                View route='contract/:addressOrName/events' {
+                View route='c/:addressOrName/events' {
                     import ContractEventsPage from './ContractEventsPage/ContractEventsPage';
                     ContractEventsPage;
                 }
-                View route='contract/:addressOrName/live' {
+                View route='c/:addressOrName/live' {
                     import ContractEventsPage from './ContractEventsPage/ContractEventsPage';
                     ContractEventsPage streaming='true';
                 }
-                View route='contract/:addressOrName/code' {
+                View route='c/:addressOrName/code' {
                     .contract-code-page {
                         h2 > 'Contract code';
                         +with (contractDetails) {

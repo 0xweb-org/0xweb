@@ -1,6 +1,21 @@
 define UiIcon as span {
 
     switch (this.attr.name) {
+        case ('function') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M3 9h11 M5 21c3 0 4-2 5-9l1-5q1-5 5-4 M14 13l7 7 M21 13l-7 7';
+        }
+        case ('events') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M4 5h.1 M4 12h.1 M4 19h.1 M9 5h12 M9 12h12 M9 19h12';
+        }
+        case ('live') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M8 8a6 6 0 0 0 0 8 M16 8a6 6 0 0 1 0 8 M5 5a10 10 0 0 0 0 14 M19 5a10 10 0 0 1 0 14 M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0';
+        }
+        case ('storage') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0v12a9 3.5 0 0 0 18 0V6 M3 12a9 3.5 0 0 0 18 0';
+        }
+        case ('layers') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5';
+        }
         case ('search') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
                 stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
@@ -18,6 +33,15 @@ define UiIcon as span {
                 stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
                 path d='M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z';
             }
+        }
+        case ('play') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M6 4l13 8-13 8z';
+        }
+        case ('download') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5';
+        }
+        case ('plus') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' aria-hidden='true' > path d='M5 12h14 M12 5v14';
         }
         case ('trash') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'

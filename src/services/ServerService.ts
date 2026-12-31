@@ -57,13 +57,13 @@ const publicFiles = new Set([
     '/src/www/assets/fonts/inter-latin-ext.woff2',
     '/src/www/assets/fonts/inter-latin.woff2',
     '/src/www/assets/fonts/inter-vietnamese.woff2',
-    '/src/www/assets/fonts/roboto-mono-OFL.txt',
-    '/src/www/assets/fonts/roboto-mono-cyrillic-ext.woff2',
-    '/src/www/assets/fonts/roboto-mono-cyrillic.woff2',
-    '/src/www/assets/fonts/roboto-mono-greek.woff2',
-    '/src/www/assets/fonts/roboto-mono-latin-ext.woff2',
-    '/src/www/assets/fonts/roboto-mono-latin.woff2',
-    '/src/www/assets/fonts/roboto-mono-vietnamese.woff2'
+    '/src/www/assets/fonts/jetbrains-mono-OFL.txt',
+    '/src/www/assets/fonts/jetbrains-mono-cyrillic-ext.woff2',
+    '/src/www/assets/fonts/jetbrains-mono-cyrillic.woff2',
+    '/src/www/assets/fonts/jetbrains-mono-greek.woff2',
+    '/src/www/assets/fonts/jetbrains-mono-latin-ext.woff2',
+    '/src/www/assets/fonts/jetbrains-mono-latin.woff2',
+    '/src/www/assets/fonts/jetbrains-mono-vietnamese.woff2'
 ]);
 
 function staticFiles(publicMode: boolean) {
@@ -113,7 +113,7 @@ export class ServerService {
                 },
                 rewriteRules: [
                     {
-                        rule: `^/(contracts|contract|tx|devbook|intents|intent|accounts)(?:/[^?]*)?(?=[?]|$) ${debug ? '/index.dev.html' : '/'}`,
+                        rule: `^/(contracts|c|contract|tx|devbook|intents|intent|address-book)(?:/[^?]*)?(?=[?]|$) ${debug ? '/index.dev.html' : '/'}`,
                         conditions: [],
                     },
                     // {

@@ -1,3 +1,6 @@
+import '../DetailPage.less';
+import UiChainIcon from '@controls/ui/UiChainIcon';
+import UiCopyButton from '@controls/ui/UiCopyButton';
 import UiAnsiText from '@controls/ui/UiAnsiText';
 import AccountPicker from '@controls/AccountPicker/AccountPicker';
 import TxReceipt from '../../compos/TxReceipt/TxReceipt';
@@ -19,19 +22,30 @@ import UiConfirmDialog from '@controls/ui/UiConfirmDialog';
 import UiDialog from '@controls/ui/UiDialog';
 
 define IntentPage extends IntentPageCtr {
-    .page.intent-page {
+    .page.detail-page.intent-page {
         header .page-heading {
-            div {
-                a .page-eyebrow href='/intents' x-dynamic > 'Intents';
-                .review-page-title {
+            .review-header {
+                a .detail-back href='/intents' x-dynamic {
+                    UiIcon name='chevron';
+                    'Intents'
+                }
+                .review-page-title.detail-title {
                     h1 > 'Transaction review';
                     +if (request && !busy && !error) {
+                        span .detail-network title='Chain ID ~[bind: chain]' {
+                            span .ui-chain-icon data-chain='~[bind: platform]' > UiChainIcon;
+                            '~[bind: network]'
+                        }
                         UiBadge tone='info' > '~[bind: source]';
                     }
                 }
+                .review-key {
+                    code > '~[bind: key]';
+                    UiCopyButton .ui-address-link-action value='~[bind: key]' label='Copy intent ID';
+                }
             }
             +if (request && !busy && !error) {
-                UiButton .intent-ai variant='secondary' x-tap='askAi' {
+                UiButton .intent-ai.detail-ask-ai variant='secondary' x-tap='askAi' {
                     UiIcon name='ai';
                     span > 'Ask AI';
                 }
@@ -56,9 +70,8 @@ define IntentPage extends IntentPageCtr {
             .ui-stack.intent-layout {
                 .intent-overview {
                     UiPanel .intent-details title='Transaction details' {
+                        @titleAfter > span .review-count > '~[bind: calls.length]';
                         @status {
-                            UiBadge > '~[bind: calls.length]';
-                            UiBadge tone='info' title='~[bind: chain]' > '~[bind: platform]';
                             +if (grouped) {
                                 UiButton variant='secondary' x-tap='expand(true)' > 'Expand all';
                                 UiButton variant='secondary' x-tap='expand(false)' > 'Collapse all';
@@ -98,8 +111,8 @@ define IntentPage extends IntentPageCtr {
                                         }
                                         +if (editable) {
                                             .review-tools {
-                                                UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || call.index === 0]' x-tap='move(call.index, -1)' title='Move up' > '↑';
-                                                UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || call.number === calls.length]' x-tap='move(call.index, 1)' title='Move down' > '↓';
+                                                UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || call.index === 0]' x-tap='move(call.index, -1)' title='Move up' > UiIcon .move-up name='arrow';
+                                                UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || call.number === calls.length]' x-tap='move(call.index, 1)' title='Move down' > UiIcon .move-down name='arrow';
                                                 UiButton variant='secondary' disabled='~[bind: submitting || changing || editingIndex >= 0 || calls.length === 1]' x-tap='move(call.index, 0)' title='Return to pending intents' > UiIcon name='close';
                                             }
                                         }
@@ -192,7 +205,7 @@ define IntentPage extends IntentPageCtr {
                     aside > UiPanel title='Submission' {
                         @status {
                             UiBadge tone='info' > '~[bind: done ? (direct ? "Submitted" : "Executed") : started ? "In progress" : request.submission.status || "Pending"]';
-                            UiButton variant='secondary' x-tap='retry' disabled='~[bind: done || submitting || changing || editingIndex >= 0 || (transactionHash && (!started || syncError))]' title='Refresh submission' > UiIcon name='refresh';
+                            UiButton variant='secondary' x-tap='retry' disabled='~[bind: done || submitting || changing || editingIndex >= 0 || (transactionHash && (!started || syncError))]' aria-label='Refresh submission' title='Refresh submission' > UiIcon name='refresh';
                         }
                         @content {
                             .ui-stack {
@@ -305,7 +318,7 @@ define IntentPage extends IntentPageCtr {
                                             .ui-notice > 'All transactions submitted.';
                                         }
                                         +if (wallet && !done) {
-                                            UiButton busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || changing || syncing || !senderMatches || !chainMatches || (transactionHash && (!started || syncError))]' x-tap='submit' >
+                                            UiButton .ui-button-lg busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || changing || syncing || !senderMatches || !chainMatches || (transactionHash && (!started || syncError))]' x-tap='submit' >
                                                 '~[bind: grouped ? "Submit transaction " + nextNumber + " of " + calls.length : "Submit transaction"]';
                                         }
                                     }
@@ -366,12 +379,15 @@ define IntentPage extends IntentPageCtr {
                                             .ui-notice.ui-notice-error role='alert' > UiAnsiText value='~[bind: planError]';
                                         }
                                         +if (plan) {
-                                            UiButton x-tap='performAction' busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || plan.waiting || changing || !chainMatches || !senderMatches]' > '~[bind: plan.label]';
+                                            UiButton .ui-button-lg x-tap='performAction' busy='~[bind: submitting]' disabled='~[bind: editingIndex >= 0 || plan.waiting || changing || !chainMatches || !senderMatches]' > '~[bind: plan.label]';
                                         } else {
                                             UiButton variant='secondary' x-tap='refreshPlan' busy='~[bind: preparing]' disabled='~[bind: !chainMatches || routeError]' > 'Check permissions';
                                         }
                                     }
-                                    UiButton variant='secondary' x-tap='exportCalls' disabled='~[bind: editingIndex >= 0 || changing || routeError]' > 'Download calls JSON';
+                                    UiButton .intent-export variant='secondary' x-tap='exportCalls' disabled='~[bind: editingIndex >= 0 || changing || routeError]' {
+                                        UiIcon name='download';
+                                        span > 'Download calls JSON';
+                                    }
                                 }
                             }
                         }
@@ -379,7 +395,10 @@ define IntentPage extends IntentPageCtr {
                 }
                 +if (grouped || !direct) {
                     UiPanel title='Simulation' description='Run pending calls in order on one local fork. A failed call stops the sequence.' {
-                        @status > UiButton variant='secondary' disabled='~[bind: done || submitting || editingIndex >= 0 || changing || routeError]' busy='~[bind: simulation.busy]' x-tap='analyze(false)' > 'Run simulation';
+                        @status > UiButton variant='secondary' disabled='~[bind: done || submitting || editingIndex >= 0 || changing || routeError]' busy='~[bind: simulation.busy]' x-tap='analyze(false)' {
+                            UiIcon name='play';
+                            span > 'Run simulation';
+                        }
                         @content {
                             +if (simulation.error) {
                                 .ui-notice.ui-notice-error > UiAnsiText value='~[bind: simulation.error]';
@@ -401,7 +420,10 @@ define IntentPage extends IntentPageCtr {
                         }
                     }
                     UiPanel title='Transaction traces' description='Inspect each call with the state changes from preceding calls.' {
-                        @status > UiButton variant='secondary' disabled='~[bind: done || submitting || editingIndex >= 0 || changing || routeError]' busy='~[bind: traces.busy]' x-tap='analyze(true)' > 'Run trace';
+                        @status > UiButton variant='secondary' disabled='~[bind: done || submitting || editingIndex >= 0 || changing || routeError]' busy='~[bind: traces.busy]' x-tap='analyze(true)' {
+                            UiIcon name='live';
+                            span > 'Run trace';
+                        }
                         @content {
                             +if (traces.error) {
                                 .ui-notice.ui-notice-error > UiAnsiText value='~[bind: traces.error]';
@@ -432,7 +454,10 @@ define IntentPage extends IntentPageCtr {
                             .ui-notice.ui-notice-error role='alert' > '~[bind: deleteError]';
                         }
                         UiButton variant='danger-secondary' busy='~[bind: deleting]' busyText='Deleting...'
-                            disabled='~[bind: changing || submitting || syncing || syncError]' x-tap='confirmDelete' > 'Delete intent';
+                            disabled='~[bind: changing || submitting || syncing || syncError]' x-tap='confirmDelete' {
+                            UiIcon name='trash';
+                            span > 'Delete intent';
+                        }
                     }
                 }
             }

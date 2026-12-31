@@ -1,22 +1,85 @@
-.intents-page .ui-table { table-layout: fixed; }
-.intents-page .ui-table td { overflow-wrap: anywhere; }
-.intents-page .ui-table th:first-child, .intents-page .ui-table th:nth-child(3) { width: 90px; }
-.intents-page .ui-table th:last-child { width: 95px; }
-.intents-page .intent-open { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.intents-page .ui-address-link { padding: 0 8px; gap: 4px; }
-@media (max-width: 960px) {
-    .intents-page .ui-table {
-        display: block;
-        thead { display: none; }
-        tbody { display: grid; gap: 12px; }
-        tr { display: grid; grid-template-columns: 1fr auto; padding: 8px; border-bottom: 1px solid var(--border-rule); }
-        td { display: block; grid-column: 1 / -1; padding: 6px; border: 0; min-width: 0; }
-        td:first-child { grid-column: 1; grid-row: 1; }
-        td:nth-child(2) { grid-row: 2; }
-        td:last-child { grid-column: 2; grid-row: 1; white-space: nowrap; }
-        td:nth-child(3):before { content: 'Chain '; }
-        td:nth-child(4):before { content: 'Sender '; }
-        td:nth-child(5):before { content: 'Target '; }
-        td:before { color: var(--ink-muted); }
+.intents-page {
+    .intent-tools {
+        display: flex;
+        flex: none;
+        gap: 10px;
+        .ui-icon { width: 16px; height: 16px; }
+    }
+    .intent-list {
+        tr { grid-template-columns: 20px minmax(0, 1fr) 140px 175px 175px 76px; }
+        .intent-select .ui-checkbox { vertical-align: middle; }
+        .intent-id {
+            display: grid;
+            justify-items: start;
+            gap: 4px;
+            a {
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                color: var(--ink-strong);
+                font-size: 13px;
+                font-weight: 600;
+                &:hover { color: var(--action-blue); }
+            }
+        }
+        .intent-source {
+            text-transform: capitalize;
+            font-size: 12px;
+            color: var(--ink-secondary);
+        }
+        .intent-network, .intent-open {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+        .intent-actions { text-align: right; }
+        .intent-open {
+            display: inline-flex;
+            min-height: 32px;
+            color: var(--ink-secondary);
+            text-decoration: none;
+            .ui-icon { width: 15px; height: 15px; transition: transform 160ms ease; }
+        }
+        tr:hover .intent-open, .intent-open:focus-visible {
+            color: var(--action-blue);
+            .ui-icon { transform: translateX(2px) scale(1.2); }
+        }
+        .text-muted { font-size: 13px; }
+    }
+    @media (max-width: 960px) {
+        .intent-list {
+            thead { display: none; }
+            tr {
+                grid-template-columns: 20px minmax(0, 1fr) auto;
+                gap: 6px 10px;
+                padding: 12px;
+            }
+            tbody tr:first-child { border-radius: 14px 14px 0 0; }
+            .intent-actions { grid-column: 3; grid-row: 1; }
+            .intent-id { display: flex; align-items: center; gap: 8px; }
+            .intent-network, .intent-sender, .intent-target {
+                grid-column: 2 / span 2;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                &::before { width: 62px; color: var(--ink-secondary); font-size: 12px; font-weight: 400; }
+            }
+            .intent-network::before { content: 'Network'; }
+            .intent-sender::before { content: 'Sender'; }
+            .intent-target::before { content: 'Target'; }
+        }
+    }
+    @media (max-width: 760px) {
+        .page-heading { flex-direction: column; align-items: flex-start; gap: 14px; }
+        .intent-tools .ui-button { padding-inline: 12px; font-size: 13px; }
+    }
+    @media (max-width: 420px) {
+        .intent-list {
+            .intent-network, .intent-sender, .intent-target { grid-column: 1 / span 3; }
+        }
     }
 }

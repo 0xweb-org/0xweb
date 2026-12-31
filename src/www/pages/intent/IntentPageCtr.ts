@@ -1,3 +1,4 @@
+import { ChainLabel } from '../contracts/ChainLabel';
 import { AccountsService, BrowserAccount } from '../../services/AccountsService';
 import { BrowserIntent, IntentsService } from '../../services/IntentsService';
 import { WalletService } from '@core/www/services/WalletService';
@@ -59,6 +60,7 @@ export class IntentPageCtr {
         progress: [] as { label: string, value: string }[],
         chain: '',
         platform: '',
+        network: '',
         raw: '',
         wallet: '',
         senderMatches: false,
@@ -310,6 +312,7 @@ export class IntentPageCtr {
         } catch {
             // Keep the numeric chain when no network is configured.
         }
+        m.network = ChainLabel.name(m.platform);
         m.calls = items.map(IntentReview.decode).map(call => ({ ...call, open: call.index === next }));
         m.raw = JSON.stringify(request, null, 2);
         if (m.progress.length) {

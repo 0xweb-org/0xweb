@@ -1,3 +1,4 @@
+import '../DirectoryPage.less';
 import './ContractsPage.less';
 import NewAccountDialog from '@www/compos/NewAccountDialog/NewAccountDialog';
 import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
@@ -19,7 +20,7 @@ define InstalledContractsList extends InstalledContractsListCtr {
 }
 
 define AddressBookContractsList extends AddressBookContractsListCtr {
-    ContractsList icon='address-book' empty='No contracts in your address book.' hint='Add a contract from Recent or save one in Accounts.';
+    ContractsList icon='address-book' empty='No contracts in your address book.' hint='Add a contract from Recent or save one in Address Book.';
 }
 
 define RecentContractsList extends RecentContractsListCtr {
@@ -43,7 +44,7 @@ define SearchResultContractsList extends SearchResultContractsListCtr {
 }
 
 define ContractsPage extends ContractsPageCtr {
-    .page.contracts-page {
+    .page.directory-page.contracts-page {
         header .page-heading {
             div {
                 h1 > 'Contracts';

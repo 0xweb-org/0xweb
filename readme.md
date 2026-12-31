@@ -43,7 +43,7 @@ Start the web UI, HTTP API, and MCP endpoint together from your project director
 | To do this | Open or connect to |
 | --- | --- |
 | Browse installed contracts | [Contracts](http://127.0.0.1:3000/contracts) |
-| Open the installed oracle | [Chainlink ETH/USD → Functions → latestAnswer](http://127.0.0.1:3000/contract/ChainlinkOracleEth/functions?chain=eth&fn=latestAnswer) |
+| Open the installed oracle | [Chainlink ETH/USD → Functions → latestAnswer](http://127.0.0.1:3000/c/ChainlinkOracleEth/functions?chain=eth&fn=latestAnswer) |
 | Check the running server | [GET /api/version](http://127.0.0.1:3000/api/version) |
 | Discover HTTP operations | [OpenAPI document](http://127.0.0.1:3000/api/discovery) |
 | Connect an MCP client | `http://127.0.0.1:3000/mcp` |
@@ -74,7 +74,7 @@ Each process accepts up to 300 command requests per minute and 16 concurrent com
 
 ## Web UI
 
-Open `/contract/<address-or-name>?chain=eth` to inspect a contract. Use an installed package name or a deployed address.
+Open `/c/<address-or-name>?chain=eth` to inspect a contract. Use an installed package name or a deployed address.
 
 ### Explore a contract
 
@@ -87,7 +87,7 @@ Open `/contract/<address-or-name>?chain=eth` to inspect a contract. Use an insta
 | **Storage** | Inspect state variables, read a value at a block, and chart its history. Layout discovery needs verified Solidity sources or an installed binding with a storage layout. |
 | **Intents** | Choose a compatible template, select a sender, inspect the preview and encoded calls, then add them to a new or existing batch. |
 
-To share a selected function, use `/contract/<address>/functions?chain=eth&fn=balanceOf`. For historical reads, choose an RPC provider that serves state at the requested blocks. For **Live**, configure a WebSocket endpoint that accepts subscriptions from your browser origin.
+To share a selected function, use `/c/<address>/functions?chain=eth&fn=balanceOf`. For historical reads, choose an RPC provider that serves state at the requested blocks. For **Live**, configure a WebSocket endpoint that accepts subscriptions from your browser origin.
 
 ### Prepare and review transactions
 
@@ -140,7 +140,7 @@ To request a **real WETH transfer on Ethereum mainnet**, use `c write` with the 
 
 | Location | Persistence |
 | --- | --- |
-| Browser | The [address book](http://127.0.0.1:3000/accounts) and intents created in the UI use local storage for that browser origin. |
+| Browser | The [address book](http://127.0.0.1:3000/address-book) and intents created in the UI use local storage for that browser origin. |
 | Server | CLI-created requests and their results use dequanto’s `.dequanto/tx-intents.json` and `.dequanto/tx-receipts.json` under the application-data directory by default. |
 
 To inspect server-side requests from another terminal, run `0xweb intents list --json` or `0xweb intent "<key>" view --json`.

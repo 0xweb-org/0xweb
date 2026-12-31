@@ -1,0 +1,11 @@
+import './UiCopyButton.less';
+import UiCopyButtonCtr from './UiCopyButtonCtr.ts';
+import UiIcon from './UiIcon';
+
+define UiCopyButton extends UiCopyButtonCtr {
+    button .ui-copy-button type='button' aria-label='~[this.label]'
+        class='~[this.attr.class] ~[bind: this.copyFeedback ? "has-feedback" : ""]' x-tap='copy' {
+        UiIcon name='copy';
+        span .ui-copy-tooltip role='status' aria-live='polite' > '~[bind: this.copyHint]';
+    }
+}

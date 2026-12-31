@@ -25,6 +25,16 @@
 .ui-button-danger-secondary:hover { background: var(--state-error-bg); }
 .ui-button-danger { background: var(--state-error-bg); color: var(--state-error-ink); border-color: var(--state-error-ink); }
 .ui-button:disabled { background: var(--bg-active); border-color: var(--border-card); color: var(--ink-muted); cursor: not-allowed; transform: none; }
+.tab-indicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    width: var(--tab-width, 0px);
+    transform: translateX(var(--tab-left, 0px));
+    background: var(--action-blue);
+    transition: transform 220ms ease-out, width 220ms ease-out;
+}
 .ui-icon { width: 16px; height: 16px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
 .ui-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-secondary); }
 .ui-icon-button:hover { background: var(--bg-active); color: var(--ink-primary); }

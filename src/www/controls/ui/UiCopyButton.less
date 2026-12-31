@@ -1,0 +1,35 @@
+.ui-copy-button {
+    position: relative;
+    .ui-copy-tooltip {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        right: 0;
+        z-index: 10;
+        padding: 6px 9px;
+        border-radius: 6px;
+        background: var(--ink-primary);
+        color: var(--bg-page);
+        font: 12px/1.4 var(--font-sans);
+        white-space: nowrap;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(4px) scale(.96);
+        transform-origin: bottom right;
+        transition: opacity 140ms ease-out, transform 140ms ease-out, visibility 140ms;
+    }
+    &:hover .ui-copy-tooltip,
+    &:focus-visible .ui-copy-tooltip,
+    &.has-feedback .ui-copy-tooltip {
+        visibility: visible;
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-copy-button .ui-copy-tooltip {
+        transition: none;
+        transform: none;
+    }
+}

@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WETH — 0xweb</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Light grounds (from 0xweb reference) */
+      --bg-page: #ffffff;
+      --bg-surface: #fefefe;
+      --bg-subtle: #f8fafc;
+      --bg-select: #f1f5f9;
+      --border-soft: #f0f2f5;
+      --border-default: #e2e8f0;
+      --border-input: #e5e7eb;
+
+      /* Ink */
+      --ink-primary: #0f172a;
+      --ink-secondary: #64748b;
+      --ink-muted: #94a3b8;
+
+      /* Accents */
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-blue-soft: #eff6ff;
+      --accent-blue-border: #bfdbfe;
+      --accent-green: #10b981;
+      --accent-green-soft: #ecfdf5;
+      --accent-green-border: #a7f3d0;
+      --accent-amber: #d97706;
+      --accent-amber-soft: #fffbeb;
+      --accent-amber-border: #fde68a;
+      --accent-red: #ef4444;
+      --accent-red-soft: #fef2f2;
+
+      /* Solidity syntax */
+      --syn-kw: #7c3aed;
+      --syn-fn: #2563eb;
+      --syn-type: #0369a1;
+      --syn-param: #334155;
+
+      /* Layout & Radii */
+      --container-max: 1188px;
+      --side-pad: 24px;
+      --r-sm: 6px;
+      --r-md: 8px;
+      --r-lg: 10px;
+      --r-xl: 14px;
+
+      /* Shadows */
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+
+      /* Fonts */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scrollbar-gutter: stable;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-sans);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    input, select {
+      font-family: inherit;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    .container {
+      width: 100%;
+      max-width: calc(var(--container-max) + var(--side-pad) * 2);
+      margin: 0 auto;
+      padding-left: var(--side-pad);
+      padding-right: var(--side-pad);
+    }
+
+    /* ============================================================
+       APPLICATION HEADER (from Contracts reference)
+    ============================================================ */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      line-height: 20px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--accent-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .app-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .app-nav-link {
+      position: relative;
+      height: 60px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: color 150ms ease;
+    }
+
+    .app-nav-link:hover,
+    .app-nav-link.is-active {
+      color: var(--ink-primary);
+    }
+
+    .app-nav-link.is-active::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 2px;
+      background: var(--accent-blue);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--r-md);
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-xs);
+      transition: border-color 150ms ease, background-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .wallet-btn:hover {
+      border-color: #cbd5e1;
+      background: var(--bg-subtle);
+    }
+
+    .wallet-btn.is-connected {
+      border-color: var(--accent-green-border);
+      background: #f0fdf4;
+      color: #065f46;
+    }
+
+    .wallet-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      display: none;
+    }
+
+    .wallet-btn.is-connected .wallet-dot {
+      display: inline-block;
+    }
+
+    /* ============================================================
+       MAIN WORKSPACE
+    ============================================================ */
+    .workspace-main {
+      flex: 1;
+      padding: 20px 0 48px;
+    }
+
+    /* ============================================================
+       CONTRACT HEADER
+    ============================================================ */
+    .contract-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    .contract-header-left {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      width: fit-content;
+      transition: color 140ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--ink-primary);
+    }
+
+    .contract-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .identicon-lg {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border-default);
+      background: #ffffff;
+      box-shadow: var(--shadow-xs);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .contract-title-block {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .contract-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .contract-heading {
+      margin: 0;
+      font-size: 21px;
+      line-height: 26px;
+      font-weight: 600;
+      letter-spacing: -0.45px;
+      color: var(--ink-primary);
+    }
+
+    .symbol-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--r-sm);
+      background: var(--bg-select);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-default);
+    }
+
+    .net-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 8px 2px 5px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      color: var(--ink-primary);
+    }
+
+    .net-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #eef2ff;
+      color: #4f46e5;
+    }
+
+    .contract-addr-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .addr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      min-width: 0;
+    }
+
+    .addr-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon-btn-sm {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--r-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      transition: background-color 140ms ease, color 140ms ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn-sm:hover {
+      background: var(--bg-select);
+      color: var(--ink-primary);
+    }
+
+    .icon-btn-sm.is-copied {
+      color: var(--accent-green);
+      background: var(--accent-green-soft);
+    }
+
+    .contract-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 22px;
+      flex-shrink: 0;
+    }
+
+    .btn-ask-ai {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--r-md);
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-xs);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+    }
+
+    .btn-ask-ai svg {
+      color: var(--accent-blue);
+    }
+
+    .btn-ask-ai:hover {
+      border-color: var(--accent-blue-border);
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+
+    /* ============================================================
+       CONTRACT NAVIGATION TABS (from Contracts reference)
+    ============================================================ */
+    .tabs-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-bottom: 1px solid var(--border-default);
+      margin-bottom: 18px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      position: relative;
+      height: 40px;
+      padding: 0 12px 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 150ms ease;
+    }
+
+    .tab-btn:hover,
+    .tab-btn.is-active {
+      color: var(--ink-primary);
+    }
+
+    .tab-btn svg {
+      color: var(--ink-muted);
+      transition: color 150ms ease;
+    }
+
+    .tab-btn.is-active svg {
+      color: var(--accent-blue);
+    }
+
+    .tab-indicator {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      height: 2px;
+      background: var(--accent-blue);
+      border-radius: 2px 2px 0 0;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ============================================================
+       FUNCTIONS WORKSPACE — TWO-COLUMN LAYOUT
+    ============================================================ */
+    .fn-workspace {
+      display: grid;
+      grid-template-columns: 296px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Mobile Function Picker (hidden on desktop) */
+    .mobile-fn-bar {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    /* Left Column: Function Explorer */
+    .fn-sidebar {
+      position: sticky;
+      top: 78px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 102px);
+      overflow: hidden;
+    }
+
+    .fn-search-wrap {
+      position: relative;
+      padding: 10px;
+      border-bottom: 1px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    .fn-search-icon {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+      display: inline-flex;
+    }
+
+    .fn-search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 30px 0 32px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      background: var(--bg-subtle);
+      font-size: 13px;
+      color: var(--ink-primary);
+      outline: none;
+      transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .fn-search-input::placeholder { color: var(--ink-muted); }
+
+    .fn-search-input:focus {
+      background: #ffffff;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .fn-search-clear {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+    }
+
+    .fn-search-clear.is-visible { display: inline-flex; }
+    .fn-search-clear:hover { color: var(--ink-primary); background: var(--bg-select); }
+
+    .fn-list-scroll {
+      overflow-y: auto;
+      flex: 1;
+      padding-bottom: 6px;
+    }
+
+    .fn-group-head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px 6px;
+      background: rgba(248, 250, 252, 0.96);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border-soft);
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .fn-group-head:first-child { border-top: none; }
+
+    .fn-group-count {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-secondary);
+    }
+
+    .fn-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      text-align: left;
+      border-left: 2px solid transparent;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .fn-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .fn-item.is-selected {
+      background: var(--accent-blue-soft);
+      border-left-color: var(--accent-blue);
+    }
+
+    .fn-item-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fn-item.is-selected .fn-item-name {
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .badge-kind {
+      font-size: 10.5px;
+      line-height: 14px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .badge-read {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+
+    .badge-write {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+    }
+
+    /* ============================================================
+       RIGHT COLUMN: FUNCTION DETAIL PANELS
+    ============================================================ */
+    .fn-main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .panel-body {
+      padding: 18px 20px;
+    }
+
+    .fn-head-left {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .fn-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .fn-heading {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .fn-sig {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--ink-secondary);
+      word-break: break-word;
+    }
+
+    .syn-kw { color: var(--syn-kw); }
+    .syn-fn { color: var(--syn-fn); font-weight: 500; }
+    .syn-type { color: var(--syn-type); }
+    .syn-param { color: var(--syn-param); }
+
+    /* Block Picker */
+    .block-picker-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .block-picker-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .block-trigger {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--r-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .block-trigger:hover {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+
+    .popover-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 220px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-pop);
+      padding: 6px;
+      z-index: 30;
+      display: none;
+    }
+
+    .popover-menu.is-open { display: block; }
+
+    .popover-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: var(--r-sm);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      text-align: left;
+      transition: background-color 120ms ease;
+    }
+
+    .popover-opt:hover { background: var(--bg-subtle); }
+    .popover-opt.is-active { background: var(--accent-blue-soft); color: var(--accent-blue); }
+
+    .popover-input-row {
+      padding: 6px 8px;
+      border-top: 1px solid var(--border-soft);
+      margin-top: 4px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .popover-mini-input {
+      flex: 1;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .popover-mini-input:focus { border-color: var(--accent-blue); }
+
+    /* ============================================================
+       FORM FIELDS & BUTTONS
+    ============================================================ */
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .field-type {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--syn-type);
+    }
+
+    .input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .input-box.is-invalid {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+    }
+
+    .text-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 38px 0 12px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink-primary);
+      outline: none;
+    }
+
+    .text-input::placeholder { color: var(--ink-muted); }
+
+    .input-suffix-btn {
+      position: absolute;
+      right: 6px;
+      height: 26px;
+      min-width: 26px;
+      padding: 0 6px;
+      border-radius: var(--r-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .input-suffix-btn:hover {
+      background: var(--bg-select);
+      color: var(--accent-blue);
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--accent-red);
+      display: none;
+    }
+
+    .field-error.is-visible { display: block; }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: var(--r-md);
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: var(--shadow-xs);
+      transition: background-color 150ms ease, transform 120ms ease;
+    }
+
+    .btn-primary:hover { background: #1e293b; }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-blue {
+      background: var(--accent-blue);
+    }
+    .btn-blue:hover { background: var(--accent-blue-hover); }
+
+    .btn-secondary {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--r-md);
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: #cbd5e1;
+      background: var(--bg-subtle);
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 11px;
+      font-size: 12.5px;
+    }
+
+    /* ============================================================
+       RESULT PANEL
+    ============================================================ */
+    .panel-title-sm {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .result-head-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .status-success {
+      background: var(--accent-green-soft);
+      color: #047857;
+      border: 1px solid var(--accent-green-border);
+    }
+
+    .block-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .result-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .result-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .result-row:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .result-value-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--r-md);
+      padding: 9px 12px;
+    }
+
+    .result-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      word-break: break-all;
+    }
+
+    .result-val-addr {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent-blue);
+    }
+
+    .unit-segmented {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .unit-btn {
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .unit-btn:hover { color: var(--ink-primary); }
+
+    .unit-btn.is-active {
+      background: var(--ink-primary);
+      color: #ffffff;
+    }
+
+    /* ============================================================
+       TIMELINE PANEL & CHART
+    ============================================================ */
+    .timeline-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 124px;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tl-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tl-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .dotted-trigger {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-bottom: 1px dotted var(--ink-muted);
+      padding-bottom: 1px;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+
+    .dotted-trigger:hover {
+      color: var(--accent-blue);
+      border-color: var(--accent-blue);
+    }
+
+    .tl-input {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-md);
+      background: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-primary);
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .tl-input:focus { border-color: var(--accent-blue); }
+
+    .tl-duration {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .chart-stage {
+      position: relative;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 220px;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.95);
+      color: #ffffff;
+      border-radius: var(--r-md);
+      padding: 8px 10px;
+      font-size: 11.5px;
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      transition: opacity 120ms ease;
+      z-index: 10;
+      min-width: 175px;
+    }
+
+    .chart-tooltip.is-visible { opacity: 1; }
+
+    .tt-time {
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .tt-block {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+    }
+
+    .tt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .chart-point-detail {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: var(--r-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .decimals-bar {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+    }
+
+    .decimals-title {
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .series-dec-item {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-primary);
+    }
+
+    .series-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       WRITE WORKSPACE: FORM + SUBMISSION CHECKS + SIM/TRACES
+    ============================================================ */
+    .write-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 296px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .checks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .check-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .check-pass {
+      background: var(--accent-green-soft);
+      color: var(--accent-green);
+    }
+
+    .check-warn {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+    }
+
+    .check-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .check-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .check-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .check-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .gas-kv {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    .gas-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--ink-secondary);
+    }
+
+    .gas-row strong {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .btn-submit-tx {
+      width: 100%;
+      margin-top: 16px;
+      height: 38px;
+    }
+
+    /* Simulation & Traces lightweight panels */
+    .aux-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 20px;
+    }
+
+    .aux-desc {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .aux-result-strip {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-primary);
+      display: none;
+    }
+
+    .aux-result-strip.is-visible { display: block; }
+
+    /* ============================================================
+       TOAST
+    ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 60;
+      padding: 10px 14px;
+      border-radius: var(--r-md);
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 1080px) {
+      .fn-workspace {
+        grid-template-columns: 248px minmax(0, 1fr);
+      }
+      .write-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .fn-workspace {
+        grid-template-columns: 1fr;
+      }
+      .fn-sidebar {
+        display: none;
+      }
+      .mobile-fn-bar {
+        display: block;
+      }
+      .timeline-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      :root { --side-pad: 16px; }
+      .app-nav { display: none; }
+      .contract-header {
+        flex-direction: column;
+        gap: 12px;
+      }
+      .contract-header-right {
+        padding-top: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap">
+</head>
+<body>
+
+  <!-- ============================================================
+       APPLICATION HEADER
+  ============================================================ -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a href="#contracts" class="brand" aria-label="0xweb home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="8 6 2 12 8 18"></polyline>
+              <polyline points="16 6 22 12 16 18"></polyline>
+            </svg>
+          </span>
+          <span>0xweb</span>
+        </a>
+
+        <nav class="app-nav" aria-label="Application sections">
+          <a href="#contracts" class="app-nav-link is-active" aria-current="page">Contracts</a>
+          <a href="#intents" class="app-nav-link">Intents</a>
+          <a href="#accounts" class="app-nav-link">Accounts</a>
+          <a href="#devbook" class="app-nav-link">DevBook</a>
+        </nav>
+      </div>
+
+      <button type="button" class="wallet-btn is-connected" id="walletBtn">
+        <span class="wallet-dot" aria-hidden="true"></span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+          <path d="M16 12h4"></path>
+        </svg>
+        <span id="walletLabel" class="mono">0x6830…0A9F</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN WORKSPACE
+  ============================================================ -->
+  <main class="workspace-main">
+    <div class="container">
+
+      <!-- Contract Identity Header -->
+      <section class="contract-header" aria-label="Contract identity">
+        <div class="contract-header-left">
+          <a href="#contracts" class="back-link" id="backLink">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Contracts</span>
+          </a>
+
+          <div class="contract-identity">
+            <span class="identicon-lg" id="contractIdenticon" aria-hidden="true"></span>
+            <div class="contract-title-block">
+              <div class="contract-title-row">
+                <h1 class="contract-heading">Wrapped Ether</h1>
+                <span class="symbol-pill">WETH</span>
+                <span class="net-badge">
+                  <span class="net-icon" aria-hidden="true">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L5.5 12.2 12 16l6.5-3.8L12 2zm0 15.6L5.5 13.8 12 22l6.5-8.2-6.5 3.8z"/></svg>
+                  </span>
+                  <span>Ethereum Mainnet</span>
+                </span>
+              </div>
+              <div class="contract-addr-row">
+                <span class="addr-chip">
+                  <span class="addr-text">0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2</span>
+                </span>
+                <button type="button" class="icon-btn-sm" data-copy="0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2" title="Copy contract address" aria-label="Copy contract address">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+                <a href="https://etherscan.io/address/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2" target="_blank" rel="noopener" class="icon-btn-sm" title="View on Etherscan" aria-label="View on Etherscan">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="contract-header-right">
+          <button type="button" class="btn-ask-ai" id="askAiBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+              <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+            </svg>
+            <span>Ask AI</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Contract Navigation Tabs -->
+      <div class="tabs-bar" role="tablist" aria-label="Contract sections" id="contractTabs">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="functions">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="8 6 2 12 8 18"></polyline><polyline points="16 6 22 12 16 18"></polyline></svg>
+          <span>Functions</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="events">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          <span>Events</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="live">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg>
+          <span>Live</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="code">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="10 13 8 15 10 17"></polyline><polyline points="14 13 16 15 14 17"></polyline></svg>
+          <span>Code</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="storage">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+          <span>Storage</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="intents">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+          <span>Intents</span>
+        </button>
+        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+      </div>
+
+      <!-- Mobile Function Picker -->
+      <div class="mobile-fn-bar">
+        <select id="mobileFnSelect" class="tl-input" style="width:100%; height:40px;" aria-label="Select contract function"></select>
+      </div>
+
+      <!-- Functions Workspace -->
+      <div class="fn-workspace" id="functionsWorkspace">
+
+        <!-- Left Sidebar: Function Explorer -->
+        <aside class="fn-sidebar" aria-label="Contract functions">
+          <div class="fn-search-wrap">
+            <span class="fn-search-icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+            </span>
+            <input type="text" id="fnSearchInput" class="fn-search-input" placeholder="Search functions..." autocomplete="off" spellcheck="false" aria-label="Search functions" />
+            <button type="button" id="fnSearchClear" class="fn-search-clear" aria-label="Clear search">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+          <div class="fn-list-scroll" id="fnListContainer"></div>
+        </aside>
+
+        <!-- Right Column: Dynamic Function Workspace -->
+        <section class="fn-main" id="fnDetailContainer" aria-live="polite"></section>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* ============================================================
+         MOCK DATA & CONTRACT ABI DEFINITIONS
+      ============================================================ */
+      const ADDRESS_BOOK = [
+        { name: 'Connected Wallet', address: '0x6830eb45048dBeB3EFB7204D61ed79CA69a70A9F' },
+        { name: 'Treasury Safe', address: '0x849D52316331967b6fF1198e5E32A0eB168D039d' },
+        { name: 'Uniswap V3 Pool', address: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' },
+        { name: 'Aave V3 WETH Gateway', address: '0xD322A49006FC828F9B5B37Ab215F99B4E5caB19C' }
+      ];
+
+      const FUNCTIONS = [
+        // READ
+        {
+          id: 'allowance',
+          name: 'allowance',
+          kind: 'read',
+          signature: 'function allowance(address src, address guy) view returns (uint256)',
+          inputs: [
+            { name: 'src', type: 'address', value: '0x6830eb45048dBeB3EFB7204D61ed79CA69a70A9F' },
+            { name: 'guy', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' }
+          ],
+          outputs: [
+            { name: 'remaining', type: 'uint256', raw: '500000000000000000000', unit: '18' }
+          ],
+          timeline: {
+            series: [{ key: 'remaining', label: 'remaining', color: '#2563eb', unit: '18', values: [420, 420, 420, 500, 500, 500, 500, 500, 500] }]
+          }
+        },
+        {
+          id: 'balanceOf',
+          name: 'balanceOf',
+          kind: 'read',
+          signature: 'function balanceOf(address owner) view returns (uint256)',
+          inputs: [
+            { name: 'owner', type: 'address', value: '0x6830eb45048dBeB3EFB7204D61ed79CA69a70A9F' }
+          ],
+          outputs: [
+            { name: 'balance', type: 'uint256', raw: '1245382150000000000000', unit: '18' }
+          ],
+          timeline: {
+            series: [{ key: 'balance', label: 'balance', color: '#2563eb', unit: '18', values: [1182.4, 1196.1, 1175.8, 1210.5, 1204.2, 1228.9, 1241.0, 1236.4, 1245.38] }]
+          }
+        },
+        {
+          id: 'decimals',
+          name: 'decimals',
+          kind: 'read',
+          signature: 'function decimals() view returns (uint8)',
+          inputs: [],
+          outputs: [{ name: 'decimals', type: 'uint8', raw: '18', small: true }]
+        },
+        {
+          id: 'getPoolTokenInfo',
+          name: 'getPoolTokenInfo',
+          kind: 'read',
+          signature: 'function getPoolTokenInfo(bytes32 poolId, address token) view returns (uint256 cash, uint256 managed, uint256 lastChangeBlock, address assetManager)',
+          inputs: [
+            { name: 'poolId', type: 'bytes32', value: '0x5c6ee304399dbdb9c8ef030ab642b10820db8f56000200000000000000000014' },
+            { name: 'token', type: 'address', value: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }
+          ],
+          outputs: [
+            { name: 'cash', type: 'uint256', raw: '48291450000000000000000', unit: '18' },
+            { name: 'managed', type: 'uint256', raw: '12450000000000000000000', unit: '18' },
+            { name: 'lastChangeBlock', type: 'uint256', raw: '21518420', unit: 'raw' },
+            { name: 'assetManager', type: 'address', raw: '0x849D52316331967b6fF1198e5E32A0eB168D039d' }
+          ],
+          timeline: {
+            series: [
+              { key: 'cash', label: 'cash', color: '#2563eb', unit: '18', values: [44100, 45200, 44800, 46100, 46900, 47400, 47950, 48120, 48291.45] },
+              { key: 'managed', label: 'managed', color: '#10b981', unit: '18', values: [11200, 11450, 11600, 11800, 12000, 12150, 12300, 12400, 12450] }
+            ]
+          }
+        },
+        {
+          id: 'name',
+          name: 'name',
+          kind: 'read',
+          signature: 'function name() view returns (string)',
+          inputs: [],
+          outputs: [{ name: 'name', type: 'string', raw: '"Wrapped Ether"' }]
+        },
+        {
+          id: 'symbol',
+          name: 'symbol',
+          kind: 'read',
+          signature: 'function symbol() view returns (string)',
+          inputs: [],
+          outputs: [{ name: 'symbol', type: 'string', raw: '"WETH"' }]
+        },
+        {
+          id: 'totalSupply',
+          name: 'totalSupply',
+          kind: 'read',
+          signature: 'function totalSupply() view returns (uint256)',
+          inputs: [],
+          outputs: [
+            { name: 'totalSupply', type: 'uint256', raw: '2240741015714258578296049', unit: '18' }
+          ],
+          timeline: {
+            series: [{ key: 'totalSupply', label: 'totalSupply', color: '#2563eb', unit: '18', values: [2200100, 2186400, 2203200, 2201500, 2208900, 2219800, 2241600, 2225400, 2240741] }]
+          }
+        },
+
+        // WRITE
+        {
+          id: 'approve',
+          name: 'approve',
+          kind: 'write',
+          signature: 'function approve(address guy, uint256 wad) returns (bool)',
+          inputs: [
+            { name: 'guy', type: 'address', value: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' },
+            { name: 'wad', type: 'uint256', value: '10000000000000000000' }
+          ]
+        },
+        {
+          id: 'deposit',
+          name: 'deposit',
+          kind: 'write',
+          signature: 'function deposit() payable',
+          inputs: [
+            { name: 'value (ETH)', type: 'uint256', value: '1000000000000000000' }
+          ]
+        },
+        {
+          id: 'transfer',
+          name: 'transfer',
+          kind: 'write',
+          signature: 'function transfer(address dst, uint256 wad) returns (bool)',
+          inputs: [
+            { name: 'dst', type: 'address', value: '0x849D52316331967b6fF1198e5E32A0eB168D039d' },
+            { name: 'wad', type: 'uint256', value: '2500000000000000000' }
+          ]
+        },
+        {
+          id: 'transferFrom',
+          name: 'transferFrom',
+          kind: 'write',
+          signature: 'function transferFrom(address src, address dst, uint256 wad) returns (bool)',
+          inputs: [
+            { name: 'src', type: 'address', value: '' },
+            { name: 'dst', type: 'address', value: '' },
+            { name: 'wad', type: 'uint256', value: '' }
+          ]
+        },
+        {
+          id: 'withdraw',
+          name: 'withdraw',
+          kind: 'write',
+          signature: 'function withdraw(uint256 wad)',
+          inputs: [
+            { name: 'wad', type: 'uint256', value: '1000000000000000000' }
+          ]
+        }
+      ];
+
+      const TIMELINE_DATES = [
+        { label: '25 Dec', full: '25.12.2026 09:00', block: 21478120 },
+        { label: '26 Dec', full: '26.12.2026 03:00', block: 21483510 },
+        { label: '26 Dec', full: '26.12.2026 21:00', block: 21488900 },
+        { label: '27 Dec', full: '27.12.2026 15:00', block: 21494280 },
+        { label: '28 Dec', full: '28.12.2026 09:00', block: 21499640 },
+        { label: '29 Dec', full: '29.12.2026 03:00', block: 21505010 },
+        { label: '30 Dec', full: '30.12.2026 03:00', block: 21510420 },
+        { label: '30 Dec', full: '30.12.2026 21:00', block: 21514910 },
+        { label: '31 Dec', full: '31.12.2026 15:00', block: 21518420 }
+      ];
+
+      /* ============================================================
+         STATE
+      ============================================================ */
+      let selectedFnId = 'balanceOf';
+      let fnSearch = '';
+      let readBlock = 'Latest';
+      let walletConnected = true;
+      let selectedPointIdx = null;
+      let activeRange = '7 days';
+      let activeInterval = '6h';
+
+      /* ============================================================
+         HELPERS
+      ============================================================ */
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2000);
+      }
+
+      function generateIdenticon(address) {
+        const seed = address.toLowerCase().replace(/^0x/, '');
+        const hue = (parseInt(seed.slice(0, 4), 16) || 215) % 360;
+        const c1 = `hsl(${hue}, 70%, 52%)`;
+        const c2 = `hsl(${(hue + 38) % 360}, 65%, 82%)`;
+        let rects = '';
+        for (let i = 0; i < 9; i++) {
+          const code = seed.charCodeAt(i % seed.length) || 48;
+          if (code % 2 === 0) {
+            const x = (i % 3) * 8 + 3;
+            const y = Math.floor(i / 3) * 8 + 3;
+            rects += `<rect x="${x}" y="${y}" width="6" height="6" rx="1.5" fill="${i % 2 === 0 ? c1 : c2}" />`;
+          }
+        }
+        return `<svg width="28" height="28" viewBox="0 0 28 28">${rects}</svg>`;
+      }
+
+      function highlightSig(sig) {
+        return sig
+          .replace(/\b(function|view|returns|payable)\b/g, '<span class="syn-kw">$1</span>')
+          .replace(/\b(address|uint256|uint8|bytes32|string|bool)\b/g, '<span class="syn-type">$1</span>')
+          .replace(/(<span class="syn-kw">function<\/span>\s+)([a-zA-Z0-9_]+)/, '$1<span class="syn-fn">$2</span>');
+      }
+
+      function formatUint(rawStr, unit) {
+        if (unit === 'wei' || unit === 'raw') {
+          return rawStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+        const dec = parseInt(unit, 10);
+        if (isNaN(dec)) return rawStr;
+        const s = rawStr.padStart(dec + 1, '0');
+        const intPart = s.slice(0, -dec).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const fracPart = s.slice(-dec).replace(/0+$/, '').slice(0, 5);
+        return fracPart ? `${intPart}.${fracPart}` : intPart;
+      }
+
+      function humanAxis(num) {
+        if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+        if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
+        return num.toFixed(0);
+      }
+
+      /* ============================================================
+         RENDER FUNCTION SIDEBAR & MOBILE SELECT
+      ============================================================ */
+      function renderSidebar() {
+        const container = document.getElementById('fnListContainer');
+        const mobileSel = document.getElementById('mobileFnSelect');
+        const q = fnSearch.trim().toLowerCase();
+
+        const reads = FUNCTIONS.filter((f) => f.kind === 'read' && f.name.toLowerCase().includes(q));
+        const writes = FUNCTIONS.filter((f) => f.kind === 'write' && f.name.toLowerCase().includes(q));
+
+        let html = '';
+        if (reads.length) {
+          html += `<div class="fn-group-head"><span>Read</span><span class="fn-group-count">${reads.length}</span></div>`;
+          html += reads.map((f) => `
+            <button type="button" class="fn-item ${f.id === selectedFnId ? 'is-selected' : ''}" data-select-fn="${f.id}" title="${f.signature}">
+              <span class="fn-item-name">${f.name}</span>
+              <span class="badge-kind badge-read">Read</span>
+            </button>
+          `).join('');
+        }
+        if (writes.length) {
+          html += `<div class="fn-group-head"><span>Write</span><span class="fn-group-count">${writes.length}</span></div>`;
+          html += writes.map((f) => `
+            <button type="button" class="fn-item ${f.id === selectedFnId ? 'is-selected' : ''}" data-select-fn="${f.id}" title="${f.signature}">
+              <span class="fn-item-name">${f.name}</span>
+              <span class="badge-kind badge-write">Write</span>
+            </button>
+          `).join('');
+        }
+        if (!reads.length && !writes.length) {
+          html = `<div style="padding:24px 14px; text-align:center; font-size:12.5px; color:var(--ink-muted);">No matching functions</div>`;
+        }
+
+        container.innerHTML = html;
+
+        // Sync mobile select
+        mobileSel.innerHTML = FUNCTIONS.map((f) => `
+          <option value="${f.id}" ${f.id === selectedFnId ? 'selected' : ''}>[${f.kind.toUpperCase()}] ${f.name}</option>
+        `).join('');
+      }
+
+      /* ============================================================
+         RENDER TIMELINE CHART (SVG)
+      ============================================================ */
+      function renderTimelineHtml(fn) {
+        if (!fn.timeline) return '';
+        const series = fn.timeline.series;
+        const W = 720, H = 200, padL = 54, padR = 16, padT = 14, padB = 26;
+        const allVals = series.flatMap((s) => s.values);
+        const minV = Math.min(...allVals) * 0.992;
+        const maxV = Math.max(...allVals) * 1.008;
+        const spanV = maxV - minV || 1;
+        const stepX = (W - padL - padR) / (TIMELINE_DATES.length - 1);
+
+        const yFor = (v) => padT + (1 - (v - minV) / spanV) * (H - padT - padB);
+        const xFor = (i) => padL + i * stepX;
+
+        // Horizontal grid lines
+        let gridSvg = '';
+        for (let g = 0; g <= 4; g++) {
+          const val = minV + (spanV * g) / 4;
+          const y = yFor(val);
+          gridSvg += `
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#f1f5f9" stroke-width="1" />
+            <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94a3b8">${humanAxis(val)}</text>
+          `;
+        }
+
+        // X labels
+        let xSvg = '';
+        TIMELINE_DATES.forEach((d, i) => {
+          if (i % 2 === 0 || i === TIMELINE_DATES.length - 1) {
+            xSvg += `<text x="${xFor(i)}" y="${H - 4}" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#94a3b8">${d.label}</text>`;
+          }
+        });
+
+        // Series lines & points
+        let seriesSvg = '';
+        series.forEach((s) => {
+          const pts = s.values.map((v, i) => `${xFor(i)},${yFor(v)}`).join(' ');
+          seriesSvg += `<polyline fill="none" stroke="${s.color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />`;
+          s.values.forEach((v, i) => {
+            const isSel = selectedPointIdx === i;
+            seriesSvg += `
+              <circle cx="${xFor(i)}" cy="${yFor(v)}" r="${isSel ? 5 : 3}" fill="${isSel ? '#ffffff' : s.color}" stroke="${s.color}" stroke-width="${isSel ? 2.2 : 1.5}" data-chart-idx="${i}" style="cursor:pointer;" />
+            `;
+          });
+        });
+
+        // Invisible hit zones for hover/click
+        let hitSvg = '';
+        TIMELINE_DATES.forEach((d, i) => {
+          hitSvg += `<rect x="${xFor(i) - stepX / 2}" y="${padT}" width="${stepX}" height="${H - padT - padB}" fill="transparent" data-chart-idx="${i}" style="cursor:pointer;" />`;
+        });
+
+        // Selected point detail strip
+        let detailHtml = '';
+        if (selectedPointIdx !== null && TIMELINE_DATES[selectedPointIdx]) {
+          const d = TIMELINE_DATES[selectedPointIdx];
+          const vals = series.map((s) => `<span class="mono" style="color:${s.color}; font-weight:600;">${s.label}: ${s.values[selectedPointIdx].toLocaleString()}</span>`).join(' · ');
+          detailHtml = `
+            <div class="chart-point-detail">
+              <span class="mono" style="color:var(--ink-secondary);">${d.full} · Block #${d.block.toLocaleString()}</span>
+              <div>${vals}</div>
+            </div>
+          `;
+        }
+
+        // Decimals config
+        const decHtml = series.map((s) => `
+          <span class="series-dec-item">
+            <span class="series-dot" style="background:${s.color};"></span>
+            <span>${s.label}</span>
+            <button type="button" class="dotted-trigger" data-cycle-series-unit="${s.key}">
+              <span>${s.unit === 'raw' ? 'Raw' : '10' + (s.unit === '18' ? '¹⁸' : s.unit === '8' ? '⁸' : '⁶')}</span>
+            </button>
+          </span>
+        `).join('');
+
+        return `
+          <div class="panel">
+            <div class="panel-header" style="align-items:center;">
+              <h2 class="panel-title-sm">Timeline</h2>
+              <button type="button" class="btn-secondary btn-sm" id="refreshTimelineBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+            <div class="panel-body">
+              <div class="timeline-controls">
+                <div class="tl-field">
+                  <div class="tl-label-row"><span>From</span></div>
+                  <input type="text" class="tl-input" value="24.12.2026 15:00" aria-label="From date" />
+                </div>
+                <div class="tl-field">
+                  <div class="tl-label-row">
+                    <span>To</span>
+                    <button type="button" class="dotted-trigger" id="rangePresetBtn">${activeRange} ⌄</button>
+                  </div>
+                  <input type="text" class="tl-input" value="31.12.2026 15:00" aria-label="To date" />
+                  <span class="tl-duration">7d</span>
+                </div>
+                <div class="tl-field">
+                  <div class="tl-label-row"><span>Interval</span></div>
+                  <select class="tl-input" id="intervalSelect" aria-label="Sampling interval">
+                    <option value="30m" ${activeInterval === '30m' ? 'selected' : ''}>30m</option>
+                    <option value="6h" ${activeInterval === '6h' ? 'selected' : ''}>6h</option>
+                    <option value="1d" ${activeInterval === '1d' ? 'selected' : ''}>1d</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="chart-stage" id="chartStage">
+                <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+                  ${gridSvg}
+                  ${xSvg}
+                  ${seriesSvg}
+                  ${hitSvg}
+                </svg>
+                <div class="chart-tooltip" id="chartTooltip"></div>
+              </div>
+
+              ${detailHtml}
+
+              <div class="decimals-bar">
+                <span class="decimals-title">Decimals</span>
+                ${decHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* ============================================================
+         RENDER READ WORKSPACE
+      ============================================================ */
+      function renderReadWorkspace(fn) {
+        const inputsHtml = fn.inputs.length
+          ? `
+            <div class="form-stack">
+              ${fn.inputs.map((inp, idx) => `
+                <div class="field-group">
+                  <div class="field-label-row">
+                    <label class="field-label" for="arg_${idx}">${inp.name}</label>
+                    <span class="field-type">${inp.type}</span>
+                  </div>
+                  <div class="input-box" id="box_${idx}">
+                    <input type="text" id="arg_${idx}" class="text-input" value="${inp.value || ''}" placeholder="Enter ${inp.type}" data-arg-idx="${idx}" spellcheck="false" />
+                    ${inp.type === 'address' ? `
+                      <button type="button" class="input-suffix-btn" data-open-ab="${idx}" title="Pick from address book" aria-label="Pick from address book">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                      </button>
+                    ` : ''}
+                  </div>
+                  <span class="field-error" id="err_${idx}">Invalid ${inp.type} format</span>
+                  ${inp.type === 'address' ? `
+                    <div class="popover-menu" id="abMenu_${idx}" style="left:0; right:auto; width:min(360px, 100%);">
+                      ${ADDRESS_BOOK.map((a) => `
+                        <button type="button" class="popover-opt" data-pick-ab="${a.address}" data-target-idx="${idx}">
+                          <span>${a.name}</span>
+                          <span class="mono" style="font-size:11px; color:var(--ink-muted);">${a.address.slice(0, 6)}…${a.address.slice(-4)}</span>
+                        </button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+              <div class="form-actions">
+                <button type="button" class="btn-primary" id="executeReadBtn">Read</button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="form-actions" style="margin-top:0;">
+              <button type="button" class="btn-primary" id="executeReadBtn">Read</button>
+            </div>
+          `;
+
+        const outputsHtml = (fn.outputs || []).map((out, oIdx) => {
+          const isUint = out.type === 'uint256' && !out.small;
+          const isAddr = out.type === 'address';
+          const displayVal = isUint ? formatUint(out.raw, out.unit || '18') : out.raw;
+
+          return `
+            <div class="result-row">
+              <div class="field-label-row">
+                <span class="field-label">${out.name}</span>
+                <span class="field-type">${out.type}</span>
+              </div>
+              <div class="result-value-bar">
+                <span class="result-val ${isAddr ? 'result-val-addr' : ''}">${displayVal}</span>
+                ${isUint ? `
+                  <div class="unit-segmented" role="group" aria-label="Unit format">
+                    ${['wei', '6', '8', '18'].map((u) => `
+                      <button type="button" class="unit-btn ${(out.unit || '18') === u || (out.unit === 'raw' && u === 'wei') ? 'is-active' : ''}" data-unit-out="${oIdx}" data-unit-val="${u}">
+                        ${u === 'wei' ? 'wei' : u === '6' ? '10⁶' : u === '8' ? '10⁸' : '10¹⁸'}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                ${isAddr ? `
+                  <div style="display:inline-flex; gap:4px;">
+                    <button type="button" class="icon-btn-sm" data-copy="${out.raw}" title="Copy address">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                    <a href="https://etherscan.io/address/${out.raw}" target="_blank" rel="noopener" class="icon-btn-sm" title="View on Etherscan">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    </a>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="panel">
+            <div class="panel-header">
+              <div class="fn-head-left">
+                <div class="fn-title-line">
+                  <h2 class="fn-heading">${fn.name}</h2>
+                  <span class="badge-kind badge-read">Read</span>
+                </div>
+                <div class="fn-sig">${highlightSig(fn.signature)}</div>
+              </div>
+
+              <div class="block-picker-wrap">
+                <span class="block-picker-label">Read at block</span>
+                <button type="button" class="block-trigger" id="blockTrigger">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-secondary);"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                  <span class="mono">${readBlock}</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="popover-menu" id="blockMenu">
+                  <button type="button" class="popover-opt ${readBlock === 'Latest' ? 'is-active' : ''}" data-set-block="Latest"><span>Latest block</span><span class="mono" style="font-size:11px; color:var(--ink-muted);">#21,518,420</span></button>
+                  <button type="button" class="popover-opt ${readBlock === '#21500000' ? 'is-active' : ''}" data-set-block="#21500000"><span>Block #21,500,000</span></button>
+                  <div class="popover-input-row">
+                    <input type="text" class="popover-mini-input" id="customBlockInput" placeholder="Block # or date" />
+                    <button type="button" class="btn-secondary btn-sm" id="applyBlockBtn">Set</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="panel-body">${inputsHtml}</div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header" style="align-items:center;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <h2 class="panel-title-sm">Result</h2>
+                <span class="block-meta">Block #21,518,420</span>
+              </div>
+              <div class="result-head-meta">
+                <span class="status-pill status-success">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  Success
+                </span>
+                <button type="button" class="icon-btn-sm" data-copy-result title="Copy result" aria-label="Copy result">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="result-rows">${outputsHtml}</div>
+            </div>
+          </div>
+
+          ${renderTimelineHtml(fn)}
+        `;
+      }
+
+      /* ============================================================
+         RENDER WRITE WORKSPACE
+      ============================================================ */
+      function renderWriteWorkspace(fn) {
+        const inputsHtml = fn.inputs.map((inp, idx) => `
+          <div class="field-group">
+            <div class="field-label-row">
+              <label class="field-label" for="warg_${idx}">${inp.name}</label>
+              <span class="field-type">${inp.type}</span>
+            </div>
+            <div class="input-box">
+              <input type="text" id="warg_${idx}" class="text-input" value="${inp.value || ''}" placeholder="Enter ${inp.type}" data-warg-idx="${idx}" spellcheck="false" />
+              ${inp.type === 'address' ? `
+                <button type="button" class="input-suffix-btn" data-open-ab="${idx}" title="Pick from address book">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                </button>
+              ` : ''}
+              ${inp.type === 'uint256' ? `
+                <button type="button" class="input-suffix-btn" data-open-pow="${idx}" title="Multiply by 10ⁿ">10ⁿ</button>
+              ` : ''}
+            </div>
+            ${inp.type === 'address' ? `
+              <div class="popover-menu" id="abMenu_${idx}" style="left:0; right:auto; width:min(360px, 100%);">
+                ${ADDRESS_BOOK.map((a) => `
+                  <button type="button" class="popover-opt" data-pick-ab="${a.address}" data-target-idx="${idx}">
+                    <span>${a.name}</span>
+                    <span class="mono" style="font-size:11px; color:var(--ink-muted);">${a.address.slice(0, 6)}…${a.address.slice(-4)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${inp.type === 'uint256' ? `
+              <div class="popover-menu" id="powMenu_${idx}" style="min-width:120px;">
+                ${[6, 8, 9, 12, 15, 18].map((p) => `
+                  <button type="button" class="popover-opt mono" data-apply-pow="${p}" data-target-idx="${idx}">
+                    <span>× 10${p === 6 ? '⁶' : p === 8 ? '⁸' : p === 9 ? '⁹' : p === 12 ? '¹²' : p === 15 ? '¹⁵' : '¹⁸'}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+
+        return `
+          <div class="write-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <div class="fn-head-left">
+                  <div class="fn-title-line">
+                    <h2 class="fn-heading">${fn.name}</h2>
+                    <span class="badge-kind badge-write">Write</span>
+                  </div>
+                  <div class="fn-sig">${highlightSig(fn.signature)}</div>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="form-stack">
+                  ${inputsHtml}
+                  <div class="form-actions">
+                    <button type="button" class="btn-primary btn-blue" id="reviewTxBtn">Review transaction</button>
+                    <div style="position:relative;">
+                      <button type="button" class="btn-secondary" id="batchTrigger">
+                        <span>Add to batch</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                      </button>
+                      <div class="popover-menu" id="batchMenu" style="left:0; right:auto;">
+                        <button type="button" class="popover-opt" data-batch-action="New transaction batch"><span>+ Create new batch</span></button>
+                        <button type="button" class="popover-opt" data-batch-action="Treasury Rebalance #4"><span>Treasury Rebalance #4</span><span class="mono" style="font-size:11px; color:var(--ink-muted);">3 txs</span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submission Checks -->
+            <div class="panel">
+              <div class="panel-header" style="padding:14px 18px;">
+                <h2 class="panel-title-sm">Submission checks</h2>
+              </div>
+              <div class="panel-body" style="padding:16px 18px;">
+                <div class="checks-list">
+                  <div class="check-item">
+                    <span class="check-icon ${walletConnected ? 'check-pass' : 'check-warn'}">
+                      ${walletConnected
+                        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                        : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'}
+                    </span>
+                    <div class="check-content">
+                      <div class="check-title">${walletConnected ? 'Wallet connected' : 'Connect wallet'}</div>
+                      <div class="check-sub">${walletConnected ? '0x6830…0A9F' : 'Required to sign'}</div>
+                    </div>
+                  </div>
+
+                  <div class="check-item">
+                    <span class="check-icon check-pass">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </span>
+                    <div class="check-content">
+                      <div class="check-title">Network verified</div>
+                      <div class="check-sub">Ethereum Mainnet</div>
+                    </div>
+                  </div>
+
+                  <div class="check-item">
+                    <span class="check-icon check-pass">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </span>
+                    <div class="check-content">
+                      <div class="check-title-row">
+                        <span class="check-title">Gas & ETH price</span>
+                        <button type="button" class="icon-btn-sm" id="refreshGasBtn" title="Refresh gas estimate">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                        </button>
+                      </div>
+                      <div class="gas-kv">
+                        <div class="gas-row"><span>Estimated gas</span><strong>45,516</strong></div>
+                        <div class="gas-row"><span>Gas price</span><strong>0.067 gwei</strong></div>
+                        <div class="gas-row"><span>Estimated cost</span><strong>$0.01</strong></div>
+                        <div class="gas-row"><span>ETH price</span><strong>$3,452.14</strong></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" class="btn-primary btn-submit-tx" id="submitTxBtn" ${walletConnected ? '' : 'disabled'}>
+                  Submit transaction
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulation Panel -->
+          <div class="panel">
+            <div class="aux-panel-header">
+              <div>
+                <h2 class="panel-title-sm">Simulation</h2>
+                <p class="aux-desc">Execute on a local blockchain fork without submitting to the live network.</p>
+              </div>
+              <button type="button" class="btn-secondary btn-sm" id="runSimBtn">Run simulation</button>
+            </div>
+            <div class="aux-result-strip" id="simResultStrip"></div>
+          </div>
+
+          <!-- Transaction Traces Panel -->
+          <div class="panel">
+            <div class="aux-panel-header">
+              <div>
+                <h2 class="panel-title-sm">Transaction traces</h2>
+                <p class="aux-desc">Inspect nested contract calls, emitted events and gas usage.</p>
+              </div>
+              <button type="button" class="btn-secondary btn-sm" id="runTraceBtn">Run trace</button>
+            </div>
+            <div class="aux-result-strip" id="traceResultStrip"></div>
+          </div>
+        `;
+      }
+
+      /* ============================================================
+         MAIN RENDER
+      ============================================================ */
+      function renderWorkspace() {
+        const fn = FUNCTIONS.find((f) => f.id === selectedFnId) || FUNCTIONS[1];
+        const container = document.getElementById('fnDetailContainer');
+        container.innerHTML = fn.kind === 'read' ? renderReadWorkspace(fn) : renderWriteWorkspace(fn);
+        bindChartEvents(fn);
+      }
+
+      function bindChartEvents(fn) {
+        if (!fn.timeline) return;
+        const stage = document.getElementById('chartStage');
+        const tooltip = document.getElementById('chartTooltip');
+        if (!stage || !tooltip) return;
+
+        stage.addEventListener('mousemove', (e) => {
+          const target = e.target.closest('[data-chart-idx]');
+          if (!target) return;
+          const idx = parseInt(target.dataset.chartIdx, 10);
+          const d = TIMELINE_DATES[idx];
+          const rows = fn.timeline.series.map((s) => `
+            <div class="tt-row">
+              <span style="color:${s.color};">${s.label}</span>
+              <span>${s.values[idx].toLocaleString()}</span>
+            </div>
+          `).join('');
+          tooltip.innerHTML = `
+            <div class="tt-time">${d.full}</div>
+            <div class="tt-block">Block #${d.block.toLocaleString()}</div>
+            ${rows}
+          `;
+          const rect = stage.getBoundingClientRect();
+          const x = Math.min(Math.max(e.clientX - rect.left + 12, 8), rect.width - 195);
+          tooltip.style.left = x + 'px';
+          tooltip.classList.add('is-visible');
+        });
+
+        stage.addEventListener('mouseleave', () => {
+          tooltip.classList.remove('is-visible');
+        });
+
+        stage.addEventListener('click', (e) => {
+          const target = e.target.closest('[data-chart-idx]');
+          if (!target) return;
+          const idx = parseInt(target.dataset.chartIdx, 10);
+          selectedPointIdx = selectedPointIdx === idx ? null : idx;
+          renderWorkspace();
+        });
+      }
+
+      /* ============================================================
+         TABS UNDERLINE
+      ============================================================ */
+      const tabBtns = document.querySelectorAll('#contractTabs .tab-btn');
+      const tabIndicator = document.getElementById('tabIndicator');
+
+      function positionIndicator(btn) {
+        if (!btn || !tabIndicator) return;
+        tabIndicator.style.width = btn.offsetWidth + 'px';
+        tabIndicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tabBtns.forEach((b) => {
+            b.classList.toggle('is-active', b === btn);
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          positionIndicator(btn);
+          if (btn.dataset.tab !== 'functions') {
+            showToast(`${btn.textContent.trim()} tab selected`);
+          }
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        positionIndicator(document.querySelector('#contractTabs .tab-btn.is-active'));
+      });
+
+      /* ============================================================
+         GLOBAL INTERACTIONS
+      ============================================================ */
+      const fnSearchInput = document.getElementById('fnSearchInput');
+      const fnSearchClear = document.getElementById('fnSearchClear');
+      const mobileFnSelect = document.getElementById('mobileFnSelect');
+      const walletBtn = document.getElementById('walletBtn');
+      const walletLabel = document.getElementById('walletLabel');
+
+      fnSearchInput.addEventListener('input', () => {
+        fnSearch = fnSearchInput.value;
+        fnSearchClear.classList.toggle('is-visible', fnSearch.length > 0);
+        renderSidebar();
+      });
+
+      fnSearchClear.addEventListener('click', () => {
+        fnSearch = '';
+        fnSearchInput.value = '';
+        fnSearchClear.classList.remove('is-visible');
+        fnSearchInput.focus();
+        renderSidebar();
+      });
+
+      mobileFnSelect.addEventListener('change', () => {
+        selectedFnId = mobileFnSelect.value;
+        selectedPointIdx = null;
+        renderSidebar();
+        renderWorkspace();
+      });
+
+      walletBtn.addEventListener('click', () => {
+        walletConnected = !walletConnected;
+        walletBtn.classList.toggle('is-connected', walletConnected);
+        walletLabel.textContent = walletConnected ? '0x6830…0A9F' : 'Connect wallet';
+        showToast(walletConnected ? 'Wallet connected' : 'Wallet disconnected');
+        renderWorkspace();
+      });
+
+      document.getElementById('askAiBtn').addEventListener('click', () => {
+        showToast('Opening 0xweb AI assistant for WETH');
+      });
+
+      function closeAllPopovers() {
+        document.querySelectorAll('.popover-menu.is-open').forEach((m) => m.classList.remove('is-open'));
+      }
+
+      document.addEventListener('click', (e) => {
+        const fn = FUNCTIONS.find((f) => f.id === selectedFnId);
+
+        // Select function
+        const fnBtn = e.target.closest('[data-select-fn]');
+        if (fnBtn) {
+          selectedFnId = fnBtn.dataset.selectFn;
+          selectedPointIdx = null;
+          renderSidebar();
+          renderWorkspace();
+          return;
+        }
+
+        // Copy text
+        const copyBtn = e.target.closest('[data-copy]');
+        if (copyBtn) {
+          const val = copyBtn.dataset.copy;
+          if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+          copyBtn.classList.add('is-copied');
+          setTimeout(() => copyBtn.classList.remove('is-copied'), 1200);
+          showToast('Copied to clipboard');
+          return;
+        }
+
+        if (e.target.closest('[data-copy-result]')) {
+          showToast('Result copied to clipboard');
+          return;
+        }
+
+        // Block picker toggle
+        if (e.target.closest('#blockTrigger')) {
+          e.stopPropagation();
+          const menu = document.getElementById('blockMenu');
+          const wasOpen = menu.classList.contains('is-open');
+          closeAllPopovers();
+          if (!wasOpen) menu.classList.add('is-open');
+          return;
+        }
+
+        const setBlockBtn = e.target.closest('[data-set-block]');
+        if (setBlockBtn) {
+          readBlock = setBlockBtn.dataset.setBlock;
+          renderWorkspace();
+          return;
+        }
+
+        if (e.target.closest('#applyBlockBtn')) {
+          const val = document.getElementById('customBlockInput').value.trim();
+          if (val) {
+            readBlock = val.startsWith('#') ? val : '#' + val;
+            renderWorkspace();
+          }
+          return;
+        }
+
+        // Address book picker inside input
+        const abOpen = e.target.closest('[data-open-ab]');
+        if (abOpen) {
+          e.stopPropagation();
+          const menu = document.getElementById('abMenu_' + abOpen.dataset.openAb);
+          const wasOpen = menu.classList.contains('is-open');
+          closeAllPopovers();
+          if (!wasOpen) menu.classList.add('is-open');
+          return;
+        }
+
+        const pickAb = e.target.closest('[data-pick-ab]');
+        if (pickAb) {
+          const idx = parseInt(pickAb.dataset.targetIdx, 10);
+          fn.inputs[idx].value = pickAb.dataset.pickAb;
+          renderWorkspace();
+          return;
+        }
+
+        // 10^n multiplier
+        const powOpen = e.target.closest('[data-open-pow]');
+        if (powOpen) {
+          e.stopPropagation();
+          const menu = document.getElementById('powMenu_' + powOpen.dataset.openPow);
+          const wasOpen = menu.classList.contains('is-open');
+          closeAllPopovers();
+          if (!wasOpen) menu.classList.add('is-open');
+          return;
+        }
+
+        const applyPow = e.target.closest('[data-apply-pow]');
+        if (applyPow) {
+          const idx = parseInt(applyPow.dataset.targetIdx, 10);
+          const p = parseInt(applyPow.dataset.applyPow, 10);
+          const cur = (fn.inputs[idx].value || '1').replace(/[^0-9]/g, '') || '1';
+          fn.inputs[idx].value = cur + '0'.repeat(p);
+          renderWorkspace();
+          showToast(`Multiplied by 10^${p}`);
+          return;
+        }
+
+        // Unit switcher in result panel
+        const unitBtn = e.target.closest('[data-unit-out]');
+        if (unitBtn) {
+          const oIdx = parseInt(unitBtn.dataset.unitOut, 10);
+          fn.outputs[oIdx].unit = unitBtn.dataset.unitVal;
+          renderWorkspace();
+          return;
+        }
+
+        // Execute Read
+        if (e.target.closest('#executeReadBtn')) {
+          const btn = document.getElementById('executeReadBtn');
+          btn.disabled = true;
+          btn.textContent = 'Reading…';
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.textContent = 'Read';
+            showToast(`Read ${fn.name}() at ${readBlock}`);
+          }, 260);
+          return;
+        }
+
+        // Timeline refresh / range preset
+        if (e.target.closest('#refreshTimelineBtn')) {
+          showToast('Timeline refreshed');
+          return;
+        }
+
+        if (e.target.closest('#rangePresetBtn')) {
+          const presets = ['24 hours', '7 days', '30 days'];
+          activeRange = presets[(presets.indexOf(activeRange) + 1) % presets.length];
+          renderWorkspace();
+          return;
+        }
+
+        const decCycle = e.target.closest('[data-cycle-series-unit]');
+        if (decCycle && fn.timeline) {
+          const s = fn.timeline.series.find((x) => x.key === decCycle.dataset.cycleSeriesUnit);
+          if (s) {
+            const order = ['18', '8', '6', 'raw'];
+            s.unit = order[(order.indexOf(s.unit) + 1) % order.length];
+            renderWorkspace();
+          }
+          return;
+        }
+
+        // Batch dropdown
+        if (e.target.closest('#batchTrigger')) {
+          e.stopPropagation();
+          const menu = document.getElementById('batchMenu');
+          const wasOpen = menu.classList.contains('is-open');
+          closeAllPopovers();
+          if (!wasOpen) menu.classList.add('is-open');
+          return;
+        }
+
+        const batchAct = e.target.closest('[data-batch-action]');
+        if (batchAct) {
+          closeAllPopovers();
+          showToast(`Added ${fn.name}() to ${batchAct.dataset.batchAction}`);
+          return;
+        }
+
+        // Write actions
+        if (e.target.closest('#reviewTxBtn') || e.target.closest('#submitTxBtn')) {
+          showToast(`Prepared ${fn.name}() transaction for signing`);
+          return;
+        }
+
+        if (e.target.closest('#refreshGasBtn')) {
+          showToast('Gas estimate updated');
+          return;
+        }
+
+        if (e.target.closest('#runSimBtn')) {
+          const strip = document.getElementById('simResultStrip');
+          strip.textContent = `✓ Fork simulation passed · Gas used: 45,516 · Event: Transfer(0x6830…0A9F, 0x849D…039d, 2.5 WETH)`;
+          strip.classList.add('is-visible');
+          return;
+        }
+
+        if (e.target.closest('#runTraceBtn')) {
+          const strip = document.getElementById('traceResultStrip');
+          strip.textContent = `CALL WETH.transfer(0x849D…039d, 2.5e18) [45,516 gas] → return true`;
+          strip.classList.add('is-visible');
+          return;
+        }
+
+        if (!e.target.closest('.popover-menu')) {
+          closeAllPopovers();
+        }
+      });
+
+      // Keep input state synced
+      document.addEventListener('input', (e) => {
+        const fn = FUNCTIONS.find((f) => f.id === selectedFnId);
+        if (!fn) return;
+        if (e.target.matches('[data-arg-idx]')) {
+          const idx = parseInt(e.target.dataset.argIdx, 10);
+          fn.inputs[idx].value = e.target.value;
+        }
+        if (e.target.matches('[data-warg-idx]')) {
+          const idx = parseInt(e.target.dataset.wargIdx, 10);
+          fn.inputs[idx].value = e.target.value;
+        }
+      });
+
+      // Init
+      document.getElementById('contractIdenticon').innerHTML = generateIdenticon('0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2');
+      renderSidebar();
+      renderWorkspace();
+      positionIndicator(document.querySelector('#contractTabs .tab-btn.is-active'));
+    })();
+  </script>
+</body>
+</html>

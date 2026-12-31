@@ -1,3 +1,6 @@
+import { TabIndicator } from '../../../controls/ui/TabIndicator';
+import { AddressIdenticon } from '../../../controls/ui/AddressIdenticon';
+import { ChainLabel } from '../../contracts/ChainLabel';
 import { AbiClient } from '../../../clients/AbiClient';
 import type { HttpOptions } from '../../../clients/HttpClient';
 import { AccountsService, type AccountAddress } from '../../../services/AccountsService';
@@ -11,6 +14,7 @@ import { $config } from '@dequanto/utils/$config';
 export class ContractPageCtr {
     model = {
         contractRoute: null as { addressOrName: string; base: string; query: string },
+        platform: '', network: '', icon: '',
         standard: '', missingAbi: false, showStandards: false,
         section: 'functions', name: '', address: '', chainId: 1, headerError: ''
     };
@@ -25,6 +29,14 @@ export class ContractPageCtr {
     private recorded = false;
     private header: Promise<void>;
     private headerRequest: AbortController;
+
+    @mask.deco.refElement('.contract-tabs')
+    private nav: HTMLElement;
+    private detachIndicator: () => void;
+
+    onRenderEnd() {
+        this.detachIndicator = TabIndicator.attach(this.nav);
+    }
 
     onRenderStart(model, ctx) {
         this.updateRoute(decodeURIComponent(ctx.params.addressOrName));
@@ -59,7 +71,7 @@ export class ContractPageCtr {
         // Recreate cached child views when the contract or network changes.
         this.model.contractRoute = {
             addressOrName,
-            base: `/contract/${encodeURIComponent(addressOrName)}`,
+            base: `/c/${encodeURIComponent(addressOrName)}`,
             query
         };
     }
@@ -158,6 +170,9 @@ export class ContractPageCtr {
         Object.assign(details, { target, busy: true, error: '', implementation: '', files: [], path: '', content: '', tree: null, relativePath: '' });
         this.model.name = target;
         this.model.address = '';
+        this.model.platform = '';
+        this.model.network = '';
+        this.model.icon = AddressIdenticon.toDataUrl(target);
         this.model.headerError = '';
         try {
             const chain = new URLSearchParams(query).get('chain');
@@ -170,8 +185,13 @@ export class ContractPageCtr {
                 || item.address.toLowerCase() === target.toLowerCase()) && (!chain || item.platform === chain));
             const platform = chain || pkg?.platform || 'eth';
             details.chainId = this.model.chainId = $config.getWeb3Options(platform as any).chainId;
+            this.model.platform = platform;
+            this.model.network = ChainLabel.name(platform);
             this.model.name = pkg?.name || target;
             this.model.address = pkg?.address || (/^0x[\da-f]{40}$/i.test(target) ? target : '');
+            if (AccountsService.validAddress(this.model.address)) {
+                this.model.icon = AddressIdenticon.toDataUrl(this.model.address);
+            }
             if (!this.model.address || this.sourceDeferred) {
                 return;
             }
@@ -248,6 +268,7 @@ export class ContractPageCtr {
     }
 
     dispose() {
+        this.detachIndicator?.();
         this.headerRequest?.abort();
     }
 }

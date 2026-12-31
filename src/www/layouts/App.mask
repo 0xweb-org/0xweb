@@ -17,8 +17,8 @@ define App extends AppCtr {
                         img src='/src/www/assets/logo-text.svg' height='20' alt='0xweb';
                     }
                     nav .app-nav aria-label='Primary' {
-                        a .nav-link class="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'active' : '']"
-                            aria-current="~[bind: this.scope.section === 'contracts' || this.scope.section === 'contract' ? 'page' : null]"
+                        a .nav-link class="~[bind: this.scope.section === 'contracts' || this.scope.section === 'c' ? 'active' : '']"
+                            aria-current="~[bind: this.scope.section === 'contracts' || this.scope.section === 'c' ? 'page' : null]"
                             href='/contracts'
                             x-tap="go('/contracts')"
                             x-dynamic > 'Contracts'
@@ -27,11 +27,11 @@ define App extends AppCtr {
                             href='/intents'
                             x-tap="go('/intents')"
                             x-dynamic > 'Intents'
-                        a .nav-link class="~[bind: this.scope.section === 'accounts' ? 'active' : '']"
-                            aria-current="~[bind: this.scope.section === 'accounts' ? 'page' : null]"
-                            href='/accounts'
-                            x-tap="go('/accounts')"
-                            x-dynamic > 'Accounts'
+                        a .nav-link class="~[bind: this.scope.section === 'address-book' ? 'active' : '']"
+                            aria-current="~[bind: this.scope.section === 'address-book' ? 'page' : null]"
+                            href='/address-book'
+                            x-tap="go('/address-book')"
+                            x-dynamic > 'Address Book'
                         a .nav-link class="~[bind: this.scope.section === 'devbook' ? 'active' : '']"
                             aria-current="~[bind: this.scope.section === 'devbook' ? 'page' : null]"
                             href='/devbook'
@@ -66,7 +66,7 @@ define App extends AppCtr {
                         import ContractsPage from '@www/pages/contracts/ContractsPage';
                         ContractsPage;
                     }
-                    View route='accounts' {
+                    View route='address-book' {
                         import AccountsPage from '@www/pages/accounts/AccountsPage';
                         AccountsPage;
                     }
@@ -74,7 +74,7 @@ define App extends AppCtr {
                         import IntentsPage from '@www/pages/intents/IntentsPage';
                         IntentsPage;
                     }
-                    View route='^contract/:addressOrName' {
+                    View route='^c/:addressOrName' {
                         import ContractPage from '@www/pages/contract/ContractPage/ContractPage';
                         ContractPage;
                     }

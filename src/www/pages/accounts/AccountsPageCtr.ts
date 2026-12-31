@@ -1,3 +1,5 @@
+import { AddressIdenticon } from '../../controls/ui/AddressIdenticon';
+import { ChainLabel } from '../contracts/ChainLabel';
 import { config } from '@dequanto/config/Config';
 import { AccountsService, accountTypes, type BrowserAccount } from '../../services/AccountsService';
 import type { NewAccountDialogCtr } from '../../compos/NewAccountDialog/NewAccountDialogCtr';
@@ -43,6 +45,8 @@ export class AccountsPageCtr {
         }
         this.model.rows = matches.map(item => ({
             ...item, id: AccountsService.id(item), label: accountTypes[item.type],
+            icon: AddressIdenticon.toDataUrl(item.address),
+            network: item.platform ? ChainLabel.name(item.platform) : 'Any network',
             chainId: config.web3?.[item.platform]?.chainId,
             operator: this.items.find(x => AccountsService.id(x) === item.operatorId)?.name
         }));

@@ -17,7 +17,7 @@ UTest.create({
         await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
         const base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
         try {
-            for (const path of ['/', '/index.html', '/contracts', '/contract/chainlink%2Foracle-eth?chain=eth', '/intents', '/accounts']) {
+            for (const path of ['/', '/index.html', '/contracts', '/c/Token/functions?chain=eth', '/contract/chainlink%2Foracle-eth?chain=eth', '/intents', '/address-book']) {
                 const response = await fetch(base + path);
                 eq_(response.status, 200, path);
                 eq_((await response.text()).includes('lib/www/main_index.js'), true, path);
@@ -34,7 +34,7 @@ UTest.create({
             eq_(css.includes('https:'), false);
             const files = Array.from(css.matchAll(/url\(([^)]+)\)/g), match => match[1]);
             has_(files, 'inter-latin.woff2');
-            has_(files, 'roboto-mono-latin.woff2');
+            has_(files, 'jetbrains-mono-latin.woff2');
             for (const file of files) {
                 const font = await fetch(new URL(file, fonts.url));
                 eq_(font.status, 200, file);

@@ -5,7 +5,10 @@ define UiPanel {
         if (this.attr.title) {
             header .ui-panel-header {
                 .ui-panel-heading {
-                    h2 .ui-panel-title > '~[this.attr.title]'
+                    h2 .ui-panel-title {
+                        '~[this.attr.title]'
+                        @titleAfter;
+                    }
                     if (this.attr.description) {
                         p .ui-panel-description > '~[this.attr.description]'
                     } else {

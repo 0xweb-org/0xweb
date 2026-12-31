@@ -29,7 +29,7 @@ module.exports = async ({ send, evaluate, check, delay, errors, baseUrl, screens
     await send('Page.navigate', { url: baseUrl + '/' });
     await waitFor("window.starDraws > 0 && !!document.querySelector('.hero-wrapper.in-view')");
     check(await evaluate("!document.querySelector('.topbar') && document.querySelector('.home-brand img').naturalWidth > 0"), 'standalone header with logo');
-    check(await evaluate(`Promise.all(['400 14px Inter', '700 14px Inter', '400 14px "Roboto Mono"', '500 14px "Roboto Mono"']
+    check(await evaluate(`Promise.all(['400 14px Inter', '700 14px Inter', '400 14px "JetBrains Mono"', '500 14px "JetBrains Mono"', '600 14px "JetBrains Mono"']
         .map(font => document.fonts.load(font, '0xweb'))).then(groups => groups.every(group => group.length && group.every(face => face.status === 'loaded')))`), 'local UI and code fonts load');
     check(await evaluate(`performance.getEntriesByType('resource').every(entry => !['fonts.googleapis.com', 'fonts.gstatic.com'].includes(new URL(entry.name).hostname))`), 'no Google Fonts requests');
     await delay(400);

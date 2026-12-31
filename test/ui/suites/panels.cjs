@@ -17,7 +17,7 @@ module.exports = async ({ send, evaluate, check, ready, delay, baseUrl, screensh
     await ready();
     await delay(2500);
     check(await evaluate("document.querySelector('.ui-panel-body').textContent.includes('No contracts installed yet.')"), 'contract empty state uses content slot');
-    await evaluate("var ctr = mask.Compo.find(window.app, 'ContractsPage'); ctr.model.contracts = [{platform:'eth', name:'PanelToken', address:'0x1234'}]; ctr.model.busy = true; ctr.model.busy = false;");
+    await evaluate("var ctr = mask.Compo.find(window.app, 'InstalledContractsList'); ctr.model.busy = true; ctr.model.contracts = [ctr.row({platform:'eth', name:'PanelToken', address:'0x1234'})]; ctr.model.busy = false;");
     check(await evaluate("document.querySelector('.ui-panel-body').textContent.includes('PanelToken')"), 'reactive panel content updates');
     check(errors.length === 0, JSON.stringify(errors));
 };

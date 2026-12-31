@@ -24,7 +24,7 @@ class ContractsListCtr extends mask.Component {
     protected row(item: InstalledContract | BrowserAccount, chain = 'eth'): ContractRow {
         const platform = item.platform || chain;
         const target = 'type' in item ? item.address : item.name || item.address;
-        const href = '/contract/' + encodeURIComponent(target) + '?chain=' + encodeURIComponent(platform);
+        const href = '/c/' + encodeURIComponent(target) + '?chain=' + encodeURIComponent(platform);
         const type = 'type' in item ? item.type : undefined;
         const chainId = config.web3?.[platform]?.chainId;
         const address = item.address || '';

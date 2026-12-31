@@ -3,64 +3,88 @@ import NewAccountDialog from '@www/compos/NewAccountDialog/NewAccountDialog';
 import UiPanel from '@controls/ui/UiPanel';
 import UiButton from '@controls/ui/UiButton';
 import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiIcon from '@controls/ui/UiIcon';
+import UiChainIcon from '@controls/ui/UiChainIcon';
+import '../DirectoryPage.less';
 import './AccountsPage.less';
 
 define AccountsPage extends AccountsPageCtr {
-    .page.accounts-page {
+    .page.directory-page.accounts-page {
         header .page-heading {
             div {
-                .page-eyebrow > 'Workspace';
-                h1 > 'Accounts';
-                p > 'Your address book is saved in this browser. Only public account details are stored.';
+                h1 > 'Address Book';
+                p > 'Manage wallets, contracts, tokens and operators saved in this browser.';
             }
-            UiButton x-tap='newAccount' > '+ Add account';
+            UiButton .ui-button-lg x-tap='newAccount' {
+                UiIcon name='plus';
+                'Add address'
+            }
         }
-        UiPanel title='Address book' {
-            @status {
-                input .ui-input type='search' placeholder='Search accounts…' aria-label='Search address book' {
-                    dualbind value='search' x-signal='dom: filter';
-                }
+        .account-search {
+            UiIcon name='search';
+            input .ui-input.ui-input-lg type='search' placeholder='Search by name or address' aria-label='Search address book' {
+                dualbind value='search' x-signal='dom: filter';
             }
+        }
+        h2 .directory-title {
+            UiIcon name='address-book';
+            'Saved addresses'
+            span .directory-count > '~[bind: visibleCount]';
+        }
+        UiPanel {
             @content {
-                +if (error) {
-                    .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
-                }
-                +if (visibleCount) {
-                    .ui-table-wrap > table .ui-table.account-list {
-                        thead > tr {
-                            th > 'Account';
-                            th > 'Address';
-                            th > 'Network';
-                            th > 'Operator';
-                            th > '';
-                        }
-                        tbody > +for (row of rows) {
-                            tr {
-                                td {
-                                    .ui-row {
-                                        strong > '~row.name';
-                                        span .account-tag data-type='~row.type' > '~row.label';
+                .directory-list {
+                    +if (error) {
+                        .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+                    }
+                    +if (visibleCount) {
+                        table .ui-table.account-list {
+                            thead > tr {
+                                th > 'Network';
+                                th > 'Address';
+                                th > 'Operator';
+                                th > 'Actions';
+                            }
+                            tbody > +for (row of rows) {
+                                tr {
+                                    td .account-network {
+                                        if (row.platform) {
+                                            span .ui-chain-icon data-chain='~row.platform' > UiChainIcon;
+                                        }
+                                        '~row.network'
                                     }
-                                    if (row.type === 'token') {
-                                        small > '~row.symbol · ~row.decimals decimals';
+                                    td .account-identity {
+                                        img src='~row.icon' alt='';
+                                        div {
+                                            .account-name {
+                                                strong > '~row.name';
+                                                span .account-tag data-type='~row.type' > '~row.label';
+                                                if (row.type === 'token') {
+                                                    small > '~row.symbol · ~row.decimals decimals';
+                                                }
+                                            }
+                                            UiAddressLink address='~row.address' chain='~[row.chainId || 1]' short;
+                                        }
                                     }
-                                }
-                                td > UiAddressLink address='~row.address' chain='~[row.chainId || 1]' short;
-                                td > '~[row.platform || "Any network"]';
-                                td > '~[row.operator || "—"]';
-                                td {
-                                    +if (removing === row.id) {
-                                        UiButton variant='secondary' x-tap='cancelRemove' > 'Cancel';
-                                        UiButton variant='danger' x-tap='remove(row.id)' > 'Confirm removal';
-                                    } else {
-                                        UiButton variant='secondary' x-tap='remove(row.id)' > 'Remove';
+                                    td .account-operator data-empty='~[!row.operator]' > '~[row.operator || "—"]';
+                                    td .account-actions {
+                                        +if (removing === row.id) {
+                                            UiButton variant='secondary' x-tap='cancelRemove' > 'Cancel';
+                                            UiButton variant='danger' x-tap='remove(row.id)' > 'Confirm removal';
+                                        } else {
+                                            UiButton variant='danger-secondary' title='Remove address' aria-label='Remove ~row.name' x-tap='remove(row.id)' > UiIcon name='trash';
+                                        }
                                     }
                                 }
                             }
                         }
+                    } else {
+                        .ui-empty {
+                            UiIcon name='address-book';
+                            strong > '~[bind: count ? "No matching addresses" : "Your address book is empty"]';
+                            span > '~[bind: count ? "Try another name or address." : "Use Add address to save your first address."]';
+                        }
                     }
-                } else {
-                    .ui-empty > '~[bind: count ? "No matching accounts" : "Add your first account to start your address book."]';
                 }
             }
         }

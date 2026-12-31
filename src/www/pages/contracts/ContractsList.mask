@@ -4,7 +4,7 @@ import UiAddressLink from '@controls/ui/UiAddressLink';
 import UiIcon from '@controls/ui/UiIcon';
 
 define ContractsList {
-    .contracts-list {
+    .directory-list.contracts-list {
         +if (busy) {
             .ui-empty > UiSpinner label='Loading contracts...';
         }

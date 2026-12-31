@@ -1,3 +1,4 @@
+import UiIcon from '@controls/ui/UiIcon';
 import UiAnsiText from '@controls/ui/UiAnsiText';
 import './TxSimulation.less';
 import TxSimulationCtr from './TxSimulationCtr.ts';
@@ -12,13 +13,20 @@ define TxSimulation extends TxSimulationCtr {
         description='Run on a local fork using the expected sender, funded for value and gas. No transaction is submitted to the live network.'
     {
         @status {
-            UiBadge tone='~[bind: success ? "success" : "info"]' > '~[bind: status]';
+            +if (completed) {
+                UiBadge tone='~[success ? "success" : "error"]' > '~[bind: status]';
+            } else {
+                UiBadge tone='info' > '~[bind: status]';
+            }
             UiButton
                 variant='secondary'
                 disabled='~[bind: this.tx == null]'
                 busy='~[bind: busy]'
                 busyText='Loading simulation data...'
-                x-tap='simulate' > '~[bind: completed ? "Run again" : "Run simulation"]';
+                x-tap='simulate' {
+                UiIcon name='play';
+                span > '~[bind: completed ? "Run again" : "Run simulation"]';
+            }
         }
         @content {
             .ui-stack.tx-simulation {

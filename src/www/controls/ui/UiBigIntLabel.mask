@@ -10,13 +10,22 @@ define UiBigIntLabel extends UiBigIntLabelCtr {
                 x-tap='selectUnit(0)' { 'wei' }
             button type='button' class='~[bind: this.decimals === 18 ? "is-active" : ""]'
                 aria-pressed='~[bind: this.decimals === 18 ? "true" : "false"]'
-                x-tap='selectUnit(18)' { '10'; sup > '18'; }
+                x-tap='selectUnit(18)' {
+                '10'
+                sup > '18';
+            }
             button type='button' class='~[bind: this.decimals === 8 ? "is-active" : ""]'
                 aria-pressed='~[bind: this.decimals === 8 ? "true" : "false"]'
-                x-tap='selectUnit(8)' { '10'; sup > '8'; }
+                x-tap='selectUnit(8)' {
+                '10'
+                sup > '8';
+            }
             button type='button' class='~[bind: this.decimals === 6 ? "is-active" : ""]'
                 aria-pressed='~[bind: this.decimals === 6 ? "true" : "false"]'
-                x-tap='selectUnit(6)' { '10'; sup > '6'; }
+                x-tap='selectUnit(6)' {
+                '10'
+                sup > '6';
+            }
         }
     }
 }

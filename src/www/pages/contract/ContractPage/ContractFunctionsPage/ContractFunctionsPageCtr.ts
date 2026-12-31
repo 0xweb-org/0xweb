@@ -47,6 +47,7 @@ export class ContractFunctionsPageCtr {
         search: '', functions: [] as ContractFunction[], visible: [] as ContractFunction[],
         groups: [] as { name: string; functions: ContractFunction[] }[],
         selected: null as ContractFunction, reading: false, readError: '', result: '', hasResult: false,
+        resultBlock: '', copyValue: '',
         outputs: [] as ContractOutput[]
     };
     scope = { page: this.model };
@@ -252,7 +253,11 @@ export class ContractFunctionsPageCtr {
                 ? await this.client.variable(this.target, fn.name, this.model.chain, args, options)
                 : await this.client.read(this.model.address || this.target, fn.signature, this.model.chain, args, options);
             if (id === this.requestId && !this.abort.signal.aborted) {
+                const block = options.block;
+                this.model.resultBlock = block instanceof Date ? block.toLocaleString()
+                    : block === 'latest' ? 'Latest' : '#' + block.toLocaleString('en-US');
                 this.model.result = JSON.stringify(result, null, 2);
+                this.model.copyValue = typeof result === 'string' ? result : this.model.result;
                 const outputs = fn.abi.outputs || [];
                 this.model.outputs = outputs.map((output, i) => {
                     const integer = /^uint(\d*)$/.exec(output.type);

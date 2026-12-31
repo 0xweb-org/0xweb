@@ -119,10 +119,10 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl }
         `);
     };
     const enter = value => evaluate(`var amount = document.querySelector('.intent-template .uint-picker input'); amount.value = '${value}'; amount.dispatchEvent(new Event('input',{bubbles:true}));`);
-    await send('Page.navigate', {url:baseUrl+'/contract/Vault/intents'});
+    await send('Page.navigate', {url:baseUrl+'/c/Vault/intents'});
     await ready();
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
-    check(await evaluate("document.querySelector('a.active[href*=\"/contract/Vault/intents\"]')?.textContent.trim() === 'Intents'"), 'active contract Intents tab');
+    check(await evaluate("document.querySelector('a.active[href*=\"/c/Vault/intents\"]')?.textContent.trim() === 'Intents'"), 'active contract Intents tab');
     check(await evaluate("document.querySelectorAll('.contract-function').length === 4"), 'all compatible templates');
     await enter('5.38');
     await until("document.querySelector('.intent-template').innerText.includes('5380000')");
@@ -163,7 +163,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl }
     await send('Page.navigate',{url:baseUrl+'/devbook/intent-template'});
     await ready();
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
-    await send('Page.navigate', {url:baseUrl+'/contract/Token/intents'});
+    await send('Page.navigate', {url:baseUrl+'/c/Token/intents'});
     await ready();
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
     check(await evaluate("document.querySelector('.contract-function.active').innerText === 'Transfer' && !window.balanceOwner"), 'ERC20 transfer waits for sender');
@@ -206,7 +206,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl }
         check(approval.to === transfer.to && approval.data === '0x095ea7b3' + '4'.repeat(40).padStart(64, '0')
             + raw.toString(16).padStart(64, '0'), 'approve encodes spender and amount ' + amount);
     }
-    await send('Page.navigate', {url:baseUrl+'/contract/Vault/intents?asyncRedeem'});
+    await send('Page.navigate', {url:baseUrl+'/c/Vault/intents?asyncRedeem'});
     await ready();
     await until("document.querySelectorAll('.contract-function').length === 4");
     const choices = await evaluate("Array.from(document.querySelectorAll('.contract-function'), el => el.innerText.trim())");

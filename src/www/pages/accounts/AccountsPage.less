@@ -1,18 +1,76 @@
 .accounts-page {
-    .ui-panel-status .ui-input { font: 13px var(--font-sans); width: 280px; max-width: 100%; }
-    .account-list strong { color: var(--ink-primary); font-weight: 500; overflow-wrap: anywhere; }
-    .account-list td:last-child { text-align: right; }
-    .account-list .ui-button { padding: 5px 10px; min-height: 30px; font-size: 12px; }
-    .ui-notice { overflow-wrap: anywhere; }
+    .page-heading .ui-button { flex: none; }
+    .account-search {
+        position: relative;
+        > span {
+            display: flex;
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--ink-muted);
+            pointer-events: none;
+        }
+        input.ui-input {
+            padding-left: 40px;
+            &:not(:focus) {
+                border-color: var(--border-card);
+                box-shadow: 0 2px 6px #0f172a06;
+            }
+        }
+    }
+    .ui-notice, .account-list { overflow-wrap: anywhere; }
+    .account-list {
+        tr { grid-template-columns: 152px minmax(0, 1fr) minmax(120px, 22%) 190px; }
+        td:not(.account-operator), .account-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .account-network { font-size: 12.5px; font-weight: 500; }
+        td.account-identity {
+            gap: 12px;
+            > div { min-width: 0; }
+            img {
+                width: 30px;
+                height: 30px;
+                border: 1px solid var(--border-card);
+                border-radius: 8px;
+                background: white;
+            }
+        }
+        .account-name {
+            flex-wrap: wrap;
+            strong { font-weight: 600; color: var(--ink-strong); }
+            small { color: var(--ink-secondary); }
+        }
+        .account-operator { color: var(--ink-secondary); font-size: 13px; }
+        .account-actions {
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            .ui-button { padding: 5px 8px; min-height: 30px; font-size: 12px; }
+            .ui-button-danger-secondary {
+                border: 0;
+                background: transparent;
+                color: var(--ink-muted);
+                > span { display: flex; }
+                &:hover, &:focus-visible { background: #fff1f2; color: var(--state-error-ink); }
+            }
+        }
+    }
+    @media (max-width: 960px) {
+        .account-list tr { grid-template-columns: 112px minmax(0, 1fr) 120px 112px; gap: 10px; }
+    }
     @media (max-width: 760px) {
+        .page-heading { align-items: flex-start; gap: 14px; }
         .account-list {
-            display: block;
             thead { display: none; }
-            tbody { display: grid; }
-            tr { display: grid; padding: 12px 0; border-bottom: 1px solid var(--border-rule); }
-            td { min-width: 0; display: block; padding: 6px 0; border: 0; overflow-wrap: anywhere; }
-            td:nth-child(3):before { content: 'Network · '; }
-            td:nth-child(4):before { content: 'Operator · '; }
+            tr { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 12px; }
+            tbody tr:first-child { border-radius: 14px 14px 0 0; }
+            .account-identity, .account-operator { grid-column: span 2; }
+            .account-operator[data-empty='true'] { display: none; }
+            .account-operator::before { content: 'Operator: '; }
+            .account-actions { grid-column: 2; grid-row: 1; max-width: 52vw; }
         }
     }
 }

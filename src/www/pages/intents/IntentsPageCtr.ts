@@ -1,4 +1,5 @@
 import { $config } from '@dequanto/utils/$config';
+import { ChainLabel } from '../contracts/ChainLabel';
 import { IntentsService } from '../../services/IntentsService';
 
 export class IntentsPageCtr {
@@ -62,6 +63,7 @@ export class IntentsPageCtr {
                     selectable: intent.type !== 'group' && !intent.submission && (intent.source === 'local' || !!tx.from) && tx.chainId != null,
                     href: IntentsService.href(intent.key),
                     chain, platform,
+                    network: platform ? ChainLabel.name(platform) : null,
                     from: intent.submission?.account.address ?? (intent.type === 'group' ? intent.directSender : null) ?? intent.draft?.sender?.address ?? intent.account?.address ?? tx.from,
                     to: intent.type === 'group' ? null : tx.to,
                     targetLabel: intent.type === 'group' ? `${intent.intents.length} transactions` : 'Contract creation'

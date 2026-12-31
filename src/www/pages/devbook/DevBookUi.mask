@@ -91,7 +91,7 @@ define DevBookUi extends DevBookUiCtr {
                                     .devbook-swatch { i style='background: var(--state-valid-ink)'; span > 'Success'; }
                                 }
                                 p > 'Inter for interface text.'
-                                p .mono > 'Roboto Mono for 0x addresses, hashes, and uint256 values.'
+                                p .mono > 'JetBrains Mono for 0x addresses, hashes, and uint256 values.'
                                 .ui-row {
                                     UiIcon name='wallet'; UiIcon name='code'; UiIcon name='copy';
                                     UiIcon name='check'; UiIcon name='arrow'; UiIcon name='close';

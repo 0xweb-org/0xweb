@@ -3,6 +3,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
         const previousFetch = window.fetch;
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async value => { window.copiedResult = value; } } });
         const address = '0x' + '1'.repeat(40);
         const abi = [
             {type:'function', name:'name', stateMutability:'view', inputs:[], outputs:[{type:'string'}]},
@@ -73,13 +74,17 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     };
     await send('Page.navigate', {url:baseUrl + '/contracts'});
     await ready();
-    await until("!!document.querySelector('a[href=\"/contract/chainlink%2FToken?chain=polygon\"]')");
+    await until("!!document.querySelector('a[href=\"/c/chainlink%2FToken?chain=polygon\"]')");
     check(true, 'installed contract links encode slashes and include network');
-    await evaluate("document.querySelector('a[href=\"/contract/chainlink%2FToken?chain=polygon\"]').click()");
+    await evaluate("document.querySelector('a[href=\"/c/chainlink%2FToken?chain=polygon\"]').click()");
     await until("document.querySelectorAll('.contract-function').length === 7");
-    check(await evaluate("window.abiPath === '/api/c/abi/chainlink%2FToken' && [...document.querySelectorAll('.contract-tabs a')].every(a => a.pathname.startsWith('/contract/chainlink%2FToken/'))"), 'package name encoded once for ABI and tabs');
+    check(await evaluate("window.abiPath === '/api/c/abi/chainlink%2FToken' && [...document.querySelectorAll('.contract-tabs a')].every(a => a.pathname.startsWith('/c/chainlink%2FToken/'))"), 'package name encoded once for ABI and tabs');
     check(await evaluate("document.querySelector('.contract-function').classList.contains('active') && document.querySelectorAll('.contract-function.active').length === 1"), 'initial selection follows sorted display order rather than ABI order');
-    check(await evaluate("document.querySelector('.contract-page h1').textContent === 'chainlink/Token' && document.querySelector('.contract-page').textContent.includes('polygon')"), 'name route loads installed network and ABI');
+    check(await evaluate("document.querySelector('.contract-page h1').textContent === 'chainlink/Token' && document.querySelector('.contract-title .contract-network')?.textContent === 'Polygon'"), 'name route loads installed network and ABI');
+    await screenshot('initial');
+    await evaluate("document.querySelector('.contract-heading .ui-address-link-copy').click()");
+    check(await evaluate("window.copiedResult === '0x' + '1'.repeat(40)"), 'header copies the full address');
+    check(await evaluate("document.querySelector('.contract-detail > .ui-panel:first-of-type .ui-panel-title .ui-badge')?.textContent === 'Read' && [...document.querySelectorAll('.contract-function-count')].map(el => el.textContent).join(',') === '6,1'"), 'selected method badge and group counts');
     await evaluate("document.querySelector('.contract-read-form').requestSubmit()");
     await until("document.querySelector('.contract-detail').textContent.includes('Enter a value')");
     check(await evaluate('readRequests.length === 0'), 'missing input blocks request');
@@ -140,9 +145,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:false});
     await screenshot('mobile');
     check(await evaluate('document.documentElement.scrollWidth <= 390'), 'mobile has no horizontal overflow');
-    await send('Page.navigate', {url:baseUrl + '/contract/0x' + '1'.repeat(40) + '?chain=eth'});
+    await send('Page.navigate', {url:baseUrl + '/c/0x' + '1'.repeat(40) + '?chain=eth'});
     await until("document.querySelectorAll('.contract-function').length === 7");
-    check(await evaluate("document.querySelector('.contract-page').textContent.includes('eth')"), 'direct address route loads explorer ABI');
+    check(await evaluate("document.querySelector('.contract-title .contract-network')?.textContent === 'Ethereum'"), 'direct address route loads explorer ABI');
     await until('readRequests.length === 1');
     check(await evaluate("readRequests.shift().path.includes('name()')"), 'recent contract metadata reads name when symbol is absent');
     await evaluate("window.readResult = 'Test Token'; finishRead()");
@@ -166,11 +171,28 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("document.querySelectorAll('.contract-output-heading .token.number').length === 3"), 'all integer output types use numeric highlighting');
     check(await evaluate("document.querySelector('.contract-output-number').textContent === '42' && getComputedStyle(document.querySelector('.contract-output-number')).color === 'rgb(5, 80, 174)'"), 'small unsigned integers use syntax blue');
     check(await evaluate("JSON.stringify([...document.querySelectorAll('.contract-result .ui-bigint-value')].map(x => x.textContent)) === JSON.stringify(['18446744073709551615','340282366920938463463374607431768211455'])"), 'uint64 and uint128 retain exact values in BigInt labels');
+    await evaluate("document.querySelector('.contract-copy-result').click()");
+    check(await evaluate("document.querySelector('.contract-result-block').textContent === 'Latest' && copiedResult === JSON.stringify(readResult, null, 2)"), 'copy preserves every output and exact integers');
+    await screenshot('multi-result');
+    for (const width of [820, 1366]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await delay(250);
+        await screenshot('result-' + width);
+        check(await evaluate(`(() => {
+            const bar = document.querySelector('.contract-result .ui-bigint-label');
+            const units = bar.querySelector('.ui-bigint-units');
+            return document.documentElement.scrollWidth <= innerWidth
+                && bar.offsetWidth === bar.parentElement.clientWidth
+                && Math.abs(bar.getBoundingClientRect().right - units.getBoundingClientRect().right - 13) <= 1;
+        })()`), 'full width result and right-aligned units at ' + width);
+    }
+    await send('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:false});
     await evaluate("document.querySelector('.contract-header-status .block-picker-trigger').click(); var block = document.querySelector('.block-picker-block'); block.value = '0'; block.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('.block-picker-footer button:last-child').click()");
     await until('readRequests.length === 4');
     check(await evaluate("readRequests[3].params.block === '0' && readRequests[3].path.includes('sizes()')"), 'header picker applies block zero and refreshes zero-input reads');
     check(await evaluate("![...document.querySelectorAll('.contract-result')].some(x => x.offsetParent)"), 'changing block clears previous results');
     await evaluate('finishRead()');
+    await until("document.querySelector('.contract-result-block')?.textContent === '#0'");
     await evaluate("document.querySelector('.block-picker-trigger').click(); var date = document.querySelector('.block-picker-date'); date.value = '2026-12-21T12:30'; date.dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('.block-picker-footer button:last-child').click()");
     await until('readRequests.length === 5');
     check(await evaluate("readRequests[4].params.block === '2026-12-21T11:30:00.000Z'"), 'local date sent as UTC ISO block parameter');
@@ -193,12 +215,12 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("document.querySelector('.contract-tabs a[href*=functions]').click()");
     await until("!!document.querySelector('.contract-search')");
     check(await evaluate("mask.Compo.find(window.app, 'ContractFunctionsPage') === window.functionsInstance"), 'returning to functions retains function state');
-    await evaluate("ruta.navigate('/contract/Other/functions?chain=polygon'); void 0");
+    await evaluate("ruta.navigate('/c/Other/functions?chain=polygon'); void 0");
     await until("document.querySelector('.contract-page h1')?.textContent === 'Other' && document.querySelectorAll('.contract-function').length === 7");
-    check(await evaluate("mask.Compo.find(window.app, 'ContractFunctionsPage') !== window.functionsInstance && document.querySelector('.contract-tabs a').getAttribute('href').startsWith('/contract/Other/functions?chain=polygon&fn=')"), 'changing contract recreates cached functions and updates links');
+    check(await evaluate("mask.Compo.find(window.app, 'ContractFunctionsPage') !== window.functionsInstance && document.querySelector('.contract-tabs a').getAttribute('href').startsWith('/c/Other/functions?chain=polygon&fn=')"), 'changing contract recreates cached functions and updates links');
     await evaluate("ruta.navigate('/contracts'); void 0");
     await until("!!document.querySelector('a[href*=Token]')");
-    await evaluate("ruta.navigate('/contract/Other/code?chain=eth'); void 0");
+    await evaluate("ruta.navigate('/c/Other/code?chain=eth'); void 0");
     await until("!!document.querySelector('.contract-code-page')");
     await until("document.querySelector('.contract-code-page').textContent.includes('Other')");
     check(await evaluate("!document.querySelector('.contract-ask-ai')?.offsetHeight"), 'no AI button without source files');
@@ -206,10 +228,10 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.navigate', {url:baseUrl + '/contract/chainlink%2Foracle-eth?chain=eth'});
     await ready();
     await until("!!window.abiPath");
-    check(await evaluate("window.abiPath === '/api/c/abi/chainlink%2Foracle-eth' && document.querySelector('.contract-page h1').textContent === 'chainlink/oracle-eth'"), 'direct package URL preserves the encoded slash');
+    check(await evaluate("location.pathname === '/c/chainlink%2Foracle-eth' && new URLSearchParams(location.search).get('chain') === 'eth' && window.abiPath === '/api/c/abi/chainlink%2Foracle-eth' && document.querySelector('.contract-page h1').textContent === 'chainlink/oracle-eth'"), 'legacy bookmark preserves the encoded slash and chain: ' + await evaluate('location.href'));
 
     for (const section of ['functions', 'events', 'code']) {
-        await send('Page.navigate', {url:baseUrl + '/contract/chainlink%2FToken/' + section + '?chain=polygon'});
+        await send('Page.navigate', {url:baseUrl + '/c/chainlink%2FToken/' + section + '?chain=polygon'});
         await ready();
         await until(section === 'functions' ? "document.querySelectorAll('.contract-function').length === 7" : "!!document.querySelector('.contract-" + section + "-page')");
         check(await evaluate("document.querySelector('.contract-tabs .active').textContent.toLowerCase() === " + JSON.stringify(section)), 'direct URL loads ' + section);
@@ -233,13 +255,14 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             check(await evaluate(`(() => {
                 var tabs = document.querySelector('.contract-tabs').getBoundingClientRect();
                 var picker = document.querySelector('.contract-header-status').getBoundingClientRect();
-                return picker.top >= tabs.bottom && Math.abs(picker.right - tabs.right) <= 1;
+                var panel = document.querySelector('.contract-detail > .ui-panel:first-of-type > .ui-panel-header').getBoundingClientRect();
+                return picker.top >= tabs.bottom && picker.right < panel.right && panel.right - picker.right < 25;
             })()`), 'Functions block picker remains aligned at top right');
             await screenshot('shared-header');
         }
 
     }
-    await send('Page.navigate', {url:baseUrl + '/contract/Token/functions?chain=polygon&fn=balanceOf(uint256)&extra=keep'});
+    await send('Page.navigate', {url:baseUrl + '/c/Token/functions?chain=polygon&fn=balanceOf(uint256)&extra=keep'});
     await ready();
     await until("window.mask?.Compo.find(window.app, 'ContractFunctionsPage')?.model.selected?.signature.includes('uint256 id')");
     check(await evaluate("new URLSearchParams(location.search).get('fn') === 'balanceOf(uint256)' && new URLSearchParams(location.search).get('extra') === 'keep'"), 'canonical signature restores an overloaded function and preserves query parameters');
@@ -250,11 +273,11 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     await until("!window.beforeReload && window.mask?.Compo.find(window.app, 'ContractFunctionsPage')?.model.selected?.name === 'transfer'");
     check(true, 'refresh restores selected write function');
-    await send('Page.navigate', {url:baseUrl + '/contract/Token/functions?chain=polygon&fn=missing'});
+    await send('Page.navigate', {url:baseUrl + '/c/Token/functions?chain=polygon&fn=missing'});
     await ready();
     await until("document.querySelector('.contract-function.active') != null");
     check(await evaluate("document.querySelector('.contract-function').classList.contains('active') && new URLSearchParams(location.search).get('fn') === 'balanceOf(address)'"), 'unknown fn falls back to first sorted function and normalizes URL');
-    await send('Page.navigate', {url:baseUrl + '/contract/0x' + '1'.repeat(40) + '/code?chain=eth'});
+    await send('Page.navigate', {url:baseUrl + '/c/0x' + '1'.repeat(40) + '/code?chain=eth'});
     await ready();
     await until("document.querySelector('.contract-source')?.textContent.includes('contract Vault')");
     check(await evaluate("document.querySelector('pre.ui-prism.contract-source > code .token.keyword')?.textContent === 'contract' && !document.querySelector('.contract-source').hasAttribute('content')"), 'Prism renders Solidity in a single styled pre without duplicating source in attributes');
@@ -303,7 +326,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("document.querySelector('.ai-assistant-start').click()");
     await until('!!window.contractPrompt');
     check(await evaluate("contractPrompt.includes('contract Vault is Base') && contractPrompt.includes('<b>Base</b>') && contractPrompt.includes('0x'+'2'.repeat(40)) && contractPrompt.includes('0x'+'1'.repeat(40))"), 'model receives implementation files and both addresses');
-    await send('Page.navigate', {url:baseUrl + '/contract/chainlink%2FToken/storage?chain=polygon'});
+    await send('Page.navigate', {url:baseUrl + '/c/chainlink%2FToken/storage?chain=polygon'});
     await ready();
     await until("!!document.querySelector('.contract-result .ui-address-link')");
     check(await evaluate("document.querySelector('.contract-tabs a.active').textContent === 'Storage' && storageReads[0] === '/api/c/var/chainlink/Token/admin'"), 'storage tab reads first sorted variable');

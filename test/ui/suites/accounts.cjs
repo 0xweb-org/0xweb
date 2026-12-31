@@ -55,9 +55,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         await delay(100);
     }
     await delay(120);
-    check(await evaluate("location.pathname==='/accounts'"),'open address book');
+    check(await evaluate("location.pathname==='/address-book'"),'open address book');
     await click('.accounts-page .page-heading button');
-    check(await evaluate("location.pathname==='/accounts' && one('.accounts-page dialog').open"),'open new account');
+    check(await evaluate("location.pathname==='/address-book' && one('.accounts-page dialog').open"),'open new account');
     const fillAccount = async (name,n,type) => {
         await evaluate(`fill('[name=name]','${name}');fill('[name=address]',addr('${n}'));fill('[name=type]','${type}')`);
         await delay(80);
@@ -117,8 +117,13 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.addScriptToEvaluateOnNewDocument', {
         source: `localStorage.setItem('0xweb/accounts', ${JSON.stringify(JSON.stringify(book))})`
     });
-    await send('Page.navigate', { url: baseUrl + '/accounts' });
+    await send('Page.navigate', { url: baseUrl + '/address-book' });
     await ready();
     check(await evaluate("document.querySelectorAll('.account-list tbody tr').length === 5"), 'direct address book route with stored accounts');
+    for (const width of [820, 375]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await screenshot('book-' + width);
+        check(await evaluate("[...document.querySelectorAll('.account-list tr')].every(row => row.scrollWidth <= row.clientWidth && row.getBoundingClientRect().right <= innerWidth)"), 'account rows fit at ' + width);
+    }
     check(errors.length === 0, JSON.stringify(errors));
 };

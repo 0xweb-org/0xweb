@@ -1,0 +1,77 @@
+.directory-page {
+    --ink-strong: #0f172a;
+    --ink-secondary: #64748b;
+    --ink-muted: #8290a5;
+    --action-dark: #0f172a;
+    --action-blue: #2563eb;
+    --border-card: #e2e8f0;
+    --border-rule: #eef1f5;
+
+    .page-heading {
+        align-items: center;
+        margin-bottom: 24px;
+        h1 { font-size: 26px; line-height: 32px; letter-spacing: -.6px; }
+        p { margin: 4px 0 0; line-height: 20px; }
+    }
+    .directory-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 26px 0 14px;
+        font-size: 14px;
+        font-weight: 600;
+        > span { display: flex; color: var(--action-blue); }
+    }
+    .directory-count {
+        padding: 0 6px;
+        background: #eaf2ff;
+        border-radius: 9px;
+        font: 500 11px/18px var(--font-mono);
+    }
+    > .ui-panel {
+        border: 1px solid var(--border-card);
+        border-radius: 14px;
+        box-shadow: 0 2px 5px #0f172a05;
+        overflow: visible;
+        > .ui-panel-body { padding: 0; }
+    }
+    .ui-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 48px 16px;
+        text-align: center;
+        color: var(--ink-secondary);
+        font-size: 13px;
+        strong { color: var(--ink-strong); font-size: 15px; }
+        > span > .ui-icon { width: 24px; height: 24px; margin-bottom: 6px; }
+    }
+    .directory-list {
+        .ui-notice { margin: 16px; }
+        table, thead, tbody { display: block; }
+        th, td { min-width: 0; padding: 0; border: 0; }
+        tr {
+            display: grid;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border-rule);
+        }
+        thead tr {
+            padding-block: 10px;
+            background: var(--bg-subtle);
+            border-radius: 14px 14px 0 0;
+            th { font-weight: 600; }
+            th:last-child { text-align: right; }
+        }
+        tbody tr {
+            position: relative;
+            transition: background 140ms ease;
+            &:last-child { border: 0; border-radius: 0 0 14px 14px; }
+            &:hover, &:focus-within {
+                background: var(--bg-subtle);
+            }
+        }
+    }
+}

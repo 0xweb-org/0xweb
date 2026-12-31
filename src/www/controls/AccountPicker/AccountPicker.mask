@@ -30,12 +30,12 @@ define AccountPicker extends AccountPickerCtr {
         }
         .account-picker-menu popover='auto' role='dialog' aria-label='Select account' {
             .account-picker-search {
-                input .ui-input type='search' aria-label='Search accounts' placeholder='~[bind: picker.custom ? "0x…" : "Search by name or address…"]' autocomplete='off' x-signal='keydown: enter' {
+                input .ui-input type='search' aria-label='Search addresses' placeholder='~[bind: picker.custom ? "0x…" : "Search by name or address…"]' autocomplete='off' x-signal='keydown: enter' {
                     dualbind value='picker.search' x-signal='dom: filter';
                 }
             }
             .account-picker-tabs {
-                button type='button' aria-pressed='~[bind: picker.tab === "book" && !picker.custom]' x-tap='tab("book")' > 'Address book';
+                button type='button' aria-pressed='~[bind: picker.tab === "book" && !picker.custom]' x-tap='tab("book")' > 'Address Book';
                 if (!this.operator) {
                     button type='button' aria-pressed='~[bind: picker.tab === "contracts" && !picker.custom]' x-tap='tab("contracts")' > 'Contracts';
                 }
@@ -74,7 +74,7 @@ define AccountPicker extends AccountPickerCtr {
             if (!this.operator) {
                 .account-picker-footer {
                     button type='button' x-tap='plain' > '~[bind: picker.custom ? "Use address" : "+ Enter custom address"]';
-                    button type='button' x-tap='addAccount' > '+ Add account';
+                    button type='button' x-tap='addAccount' > '+ Add address';
                 }
             }
         }

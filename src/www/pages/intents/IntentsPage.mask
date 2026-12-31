@@ -1,7 +1,8 @@
+import '../DirectoryPage.less';
+import UiChainIcon from '@controls/ui/UiChainIcon';
 import "./IntentsPage.less";
 import IntentsPageCtr from './IntentsPageCtr.ts';
 import UiAddressLink from '@controls/ui/UiAddressLink';
-import UiBadge from '@controls/ui/UiBadge';
 import UiIcon from '@controls/ui/UiIcon';
 import UiCheckbox from '@controls/ui/UiCheckbox';
 import UiPanel from '@controls/ui/UiPanel';
@@ -9,18 +10,32 @@ import UiButton from '@controls/ui/UiButton';
 import UiSpinner from '@controls/ui/UiSpinner';
 
 define IntentsPage extends IntentsPageCtr {
-    .page.intents-page {
+    .page.directory-page.intents-page {
         header .page-heading {
             div {
-                .page-eyebrow > 'Workspace'
-                h1 > 'Transaction intents'
-                p > 'Choose a pending intent to review its transaction details.'
+                h1 > 'Intents';
+                p > 'Review pending transactions or group them into a batch.';
             }
-            UiButton variant='secondary' busy='~[bind: busy]' x-tap='refresh' > 'Refresh'
+            .intent-tools {
+                UiButton .ui-button-lg variant='secondary' busy='~[bind: busy]' disabled='~[bind: grouping]' x-tap='refresh' {
+                    UiIcon name='refresh';
+                    'Refresh'
+                }
+                UiButton .ui-button-lg busy='~[bind: grouping]' disabled='~[bind: busy || intents.length < 2 || !!error]' x-tap='group' {
+                    UiIcon name='layers';
+                    'Group selected'
+                }
+            }
         }
-        UiPanel title='Pending intents' {
-            @status > UiButton variant='secondary' busy='~[bind: grouping]' x-tap='group' > 'Group selected';
-            @content {
+        h2 .directory-title {
+            UiIcon name='layers';
+            'Pending intents'
+            +if (!busy && !error) {
+                span .directory-count > '~[bind: intents.length]';
+            }
+        }
+        UiPanel {
+            @content > .directory-list {
                 +if (warning && !busy && !error) {
                     .ui-notice role='alert' > '~[bind: warning]';
                 }
@@ -32,51 +47,59 @@ define IntentsPage extends IntentsPageCtr {
                 } else if (error) {
                     .ui-notice.ui-notice-error role='alert' > '~[bind: error]'
                 } else if (intents.length) {
-                    .ui-table-wrap > table .ui-table {
+                    table .ui-table.intent-list {
                         thead > tr {
-                            th scope='col' > 'Select';
+                            th scope='col' aria-label='Select';
                             th scope='col' > 'Intent';
-                            th scope='col' > 'Chain';
+                            th scope='col' > 'Network';
                             th scope='col' > 'Sender';
                             th scope='col' > 'Target';
-                            th scope='col' > 'Action';
+                            th scope='col' > 'Actions';
                         }
                         tbody > +for (intent of intents) {
                             tr {
-                                td > if (intent.selectable) {
+                                td .intent-select > if (intent.selectable) {
                                     UiCheckbox value='intent.checked' ariaLabel='Select intent ~intent.key';
                                 }
-                                td > a .mono href='~intent.href' x-tap='openIntent(intent.href)' > '~intent.key';
-                                td {
+                                td .intent-id {
+                                    a .mono href='~intent.href' title='~intent.key' x-tap='openIntent(intent.href)' > '~intent.key';
+                                    span .intent-source > '~intent.intent.source';
+                                }
+                                td .intent-network {
                                     if (intent.platform) {
-                                        UiBadge tone='info' > '~intent.platform';
+                                        span .ui-chain-icon data-chain='~intent.platform' > UiChainIcon;
+                                        '~intent.network'
                                     } else {
                                         span .text-muted > 'Not specified';
                                     }
                                 }
-                                td {
+                                td .intent-sender {
                                     if (intent.from) {
                                         UiAddressLink address='~[intent.from]' chain='~[intent.chain || 0]' short;
                                     } else {
                                         span .text-muted > 'Not specified';
                                     }
                                 }
-                                td {
+                                td .intent-target {
                                     if (intent.to) {
                                         UiAddressLink address='~[intent.to]' chain='~[intent.chain || 0]' short;
                                     } else {
                                         span .text-muted > '~intent.targetLabel';
                                     }
                                 }
-                                td > a .intent-open href='~intent.href' x-tap='openIntent(intent.href)' aria-label='Open intent ~intent.key' {
-                                    UiIcon name='arrow';
+                                td .intent-actions > a .intent-open href='~intent.href' x-tap='openIntent(intent.href)' aria-label='Open intent ~intent.key' {
                                     span > 'Open';
+                                    UiIcon name='chevron';
                                 }
                             }
                         }
                     }
                 } else {
-                    .ui-empty > 'No pending transaction intents.'
+                    .ui-empty {
+                        UiIcon name='layers';
+                        strong > 'No pending transaction intents.';
+                        span > 'Use Add to batch on a contract to create an intent.';
+                    }
                 }
             }
         }

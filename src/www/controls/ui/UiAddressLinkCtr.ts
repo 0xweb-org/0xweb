@@ -1,11 +1,7 @@
 import { $fmt } from '@core/utils/$fmt';
 import { $config } from '@dequanto/utils/$config';
 
-
-
 export class UiAddressLinkCtr {
-
-
     @mask.deco.attr()
     address: string;
 
@@ -14,40 +10,6 @@ export class UiAddressLinkCtr {
 
     @mask.deco.attr({ default: false, type: 'boolean' })
     short: boolean;
-
-    copyHint = 'Copy address';
-    copyFeedback = false;
-    private copyTimer: ReturnType<typeof setTimeout>;
-    private disposed = false;
-
-    @mask.deco.slotPrivate()
-    async copyAddress() {
-        if (!this.address) {
-            return;
-        }
-        clearTimeout(this.copyTimer);
-        let message: string;
-        try {
-            await navigator.clipboard.writeText(this.address);
-            message = 'Copied!';
-        } catch {
-            message = 'Unable to copy address';
-        }
-        if (this.disposed) {
-            return;
-        }
-        this.copyHint = message;
-        this.copyFeedback = true;
-        this.copyTimer = setTimeout(() => {
-            this.copyFeedback = false;
-            this.copyHint = 'Copy address';
-        }, 2000);
-    }
-
-    dispose() {
-        this.disposed = true;
-        clearTimeout(this.copyTimer);
-    }
 
     getExplorerHint(chain: string | number = 1): string {
         const url = this.getUrl('address', chain);

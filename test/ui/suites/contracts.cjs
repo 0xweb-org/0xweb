@@ -114,7 +114,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     })()`);
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
     await delay(250);
-    check(await evaluate(`document.elementFromPoint(${point.x}, ${point.y}).closest('a')?.pathname === '/contract/TestToken'
+    check(await evaluate(`document.elementFromPoint(${point.x}, ${point.y}).closest('a')?.pathname === '/c/TestToken'
         && getComputedStyle(document.querySelector('.row-chevron')).transform !== 'none'`), 'hover highlights the clickable row chevron');
     check(await evaluate(`[...document.querySelectorAll('.contract-actions .ui-address-link-action')].filter(el => el.offsetWidth).every(el => {
         const rect = el.getBoundingClientRect();
@@ -153,7 +153,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         select.value = 'bsc';
         select.dispatchEvent(new Event('change', {bubbles:true}));
         document.querySelector('.contracts-open button[type=submit]').click()`);
-    await until("location.pathname === '/contract/' + addr('b') && new URLSearchParams(location.search).get('chain') === 'bsc'");
+    await until("location.pathname === '/c/' + addr('b') && new URLSearchParams(location.search).get('chain') === 'bsc'");
     await until("recent()[0].name === 'My Token'");
     check(await evaluate("recent().length === 11 && recent()[0].platform === 'bsc'"), 'recent list retains older entries and reads name after empty symbol');
     await evaluate("ruta.navigate('/contracts'); void 0");
@@ -161,7 +161,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("counts() === '4,1,11,2'");
     await evaluate("tab(2)");
     await until("rows().includes('My Token')");
-    check(await evaluate("[...document.querySelectorAll('.contracts-page tbody a')].find(a => a.offsetWidth).getAttribute('href') === '/contract/' + addr('b') + '?chain=bsc'"), 'recent opens by address on the resolved chain');
+    check(await evaluate("[...document.querySelectorAll('.contracts-page tbody a')].find(a => a.offsetWidth).getAttribute('href') === '/c/' + addr('b') + '?chain=bsc'"), 'recent opens by address on the resolved chain');
     await evaluate(`const searchField = document.querySelector('.contracts-open input');
         searchField.focus();
         window.focusStyle = el => {
@@ -206,12 +206,12 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("typeQuery(''); document.querySelector('.standard-abi button').click()");
     check(await evaluate("rows().includes('valid 20-byte') && location.pathname === '/contracts'"), 'standard requires a valid address');
     await evaluate("typeQuery(addr('a')); document.querySelector('.standard-abi button').click()");
-    await until("location.pathname === '/contract/' + addr('a') && location.search.includes('abi=ERC4626') && document.body.innerText.includes('convertToShares')");
+    await until("location.pathname === '/c/' + addr('a') && location.search.includes('abi=ERC4626') && document.body.innerText.includes('convertToShares')");
     check(await evaluate("document.querySelector('.contract-standard').innerText.includes('ERC4626') && [...document.querySelectorAll('.contract-tabs a')].every(a => a.search.includes('abi=ERC4626'))"), 'standard is visible and preserved across tabs');
     await evaluate("document.querySelector('.contract-tabs a[href*=intents]').click()");
     await until("location.pathname.endsWith('/intents') && document.body.innerText.includes('No templates match')");
     check(await evaluate("abiRequests.join(',') === '/api/abi/standard/ERC4626'"), 'standard lookup skips explorer and shares the selected ABI');
-    await evaluate("ruta.navigate('/contract/' + addr('c') + '?chain=bsc'); void 0");
+    await evaluate("ruta.navigate('/c/' + addr('c') + '?chain=bsc'); void 0");
     await until("document.body.innerText.includes('Choose standard ABI')");
     await evaluate("document.querySelector('.contract-shell .ui-panel-status button').click()");
     await until("document.querySelector('.contract-shell .standard-abis')?.innerText.includes('Vault shares')");
@@ -219,7 +219,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("location.search.includes('abi=ERC4626') && document.body.innerText.includes('convertToShares')");
     check(await evaluate("location.search.includes('chain=bsc') && location.pathname.endsWith(addr('c'))"), 'manual fallback preserves chain and address');
     check(await evaluate("abiRequests.filter(path => path.startsWith('/api/abi/standard')).join(',') === '/api/abi/standard/ERC4626'"), 'fallback reuses the cached catalog and standard across contracts');
-    await evaluate("ruta.navigate('/contract/' + addr('d') + '?chain=bsc'); void 0");
+    await evaluate("ruta.navigate('/c/' + addr('d') + '?chain=bsc'); void 0");
     await until("document.body.innerText.includes('Request timed out')");
     check(await evaluate("!document.body.innerText.includes('Choose standard ABI')"), 'transport failures do not suggest an ABI');
     check(!errors.length, JSON.stringify(errors));

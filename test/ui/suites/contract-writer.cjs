@@ -41,7 +41,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         throw new Error('Timed out: ' + expression + '; ' + await evaluate('document.body.innerText'));
     };
     const edit = async (selector, value) => evaluate(`var el = document.querySelector(${JSON.stringify(selector)}); el.value=${JSON.stringify(value)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));`);
-    await send('Page.navigate', {url:baseUrl+'/contract/Token'});
+    await send('Page.navigate', {url:baseUrl+'/c/Token'});
     await ready();
     await until("!!document.querySelector('.contract-writer')");
     check(await evaluate("document.querySelector('.contract-function').classList.contains('active') && mask.Compo.find(window.app,'Writer').abi.name === 'configure'"), 'write-only contracts initially select the first sorted function');

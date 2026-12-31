@@ -145,9 +145,9 @@ export class AccountPickerCtr extends mask.Component {
             }
             const matches = entries.filter(x => (!this.platform || !x.platform || this.platform === x.platform)
                 && [x.name, x.address, x.symbol, x.platform].some(v => v?.toLowerCase().includes(query)));
-            state.note = matches.length ? '' : query ? 'No matching accounts'
+            state.note = matches.length ? '' : query ? 'No matching addresses'
                 : state.tab === 'recent' ? 'No recent selections'
-                : state.tab === 'contracts' ? 'No installed contracts' : 'No saved accounts';
+                : state.tab === 'contracts' ? 'No installed contracts' : 'No saved addresses';
             if (matches.length || state.rows.length) {
                 state.rows = matches.map((account, index) => ({
                     account, index, id: AccountsService.id(account),
@@ -205,7 +205,7 @@ export class AccountPickerCtr extends mask.Component {
     @mask.deco.slotPrivate()
     addAccount() {
         this.menu.hidePopover();
-        ruta.navigate('/accounts');
+        ruta.navigate('/address-book');
     }
 
     private shorten(address: string) {

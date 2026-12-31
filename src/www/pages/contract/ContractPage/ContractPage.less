@@ -1,18 +1,19 @@
 .contract-shell {
-    min-width: 0;
-
-    .contract-ask-ai {
-        align-self: center;
-        flex-shrink: 0;
-        .ui-icon { width: 16px; height: 16px; color: var(--action-blue, #0070f3); }
+    .contract-heading, .contract-identity > div { min-width: 0; }
+    .contract-identity { display: flex; align-items: center; gap: 14px; }
+    .contract-avatar {
+        width: 42px;
+        height: 42px;
+        border: 1px solid var(--border-card);
+        border-radius: 10px;
+        box-shadow: var(--detail-shadow);
     }
-    .contract-title, .contract-implementation {
+    .contract-implementation {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
     }
-    .contract-title h1 { overflow-wrap: anywhere; }
     .contract-code-page {
         min-width: 0;
         h2 { font-size: 18px; margin: 0 0 16px; }
@@ -118,22 +119,34 @@
     }
 
     .contract-tabs {
+        position: relative;
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 24px;
-        border-bottom: 1px solid var(--border-rule);
-
+        gap: 4px;
+        margin-bottom: 18px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        box-shadow: inset 0 -1px var(--border-card);
         a {
-            padding: 12px 16px;
-            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+            height: 40px;
+            padding: 0 12px 2px;
+            color: var(--ink-secondary);
+            font-size: 13.5px;
+            font-weight: 500;
             text-decoration: none;
-            border-bottom: 2px solid transparent;
-
-            &:hover, &.active {
-                color: inherit;
-                border-bottom-color: #2584ff;
-            }
+            &:focus-visible { outline-offset: -3px; }
+            &:hover, &.active { color: var(--ink-primary); }
+            .ui-icon { width: 15px; height: 15px; color: var(--ink-muted); }
+            &.active .ui-icon { color: var(--action-blue); }
         }
+    }
+
+    @media (max-width: 640px) {
+        .contract-identity { gap: 10px; align-items: flex-start; }
+        .contract-avatar { width: 34px; height: 34px; }
+        .contract-tabs a { padding-inline: 8px; }
     }
 }

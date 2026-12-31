@@ -66,6 +66,15 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         await delay(220);
         check((await chevron()).down === expanded, 'chevron follows row expansion');
     }
+    check(await evaluate("document.querySelector('.review-key code').textContent === window.intentFixture.key && document.querySelector('.detail-back').pathname === '/intents'"), 'intent ID and back navigation');
+    check(await evaluate("document.querySelector('.intent-simulation-row .ui-badge-error')?.textContent === 'Simulation failed'"), 'failed simulation has error badge');
+    const iconAligned = selector => evaluate(`(() => {
+        const icon = document.querySelector('${selector} .ui-icon');
+        const label = icon.parentElement.nextElementSibling.getBoundingClientRect();
+        const rect = icon.getBoundingClientRect();
+        return label.left - rect.right >= 8 && Math.abs(rect.y + rect.height / 2 - label.y - label.height / 2) < 1;
+    })()`);
+    check(await iconAligned('.intent-delete'), 'delete icon centered with label');
     await screenshot('single');
     check(await evaluate("document.querySelectorAll('.intent-checks .intent-check-icon.is-warning').length===3"),'disconnected warnings');
     check(await evaluate("!document.querySelector('.intent-page .connect-button') && !document.querySelector('.topbar-right .connect-button > button').disabled"),'wallet connection only in header');
@@ -126,6 +135,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("document.body.innerText.includes('proposed') && document.querySelectorAll('.review-list li').length===2 && !document.querySelector('.intent-action')?.offsetWidth"), 'group review without direct submission');
     check(await evaluate("!document.querySelector('.review-sender .account-picker-trigger')?.offsetWidth"), 'submitted sender is locked');
     check(await evaluate("document.body.innerText.includes('1 / 3') && !document.querySelector('.intent-gas-heading')?.offsetWidth"), 'Safe progress without gas');
+    check(await iconAligned('.intent-export'), 'download icon centered with label');
+    await screenshot('mobile-group');
     check(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'mobile group layout');
     await evaluate("[...document.querySelectorAll('.intent-page button')].find(x=>x.textContent.includes('Expand all')).click()");
     check(await evaluate("[...document.querySelectorAll('.review-body')].filter(x=>x.offsetWidth).length===2"), 'expand all calls');

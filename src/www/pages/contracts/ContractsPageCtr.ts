@@ -1,3 +1,4 @@
+import { TabIndicator } from '../../controls/ui/TabIndicator';
 import { AbiClient } from '../../clients/AbiClient';
 import { ContractsClient, type InstalledContract } from '../../clients/ContractsClient';
 import { ChainLabel } from './ChainLabel';
@@ -6,7 +7,7 @@ import { AccountsService, type BrowserAccount } from '../../services/AccountsSer
 
 const tabs = [
     { id: 'installed', icon: 'block', label: 'Installed' },
-    { id: 'book', icon: 'address-book', label: 'Address book' },
+    { id: 'book', icon: 'address-book', label: 'Address Book' },
     { id: 'recent', icon: 'clock', label: 'Recent' },
     { id: 'standards', icon: 'code', label: 'Standard ABIs' }
 ] as const;
@@ -31,7 +32,7 @@ export class ContractsPageCtr {
 
     @mask.deco.refElement('.contracts-tabs')
     private nav: HTMLElement;
-    private resize: ResizeObserver;
+    private detachIndicator: () => void;
 
     onRenderStart() {
         const options = { signal: this.abort.signal };
@@ -69,30 +70,12 @@ export class ContractsPageCtr {
     }
 
     onRenderEnd() {
-        this.resize = new ResizeObserver(() => this.positionIndicator());
-        this.resize.observe(this.nav);
-        this.nav.querySelectorAll('button').forEach(button => this.resize.observe(button));
+        this.detachIndicator = TabIndicator.attach(this.nav);
     }
 
     dispose() {
         this.abort.abort();
-        this.resize?.disconnect();
-    }
-
-    private positionIndicator() {
-        const tab = this.nav?.querySelector<HTMLElement>('[aria-pressed="true"]');
-        if (!tab || !tab.offsetWidth) {
-            return;
-        }
-        const left = tab.offsetLeft;
-        const right = left + tab.offsetWidth;
-        this.nav.style.setProperty('--tab-left', left + 'px');
-        this.nav.style.setProperty('--tab-width', tab.offsetWidth + 'px');
-        if (left < this.nav.scrollLeft) {
-            this.nav.scrollLeft = left;
-        } else if (right > this.nav.scrollLeft + this.nav.clientWidth) {
-            this.nav.scrollLeft = right - this.nav.clientWidth;
-        }
+        this.detachIndicator?.();
     }
 
     @mask.deco.slot()
@@ -126,7 +109,6 @@ export class ContractsPageCtr {
         this.model.addressError = '';
         this.model.ready = AccountsService.validAddress(this.model.address.trim());
         this.model.active = this.tab !== 'standards' && this.model.address.trim() ? 'search' : this.tab;
-        this.positionIndicator();
     }
 
     @mask.deco.slotPrivate()
@@ -152,7 +134,7 @@ export class ContractsPageCtr {
     }
 
     private href(target: string, platform: string) {
-        return '/contract/' + encodeURIComponent(target) + '?chain=' + encodeURIComponent(platform);
+        return '/c/' + encodeURIComponent(target) + '?chain=' + encodeURIComponent(platform);
     }
 
     @mask.deco.slotPrivate()

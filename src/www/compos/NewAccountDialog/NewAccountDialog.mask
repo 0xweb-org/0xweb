@@ -6,7 +6,7 @@ import UiField from '@controls/ui/UiField';
 import UiButton from '@controls/ui/UiButton';
 
 define NewAccountDialog extends NewAccountDialogCtr {
-    UiDialog title='New account' {
+    UiDialog title='Add address' {
         form .account-form.ui-stack x-signal='submit: save' {
             UiField label='Name' > input .ui-input name='name' placeholder='Treasury Safe' required > dualbind value='name';
             UiField label='Address' > input .ui-input name='address' placeholder='0x…' autocomplete='off' required > dualbind value='address';
@@ -32,7 +32,7 @@ define NewAccountDialog extends NewAccountDialogCtr {
                 .ui-field {
                     .ui-field-label > 'Operator (required)';
                     AccountPicker operator platform='~[bind: platform]' > dualbind value='operator';
-                    .ui-field-hint > 'Select an existing account from your address book.';
+                    .ui-field-hint > 'Select a saved address from your address book.';
                 }
             }
             +if (type === 'token') {
@@ -46,7 +46,7 @@ define NewAccountDialog extends NewAccountDialogCtr {
             }
             .ui-row.account-form-actions {
                 UiButton variant='secondary' x-tap='closeDialog' > 'Cancel';
-                button .ui-button.ui-button-primary type='submit' [disabled]='~[bind: saving ? true : null]' > '~[bind: saving ? "Saving…" : "Save account"]';
+                button .ui-button.ui-button-primary type='submit' [disabled]='~[bind: saving ? true : null]' > '~[bind: saving ? "Saving…" : "Save address"]';
             }
         }
     }

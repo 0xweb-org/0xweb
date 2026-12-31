@@ -37,18 +37,19 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         const row = document.querySelector('.intents-page tbody tr');
         const links = [...row.querySelectorAll('.ui-address-link')];
         return !row.cells[0].innerText.trim() && row.querySelector('input').getAttribute('aria-label') === 'Select intent demo'
-            && row.querySelector('.ui-badge').textContent === 'eth'
+            && row.querySelector('.ui-chain-icon').dataset.chain === 'eth' && row.querySelector('.intent-network').textContent.trim() === 'Ethereum'
             && links.length === 2 && links.every((link, i) => {
                 const address = i ? list[0].tx.to : list[0].tx.from;
                 return link.querySelector('.mono').textContent.length < address.length
                     && link.querySelector('a').href === 'https://etherscan.io/address/' + address
                     && !!link.querySelector('.ui-address-link-copy');
             });
-    })()`), 'accessible selection, chain tag and compact address actions');
+    })()`), 'accessible selection, network icon and compact address actions');
     await evaluate("document.querySelector('.intents-page input[type=checkbox]').click()");
     check(await evaluate("mask.Compo.find(window.app,'IntentsPage').model.intents[0].checked"),'intent selection is bound');
     check(await evaluate("document.querySelector('.nav-link.active').textContent==='Intents'"),'navigation active');
     await send('Emulation.setDeviceMetricsOverride',{width:320,height:844,deviceScaleFactor:1,mobile:false});
+    await screenshot('mobile');
     check(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'mobile overflow');
     await evaluate("document.querySelector('.intents-page .intent-open').click()");
     for(let i=0;i<60;i++){if(await evaluate("!!document.querySelector('.intent-layout')")){break;}await delay(100);}
@@ -81,7 +82,10 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     `);
     await delay(200);
     check(await evaluate("document.querySelectorAll('.intents-page tbody tr').length === 2"), 'local and server intents merged');
-    await evaluate("document.querySelectorAll('.intents-page input[type=checkbox]').forEach(x=>x.click()); mask.Compo.find(window.app,'IntentsPage').group()");
+    await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+    await screenshot('list');
+    check(await evaluate("[...document.querySelectorAll('.intent-source')].map(x => x.textContent).sort().join() === 'local,server'"), 'intent sources');
+    await evaluate("document.querySelectorAll('.intents-page input[type=checkbox]').forEach(x=>x.click()); document.querySelector('.intent-tools .ui-button-primary').click()");
     check(await evaluate("document.body.innerText.includes('separately')"), 'prevent mixed batches');
     await evaluate("window.listStatus=500;window.list={message:'Offline'};document.querySelector('.intents-page button').click();window.finishList()");
     await delay(150);

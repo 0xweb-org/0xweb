@@ -94,7 +94,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         throw new Error('Timed out: '+expression+' '+JSON.stringify(errors)+' '+await evaluate("JSON.stringify({sockets:sockets.map(x=>({state:x.readyState,last:x.last})),active:mask.Compo.find(window.app,'ContractEventsPage')?.active,live:mask.Compo.find(window.app,'ContractEventsPage')?.model.live,path:location.pathname})"));
     };
     const edit = async (selector, value) => evaluate(`var input=document.querySelector(${JSON.stringify(selector)}); input.value=${JSON.stringify(value)}; input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true}));`);
-    await send('Page.navigate',{url:baseUrl+'/contract/Token/events?chain=eth'});
+    await send('Page.navigate',{url:baseUrl+'/c/Token/events?chain=eth'});
     await ready();
     await until("document.querySelectorAll('.events-entry').length===1");
     check(await evaluate("!document.querySelector('.events-live') && !sockets.length"), 'history does not subscribe');
@@ -269,7 +269,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("window.rejectLive=true; document.querySelector('.contract-tabs a[href*=live]').click()");
     await until("document.querySelector('.events-live')?.textContent==='Live unavailable'");
     check(await evaluate("document.querySelector('#events-live-description').textContent.includes('Unsupported')"), 'subscription error is separate from the badge label');
-    await send('Page.navigate',{url:baseUrl+'/contract/Token/live?chain=eth&noWs=1'});
+    await send('Page.navigate',{url:baseUrl+'/c/Token/live?chain=eth&noWs=1'});
     await ready();
     await until("!window.rejectLive && document.querySelector('.events-live')?.textContent==='Live unavailable'");
     check(await evaluate("/No WebSocket|Neither node endpoints/i.test(document.querySelector('#events-live-description').textContent) && sockets.length===0"),'no WS configuration leaves history usable with explicit status');

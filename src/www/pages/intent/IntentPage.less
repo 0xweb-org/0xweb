@@ -1,7 +1,6 @@
-.review-page-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .intent-delete { display: grid; justify-items: end; gap: 12px; }
-.intent-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.intent-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); gap: 24px; align-items: start; }
+.intent-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.intent-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); gap: 20px; align-items: start; }
 .intent-layout > *, .intent-overview > *, .intent-layout aside { min-width: 0; }
 .intent-page .ui-badge { overflow-wrap: anywhere; min-width: 0; }
 .intent-technical { border-top: 1px solid var(--border-rule); padding-top: 16px; }
@@ -38,12 +37,56 @@
         align-items: center;
         gap: 10px;
     }
-    .intent-ai .ui-icon { color: #1677ff; }
+    .review-header { min-width: 0; }
+    .review-key {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--ink-secondary);
+        code { font: 12.5px/18px var(--font-mono); overflow-wrap: anywhere; }
+    }
+    .review-count {
+        display: inline-block;
+        vertical-align: middle;
+        padding: 0 6px;
+        margin-left: 7px;
+        border-radius: 9px;
+        background: #eaf2ff;
+        color: var(--action-blue);
+        font: 500 11px/18px var(--font-mono);
+    }
+    .intent-delete .ui-button, .intent-export {
+        > span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ui-icon { display: block; }
+    }
+    .ui-button .ui-icon { width: 15px; height: 15px; }
+    .intent-check-content { font-size: 13px; font-weight: 500; line-height: 20px; }
+    .intent-check-value { font-weight: 400; color: var(--ink-secondary); }
+    .intent-check { gap: 10px; }
+    .intent-check-icon { width: 21px; height: 21px; flex-basis: 21px; }
+    .intent-check-icon .ui-icon { width: 14px; height: 14px; }
+    .intent-gas-refresh, .ui-panel-header [title='Refresh submission'] {
+        color: var(--ink-secondary);
+        padding: 5px;
+        width: 30px;
+        &:hover { color: var(--action-blue); background: #eff6ff; }
+    }
+    .review-heading:hover .review-chevron { color: var(--action-blue); }
+    .review-title > .mono { font-size: 13px; }
+    .review-signature { font-size: 12.5px; }
+    .review-tools {
+        .move-up { transform: rotate(-90deg); }
+        .move-down { transform: rotate(90deg); }
+    }
     .intent-overview > .ui-panel > .ui-panel-body { padding: 0; }
     aside .ui-panel-heading { flex-basis: 110px; }
     aside .ui-panel-body > .ui-stack { gap: 16px; }
     aside .intent-checks { gap: 12px; }
-    aside .review-sender > .ui-address-link { justify-self: start; }
+    aside .review-sender > .ui-badge, aside .review-sender > .ui-address-link { justify-self: start; }
     .review-submit-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .review-hint { color: var(--ink-muted); font-size: 12px; padding: 14px 22px 0; margin: 0; }
     .review-checks { padding-top: 16px; border-top: 1px solid var(--border-rule); }
@@ -85,8 +128,9 @@
         line-height: 23px;
         border-radius: 6px;
         font-size: 12px;
-        background: var(--bg-stage);
-        color: var(--ink-muted);
+        background: #eaf2ff;
+        color: var(--action-blue);
+        font-weight: 600;
     }
     .review-title .ui-badge { margin-left: 6px; vertical-align: middle; font-family: var(--font-sans); }
     .review-title { display: grid; min-width: 0; overflow-wrap: anywhere; }
@@ -101,10 +145,15 @@
     }
     .review-tools {
         gap: 3px;
+        .ui-button:not(:disabled) {
+            color: var(--ink-secondary);
+            &:hover { color: var(--action-blue); background: #eaf2ff; }
+            &:last-child:hover { color: var(--state-error-ink); background: #fff1f2; }
+        }
         .ui-button { padding: 3px 6px; min-height: 27px; border: 0; background: transparent; }
         .ui-icon { width: 14px; height: 14px; display: block; }
     }
-    .review-body { display: grid; gap: 16px; padding: 0 22px 18px; grid-template-columns: minmax(0, 1fr); }
+    .review-body { display: grid; gap: 16px; padding: 8px 20px 18px; grid-template-columns: minmax(0, 1fr); }
     .review-meta {
         display: grid;
         grid-template-columns: fit-content(35%) minmax(0, 1fr);
@@ -142,9 +191,13 @@
     .review-args td:last-child { width: 65%; }
     .review-input { min-width: 130px; font: 13px var(--font-mono); }
     .review-type .ui-prism { padding: 0; background: transparent; text-align: inherit; }
-    .review-raw { padding: 16px 22px; border: none; }
+    .review-raw { padding: 14px 20px; border: none; }
+    .intent-technical summary {
+        color: var(--ink-secondary);
+        &:hover { color: var(--action-blue); }
+    }
     .intent-technical, .review-edit, .review-result { font-size: 13px; }
-    .review-caption { color: var(--ink-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+    .review-caption { color: var(--ink-secondary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
     .review-sender, .review-progress, .review-route { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
     .review-node { min-width: 0; flex-wrap: wrap; }
     .review-edit summary { color: #1264c8; cursor: pointer; }
@@ -168,7 +221,7 @@
     @media (max-width: 600px) {
         .review-heading { flex-wrap: wrap; padding: 12px 44px 12px 12px; }
         .review-title { font-size: 12px; }
-        .review-body { padding: 0 12px 12px; }
+        .review-body { padding: 8px 12px 12px; }
         .review-tools { margin-left: auto; }
     }
 }

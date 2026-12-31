@@ -257,6 +257,9 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (location.pathname.startsWith('/contract/')) {
+                history.replaceState(history.state, '', location.pathname.replace('/contract/', '/c/') + location.search + location.hash);
+            }
             window.app = mask.run();
         });
     </script>
