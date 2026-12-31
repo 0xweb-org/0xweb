@@ -1,5 +1,5 @@
 import alot from 'alot';
-import { Config } from '@dequanto/config/Config';
+import { ChainConfig } from '@core/utils/ChainConfig';
 import memd from 'memd';
 import { env } from 'atma-io';
 import { Application, HttpResponse, HttpService, middleware } from 'atma-server';
@@ -87,6 +87,37 @@ function staticFiles(publicMode: boolean) {
     };
 }
 
+function publicCors(value?: string) {
+    const ui = value?.trim();
+    let origin: string;
+    if (ui) {
+        const url = new URL(ui.includes('://') ? ui : 'https://' + ui);
+        if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/' || url.hostname.includes('*')) {
+            throw new Error('0XWEB_UI must be a single HTTP(S) origin');
+        }
+        origin = url.origin;
+    }
+    return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+        if (!/^\/api(?:\/|\?|$)/.test(req.url)) {
+            return next();
+        }
+        res.setHeader('Vary', 'Origin');
+        const allowed = origin && req.headers.origin === origin;
+        if (allowed) {
+            res.setHeader('Access-Control-Allow-Origin', origin);
+        }
+        if (req.method === 'OPTIONS') {
+            if (allowed) {
+                res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+                res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+            }
+            res.statusCode = allowed ? 204 : 403;
+            return res.end();
+        }
+        next();
+    };
+}
+
 export class ServerService {
 
     server: Application | undefined;
@@ -99,7 +130,7 @@ export class ServerService {
     async createServer(params?: { dev?: boolean, public?: boolean }) {
 
         // Programmatic callers may supply an App that has not run the CLI startup.
-        this.app.config ??= await Config.fetch(this.app.configSource);
+        this.app.config ??= await ChainConfig.fetch(this.app.configSource);
         const policy = params?.public ? new PublicApi(this.app.config) : null;
         const debug = !policy && Boolean(params?.dev);
         this.server = await Application.create({
@@ -141,6 +172,7 @@ export class ServerService {
         await this.server.handlers.registerService('^/api', api);
 
         this.server.processor({
+            before: policy ? [publicCors(process.env['0XWEB_UI'])] : [],
             middleware: [middleware.bodyJson(policy ? { limit: '256KB' } : undefined)],
             after: [staticFiles(policy != null)]
         });
@@ -242,16 +274,14 @@ namespace ServerCommands {
                 return `$${x.api.method ?? 'get'} ${x.path}`;
             }, x => {
                 return {
-                    meta: {
-                        origins: '*'
-                    },
+                    meta: policy ? {} : { origins: '*' },
                     process: wrapProcessor(x.api.process ?? x.command.process, app, x.command, policy, x.path)
                 };
             });
 
         const document = OpenApiFactory.create(apiRoutes);
         definition['$get /discovery'] = {
-            meta: { origins: '*' },
+            meta: policy ? {} : { origins: '*' },
             async process() {
                 return new HttpResponse({ content: document, mimeType: 'application/json; charset=utf-8' });
             },

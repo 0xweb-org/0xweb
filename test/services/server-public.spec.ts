@@ -22,6 +22,61 @@ UTest.create({
         Application.current = previousRoot;
     },
 
+    async 'public API grants CORS only to the configured browser origin'() {
+        const previous = process.env['0XWEB_UI'];
+        const origin = 'https://0xweb.org';
+        try {
+            for (const configured of [false, true]) {
+                process.env['0XWEB_UI'] = configured ? origin + '/' : '';
+                const app = new App();
+                app.config = {} as any;
+                const server = await new ServerService(app).createServer({ public: true });
+                const http = createServer((req, res) => server.process(req, res));
+                await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
+                const base = 'http://127.0.0.1:' + (http.address() as AddressInfo).port;
+                try {
+                    for (const source of [origin, origin + '.example']) {
+                        const expected = configured && source === origin ? origin : null;
+                        const headers = { Origin: source };
+                        const url = base + '/api/hardhat/simulate-batch';
+                        const preflight = await fetch(url, {
+                            method: 'OPTIONS',
+                            headers: { ...headers, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' }
+                        });
+                        eq_(preflight.status, expected ? 204 : 403);
+                        eq_(preflight.headers.get('access-control-allow-origin'), expected);
+                        if (expected) {
+                            has_(preflight.headers.get('access-control-allow-methods'), 'POST');
+                            has_(preflight.headers.get('access-control-allow-headers'), 'Content-Type');
+                        }
+                        for (const path of ['/api/config', '/api/discovery']) {
+                            const response = await fetch(base + path, { headers });
+                            eq_(response.status, 200);
+                            eq_(response.headers.get('access-control-allow-origin'), expected);
+                            await response.json();
+                        }
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { ...headers, 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ batch: { calls: Array(11).fill({}) } })
+                        });
+                        eq_(response.status, 400);
+                        eq_(response.headers.get('access-control-allow-origin'), expected);
+                        await response.text();
+                    }
+                } finally {
+                    await new Promise<void>(resolve => http.close(() => resolve()));
+                }
+            }
+        } finally {
+            if (previous == null) {
+                delete process.env['0XWEB_UI'];
+            } else {
+                process.env['0XWEB_UI'] = previous;
+            }
+        }
+    },
+
     async 'public server serves the production UI and limits static files'() {
         const app = new App();
         app.config = {} as any;

@@ -27,5 +27,23 @@ await http.get('https://example.test/items');assert.equal(calls.at(-1).url,'http
 response=()=>new Response(null,{status:204});assert.equal(await http.get('/empty'),null);
 response=()=>new Response('Unavailable',{status:503});await assert.rejects(http.get('/failed'),e=>e instanceof HttpError && e.status===503 && e.message==='Unavailable');
 response=()=>new Response('[]'); assert.deepEqual(await client.getIntents(),[]); assert.equal(calls.at(-1).url,'/api/intents/list');
-console.log('IntentsClient and HttpClient: 18 assertions passed');
+const capture = async url => {
+    calls.push({url});
+    return new Response('{}');
+};
+await new HttpClient(undefined, capture).get('/config');
+assert.equal(calls.at(-1).url, '/api/config');
+globalThis.document = {
+    querySelector(selector) {
+        assert.equal(selector, 'meta[name="0xweb-api"]');
+        return {content: 'https://api.0xweb.org/api'};
+    }
+};
+try {
+    await new HttpClient(undefined, capture).post({url:'c/events-parsed', body:{}});
+    assert.equal(calls.at(-1).url, 'https://api.0xweb.org/api/c/events-parsed');
+} finally {
+    delete globalThis.document;
+}
+console.log('IntentsClient and HttpClient tests passed');
 })().catch(e=>{console.error(e);process.exit(1)});

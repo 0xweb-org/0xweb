@@ -20,7 +20,7 @@ export class HttpError extends Error {
 /** JSON HTTP transport shared by browser API clients. */
 export class HttpClient {
     constructor(
-        private readonly baseUrl = '/api',
+        private readonly baseUrl = globalThis.document?.querySelector<HTMLMetaElement>('meta[name="0xweb-api"]')?.content || '/api',
         private readonly fetcher: typeof fetch = globalThis.fetch.bind(globalThis)
     ) {}
 

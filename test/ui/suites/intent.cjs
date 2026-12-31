@@ -3,6 +3,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
     await send('Network.setCacheDisabled',{cacheDisabled:true});
     await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+        localStorage.setItem('0xweb/config', JSON.stringify({ public: false, chains: {} }));
         const originalFetch=(url,options)=>{
             if (url.includes('/hardhat/simulate')) {
                 return Promise.resolve(Response.json({
@@ -75,6 +76,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         return label.left - rect.right >= 8 && Math.abs(rect.y + rect.height / 2 - label.y - label.height / 2) < 1;
     })()`);
     check(await iconAligned('.intent-delete'), 'delete icon centered with label');
+    check(await evaluate("mask.Compo.find(window.app, 'IntentPage').model.gasEstimate === 46500 && document.querySelector('.detail-network').textContent.trim() === 'Ethereum'"), 'gas and network resolve with cached chains map');
     await screenshot('single');
     check(await evaluate("document.querySelectorAll('.intent-checks .intent-check-icon.is-warning').length===3"),'disconnected warnings');
     check(await evaluate("!document.querySelector('.intent-page .connect-button') && !document.querySelector('.topbar-right .connect-button > button').disabled"),'wallet connection only in header');

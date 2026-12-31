@@ -1,6 +1,6 @@
 import di from 'a-di';
 import AppConfig from 'appcfg'
-import { Config } from '@dequanto/config/Config';
+import { ChainConfig } from '@core/utils/ChainConfig';
 import { CommandsHandler } from '../commands/CommandsHandler';
 import { CVersion } from '../commands/list/CVersion';
 import { CInstall } from '../commands/list/CInstall';
@@ -110,7 +110,7 @@ export class App {
             ]
         }, false);
 
-        this.config = await Config.fetch(cliParams);
+        this.config = await ChainConfig.fetch(cliParams);
 
         this
             .commands

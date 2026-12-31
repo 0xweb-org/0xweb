@@ -2,12 +2,35 @@ import { UTest } from 'atma-utest';
 import AppConfig from 'appcfg';
 import { File } from 'atma-io';
 import { CConfig } from '@core/commands/list/CConfig';
-import { Config } from '@dequanto/config/Config';
+import { Config, config } from '@dequanto/config/Config';
+import { $config } from '@dequanto/utils/$config';
+import { ChainConfig } from '@core/utils/ChainConfig';
 import { $console } from '@core/utils/$console';
 import { $promise } from '@dequanto/utils/$promise';
 import { TestUtils } from '../TestUtils';
 
 UTest.create({
+    async 'network maps resolve by ID and alias through dequanto'() {
+        const fetch = Config.fetch;
+        const previous = config.chains;
+        try {
+            Config.fetch = async () => ({
+                chains: {
+                    fixture: { chainId: 9_876_543, aliases: ['fixture-alias'] },
+                    other: { platform: 'explicit', chainId: 9_876_544 }
+                }
+            }) as any;
+            const loaded = await ChainConfig.fetch();
+            eq_(loaded.chains, config.chains);
+            eq_($config.getWeb3Options(9_876_543).platform, 'fixture');
+            eq_($config.getWeb3Options('fixture-alias' as any).chainId, 9_876_543);
+            eq_($config.getWeb3Options(9_876_544).platform, 'explicit');
+        } finally {
+            Config.fetch = fetch;
+            config.chains = previous;
+        }
+    },
+
     async 'configuration parsing and redaction use isolated file storage'() {
         let path = './test/bin/config-review/config.json';
         let log = $console.log;

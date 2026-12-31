@@ -54,7 +54,14 @@ Keep the process running. Use `0xweb server start --port 3100` to change the por
 
 ### Public server
 
-Run `0xweb server start --public --port 3000` in a dedicated project directory. Open `/` or link directly to pages such as `/contracts`. The server serves only the production HTML, bundled scripts and styles, local fonts and their licenses, logos, and favicon. When running from a source checkout, run `npm run build` first. You can also host the frontend separately and proxy `/api/*` to this process.
+Run `0xweb server start --public --port 3000` in a dedicated project directory. Open `/` or link directly to pages such as `/contracts`. The server serves only the production HTML, bundled scripts and styles, local fonts and their licenses, logos, and favicon. When running from a source checkout, run `npm run build` first.
+
+The UI uses `/api` on its own host by default. To host the UI and API separately, configure both origins.
+
+- **Cloudflare Pages** — Set the build variable `0XWEB_API=https://api.0xweb.org` and redeploy with `npm run build-web` or `npm run build`. The generated `index.html` points the browser to `https://api.0xweb.org/api`.
+- **API server** — Set `0XWEB_UI=https://0xweb.org` in the public server's environment and restart it. For an existing PM2 process, run `env 0XWEB_UI=https://0xweb.org pm2 restart 0xweb-api --update-env`. Forward `/api/*` on the API host to the server with the path intact, including `OPTIONS` requests.
+
+Public mode grants browser CORS access to one exact origin, including its scheme and port. With `0XWEB_UI` unset it grants no cross-origin access. CORS does not authenticate callers.
 
 Public mode disables MCP and account session restoration. It does not expose backend accounts, stored intents, signing, transaction submission, or arbitrary RPC calls. Browser accounts and local intents still work.
 

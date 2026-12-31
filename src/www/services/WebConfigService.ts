@@ -1,4 +1,4 @@
-import { Config } from '@dequanto/config/Config';
+import { ChainConfig } from '@core/utils/ChainConfig';
 import type { IConfigData } from '@dequanto/config/interface/IConfigData';
 import { HttpClient } from '../clients/HttpClient';
 
@@ -19,6 +19,6 @@ export class WebConfigService {
             localStorage.setItem(key, JSON.stringify(config));
         }
         WebConfigService.isPublic = config.public;
-        await Config.fetch();
+        await ChainConfig.fetch();
     }
 }
