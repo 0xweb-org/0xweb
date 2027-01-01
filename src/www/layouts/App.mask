@@ -94,9 +94,9 @@ define App extends AppCtr {
                         import DevBookTxTraces from '@www/pages/devbook/DevBookTxTraces';
                         DevBookTxTraces;
                     }
-                    View route='devbook/intent-template' {
-                        import DevBookIntentTemplate from '@www/pages/devbook/DevBookIntentTemplate';
-                        DevBookIntentTemplate;
+                    View route='devbook/action' {
+                        import DevBookAction from '@www/pages/devbook/DevBookAction';
+                        DevBookAction;
                     }
                     View route='devbook/timeseries' {
                         import DevBookTimeseries from '@www/pages/devbook/DevBookTimeseries';

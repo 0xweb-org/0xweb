@@ -33,7 +33,7 @@ function browserConfig(config: Partial<IConfigData>) {
 const routes = new Map<string, string[]>([
     ['/version', []],
     ['/config', []],
-    ['/intent-templates', []],
+    ['/actions', []],
     ['/abi/standards', []],
     ['/abi/standard', []],
     ['/abi/get', ['chain', 'contracts']],

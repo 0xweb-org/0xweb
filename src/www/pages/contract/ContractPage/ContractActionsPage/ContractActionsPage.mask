@@ -1,19 +1,19 @@
 import UiIcon from '@controls/ui/UiIcon';
-import ContractIntentsPageCtr from './ContractIntentsPageCtr.ts';
+import ContractActionsPageCtr from './ContractActionsPageCtr.ts';
 import UiSpinner from '@controls/ui/UiSpinner';
-import IntentTemplate from '@www/compos/IntentTemplate/IntentTemplate';
+import ActionForm from '@www/compos/ActionForm/ActionForm';
 
-define ContractIntentsPage extends ContractIntentsPageCtr {
+define ContractActionsPage extends ContractActionsPageCtr {
     +if (busy) {
-        .ui-empty > UiSpinner label='Loading templates…';
+        .ui-empty > UiSpinner label='Loading actions…';
     } else if (error) {
         .ui-notice.ui-notice-error > '~[bind: error]';
     } else if (selected) {
         .contract-explorer {
-            aside .contract-functions aria-label='Intent templates' {
+            aside .contract-functions aria-label='Actions' {
                 .contract-search-wrap {
                     UiIcon name='search';
-                    input .ui-input.contract-search type='search' placeholder='Search intents...' aria-label='Search intents' {
+                    input .ui-input.contract-search type='search' placeholder='Search actions...' aria-label='Search actions' {
                         dualbind value='search' x-signal='dom: filter';
                     }
                 }
@@ -22,9 +22,9 @@ define ContractIntentsPage extends ContractIntentsPageCtr {
                         section .contract-function-group {
                             .contract-function-group-header {
                                 h2 .contract-function-group-title > '~standard';
-                                span .contract-function-count > '~[templates.length]';
+                                span .contract-function-count > '~[actions.length]';
                             }
-                            for (item of templates) {
+                            for (item of actions) {
                                 button .contract-function type='button' class='~[bind: page.selected.key === item.key ? "active" : ""]' aria-pressed='~[bind: page.selected.key === item.key]' title='~item.description' x-tap='select(item)' {
                                     span .contract-function-name > '~item.name';
                                 }
@@ -32,15 +32,15 @@ define ContractIntentsPage extends ContractIntentsPageCtr {
                         }
                     }
                     +if (!groups.length) {
-                        .ui-empty > 'No matching intents.';
+                        .ui-empty > 'No matching actions.';
                     }
                 }
             }
             .contract-detail > +with (selected) {
-                IntentTemplate definition='~[page.selected]' address='~[page.address]' chain='~[page.chain]' chain-id='~[page.chainId]';
+                ActionForm definition='~[page.selected]' address='~[page.address]' chain='~[page.chain]' chain-id='~[page.chainId]';
             }
         }
     } else {
-        .ui-empty > 'No templates match this contract ABI.';
+        .ui-empty > 'No actions match this contract ABI.';
     }
 }

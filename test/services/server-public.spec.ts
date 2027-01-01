@@ -147,7 +147,7 @@ UTest.create({
             deepEq_(config.web3.eth.endpoints, [{ url: 'https://eth.drpc.org' }]);
             eq_(response.content.includes('private-fixture'), false);
             const paths = (await request('/api/discovery')).content.paths;
-            for (const path of ['/config', '/c/list', '/c/events-summary/{Address}', '/hardhat/simulate', '/intent-templates', '/rpc/eth_getCode']) {
+            for (const path of ['/config', '/c/list', '/c/events-summary/{Address}', '/hardhat/simulate', '/actions', '/rpc/eth_getCode']) {
                 notEq_(paths[path], null);
             }
             for (const path of Object.keys(paths)) {

@@ -1,0 +1,13 @@
+import DevBookActionCtr from './DevBookActionCtr.ts';
+import ActionForm from '@www/compos/ActionForm/ActionForm';
+
+define DevBookAction extends DevBookActionCtr {
+    .page.ui-stack {
+        h1 > 'ERC4626 deposit · sDAI';
+        if (error) {
+            .ui-notice.ui-notice-error > '~error';
+        } else {
+            ActionForm definition='~[action]' address='0x83F20F44975D03b1b09e64809B757c47f942BEeA' chain='eth' chain-id='1';
+        }
+    }
+}

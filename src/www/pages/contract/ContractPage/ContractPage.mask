@@ -93,9 +93,9 @@ define ContractPage extends ContractPageCtr {
                 UiIcon name='storage';
                 'Storage'
             }
-            a class="~[bind: section === 'intents' ? 'active' : '']" aria-current="~[bind: section === 'intents' ? 'page' : null]" href='~[bind: contractRoute.base + "/intents" + contractRoute.query]' x-dynamic {
+            a class="~[bind: section === 'actions' ? 'active' : '']" aria-current="~[bind: section === 'actions' ? 'page' : null]" href='~[bind: contractRoute.base + "/actions" + contractRoute.query]' x-dynamic {
                 UiIcon name='layers';
-                'Intents'
+                'Actions'
             }
             span .tab-indicator aria-hidden='true';
         }
@@ -121,9 +121,9 @@ define ContractPage extends ContractPageCtr {
                     import ContractFunctionsPage from './ContractFunctionsPage/ContractFunctionsPage';
                     ContractFunctionsPage storage;
                 }
-                View route='c/:addressOrName/intents' {
-                    import ContractIntentsPage from './ContractIntentsPage/ContractIntentsPage';
-                    ContractIntentsPage;
+                View route='c/:addressOrName/actions' {
+                    import ContractActionsPage from './ContractActionsPage/ContractActionsPage';
+                    ContractActionsPage;
                 }
                 View route='c/:addressOrName/events' {
                     import ContractEventsPage from './ContractEventsPage/ContractEventsPage';

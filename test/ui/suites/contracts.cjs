@@ -32,7 +32,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                     { type: 'function', name: 'convertToShares', inputs: [{name:'assets', type:'uint256'}], outputs:[{type:'uint256'}], stateMutability:'view' }
                 ] });
             }
-            if (path === '/api/intent-templates') {
+            if (path === '/api/actions') {
                 return Response.json([]);
             }
             if (url.pathname === '/api/c/list') {
@@ -208,8 +208,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("typeQuery(addr('a')); document.querySelector('.standard-abi button').click()");
     await until("location.pathname === '/c/' + addr('a') && location.search.includes('abi=ERC4626') && document.body.innerText.includes('convertToShares')");
     check(await evaluate("document.querySelector('.contract-standard').innerText.includes('ERC4626') && [...document.querySelectorAll('.contract-tabs a')].every(a => a.search.includes('abi=ERC4626'))"), 'standard is visible and preserved across tabs');
-    await evaluate("document.querySelector('.contract-tabs a[href*=intents]').click()");
-    await until("location.pathname.endsWith('/intents') && document.body.innerText.includes('No templates match')");
+    await evaluate("document.querySelector('.contract-tabs a[href*=actions]').click()");
+    await until("location.pathname.endsWith('/actions') && document.body.innerText.includes('No actions match')");
     check(await evaluate("abiRequests.join(',') === '/api/abi/standard/ERC4626'"), 'standard lookup skips explorer and shares the selected ABI');
     await evaluate("ruta.navigate('/c/' + addr('c') + '?chain=bsc'); void 0");
     await until("document.body.innerText.includes('Choose standard ABI')");

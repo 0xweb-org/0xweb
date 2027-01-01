@@ -2,13 +2,13 @@ import type { IIntentCall } from '../../../models/IIntentCall';
 import { AccountsService, BrowserAccount } from '../../services/AccountsService';
 import { IntentsService } from '../../services/IntentsService';
 import { IntentBatchPicker } from '../../services/IntentBatchPicker';
-import { IntentTemplateResolver, TemplateField, PreviewCall, PreviewRow } from '../../services/IntentTemplateResolver';
+import { ActionResolver, ActionField, PreviewCall, PreviewRow } from '../../services/ActionResolver';
 import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
-import type { IIntentTemplate } from '../../../models/IIntentTemplate';
+import type { IAction } from '../../../models/IAction';
 
-export class IntentTemplateCtr {
+export class ActionFormCtr {
     @mask.deco.attr()
-    definition: IIntentTemplate;
+    definition: IAction;
 
     @mask.deco.attr()
     address: string;
@@ -29,7 +29,7 @@ export class IntentTemplateCtr {
         needsSender: false, sender: null as BrowserAccount, platform: '',
         title: '', description: '', loading: true, quoting: false, error: '', ready: false,
         hasPreview: false, rows: [] as PreviewRow[],
-        fields: [] as TemplateField[], calls: [] as PreviewCall[]
+        fields: [] as ActionField[], calls: [] as PreviewCall[]
     };
     private abort = new AbortController();
     private revision = 0;
@@ -47,7 +47,7 @@ export class IntentTemplateCtr {
         const { signal } = this.abort;
         try {
             const client = await Web3ClientFactory.getAsync(this.chainId);
-            const prepared = await IntentTemplateResolver.prepare(this.definition, this.address, this.chainId,
+            const prepared = await ActionResolver.prepare(this.definition, this.address, this.chainId,
                 async (address, abi, params) => {
                     signal.throwIfAborted();
                     return client.readContract({ address, abi, method: abi.name, params });

@@ -1,4 +1,4 @@
-import type { IIntentTemplate, TemplateCall, TemplateInput, TemplatePreview, TemplateValue } from '../../models/IIntentTemplate';
+import type { IAction, ActionCall, ActionInput, ActionPreview, ActionValue } from '../../models/IAction';
 import type { IIntentCall } from '../../models/IIntentCall';
 import { WriterData } from '../../models/WriterData';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
@@ -9,24 +9,24 @@ import type { TEth } from '@dequanto/models/TEth';
 type Read = (to: TEth.Address, abi: TAbiItem, args: string[]) => Promise<unknown>;
 type ReadContext = { sender?: string, reads: Map<string, Promise<unknown>> };
 export type PreviewRow = { label: string, value: string, raw: string, error?: string };
-export type TemplateField = { label: string, type: string, decimals?: number, value: string, ref: string };
+export type ActionField = { label: string, type: string, decimals?: number, value: string, ref: string };
 export type PreviewCall = IIntentCall & { number: number, name: string, parameters: { name: string, value: string }[] };
 
-export namespace IntentTemplateResolver {
-    export function matches(template: IIntentTemplate, abi: TAbiItem[]) {
+export namespace ActionResolver {
+    export function matches(action: IAction, abi: TAbiItem[]) {
         const signatures = new Set(abi.filter(item => item.type === 'function')
             .map(item => FunctionFragment.from(item).format('sighash')));
-        return template.requires.every(signature => signatures.has(signature))
-            && !template.excludes?.some(signature => signatures.has(signature));
+        return action.requires.every(signature => signatures.has(signature))
+            && !action.excludes?.some(signature => signatures.has(signature));
     }
 
-    export async function prepare(template: IIntentTemplate, contract: string, chainId: number, read: Read) {
+    export async function prepare(action: IAction, contract: string, chainId: number, read: Read) {
         let needsSender = false;
-        const definitions = new Map<string, TemplateCall | TemplateInput>();
-        const fields: TemplateField[] = [];
+        const definitions = new Map<string, ActionCall | ActionInput>();
+        const fields: ActionField[] = [];
         const cache = new Map<string, Promise<unknown>>();
 
-        function collect(node: TemplateValue) {
+        function collect(node: ActionValue) {
             if (typeof node === 'string') {
                 if (node === '$msg.sender') {
                     needsSender = true;
@@ -35,13 +35,13 @@ export namespace IntentTemplateResolver {
             }
             if (node.ref) {
                 if (definitions.has(node.ref)) {
-                    throw new Error('Duplicate template reference: ' + node.ref);
+                    throw new Error('Duplicate action reference: ' + node.ref);
                 }
                 definitions.set(node.ref, node);
             }
             if ('input' in node) {
                 if (!node.ref) {
-                    throw new Error('Template inputs require a reference.');
+                    throw new Error('Action inputs require a reference.');
                 }
                 fields.push({ label: node.input, type: node.type, ref: node.ref, value: node.defaultValue ?? '' });
                 if (typeof node.decimals === 'object') {
@@ -53,7 +53,7 @@ export namespace IntentTemplateResolver {
             }
         }
 
-        function resolve(node: TemplateValue, path: string[] = [], ctx?: ReadContext): Promise<string> {
+        function resolve(node: ActionValue, path: string[] = [], ctx?: ReadContext): Promise<string> {
             if (typeof node === 'string') {
                 if (node === '$contract') {
                     return Promise.resolve(contract);
@@ -66,7 +66,7 @@ export namespace IntentTemplateResolver {
                 }
                 const ref = node.slice(5);
                 if (!node.startsWith('$ref.') || !definitions.has(ref) || path.includes(ref)) {
-                    throw new Error('Unknown or circular template reference: ' + node);
+                    throw new Error('Unknown or circular action reference: ' + node);
                 }
                 return resolve(definitions.get(ref), [...path, ref], ctx);
             }
@@ -76,7 +76,7 @@ export namespace IntentTemplateResolver {
             return discover(node, path, ctx);
         }
 
-        async function argumentsFor(node: TemplateCall, path: string[], ctx?: ReadContext) {
+        async function argumentsFor(node: ActionCall, path: string[], ctx?: ReadContext) {
             const abi = $abiUtils.parseAbi(node.abi);
             const inputs = abi.inputs ?? [];
             const names = inputs.map((input, i) => input.name || 'arg' + i);
@@ -97,7 +97,7 @@ export namespace IntentTemplateResolver {
             return WriterData.encode(abi, inputs);
         }
 
-        async function discover(node: TemplateCall, path: string[], ctx?: ReadContext) {
+        async function discover(node: ActionCall, path: string[], ctx?: ReadContext) {
             const { abi, to, args } = await argumentsFor(node, path, ctx);
             if (!$abiUtils.isReadMethod(abi) || abi.outputs?.length !== 1) {
                 throw new Error('Expected a single-output view or pure call.');
@@ -127,7 +127,7 @@ export namespace IntentTemplateResolver {
             return String(value);
         }
 
-        async function decimalsFor(source: number | TemplateValue, ctx?: ReadContext) {
+        async function decimalsFor(source: number | ActionValue, ctx?: ReadContext) {
             const raw = typeof source === 'number' ? source : await resolve(source, [], ctx);
             const value = raw === '' ? NaN : Number(raw);
             if (!Number.isInteger(value) || value < 0 || value > 255) {
@@ -136,7 +136,7 @@ export namespace IntentTemplateResolver {
             return value;
         }
 
-        async function previewRow(node: TemplatePreview, ctx: ReadContext): Promise<PreviewRow> {
+        async function previewRow(node: ActionPreview, ctx: ReadContext): Promise<PreviewRow> {
             const label = node.label;
             try {
                 const raw = await resolve(node, [], ctx);
@@ -155,7 +155,7 @@ export namespace IntentTemplateResolver {
 
         async function preview(sender?: string) {
             const ctx: ReadContext = { sender, reads: new Map() };
-            const calls = template.transactions.map(async (node, index): Promise<PreviewCall> => {
+            const calls = action.transactions.map(async (node, index): Promise<PreviewCall> => {
                 const { abi, to, args, names } = await argumentsFor(node, [], ctx);
                 if ($abiUtils.isReadMethod(abi)) {
                     throw new Error('Expected a transaction for ' + abi.name);
@@ -166,23 +166,23 @@ export namespace IntentTemplateResolver {
                     parameters: names.map((name, i) => ({ name, value: args[i] }))
                 };
             });
-            const rows = (template.preview ?? []).map(node => previewRow(node, ctx));
+            const rows = (action.preview ?? []).map(node => previewRow(node, ctx));
             const [transactions, results] = await Promise.all([Promise.all(calls), Promise.all(rows)]);
             return { calls: transactions, rows: results };
         }
 
-        for (const tx of template.transactions) {
+        for (const tx of action.transactions) {
             collect(tx.to);
             Object.values(tx.args ?? {}).forEach(collect);
         }
-        for (const node of template.preview ?? []) {
+        for (const node of action.preview ?? []) {
             collect(node);
             if (typeof node.format?.decimals === 'object') {
                 collect(node.format.decimals);
             }
         }
         await Promise.all(fields.map(async field => {
-            const { decimals } = definitions.get(field.ref) as TemplateInput;
+            const { decimals } = definitions.get(field.ref) as ActionInput;
             if (decimals != null) {
                 field.decimals = await decimalsFor(decimals);
             }

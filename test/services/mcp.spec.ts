@@ -75,7 +75,7 @@ UTest.create({
             'contract_write', 'contract_simulate', 'contract_calldata', 'contract_calldata-parse',
             'contract_logs', 'contract_dump', 'contract_dump-restore', 'contract_slot',
             'contract_var', 'contract_var-timeline', 'contract_var-set', 'contract_vars',
-            'accounts_list', 'safe_wallet', 'intents_group', 'intents_list', 'intent-templates',
+            'accounts_list', 'safe_wallet', 'intents_group', 'intents_list', 'actions',
             'intent_view', 'intent_submit', 'intent_append', 'intent_save', 'intent_edit', 'intent_reorder', 'intent_remove',
             'account_balance', 'account_view', 'account_current', 'account_rename', 'rpc',
             'abi_standards', 'abi_standard', 'abi_get', 'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',

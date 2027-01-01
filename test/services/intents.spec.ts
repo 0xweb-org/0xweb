@@ -1,4 +1,4 @@
-import { IntentTemplateResolver } from '../../src/www/services/IntentTemplateResolver';
+import { ActionResolver } from '../../src/www/services/ActionResolver';
 import { IntentData } from '@core/models/IntentData';
 import type { TEth } from '@dequanto/models/TEth';
 import { SafeServiceTransport } from '@dequanto/safe/transport/SafeServiceTransport';
@@ -244,7 +244,7 @@ UTest.create({
     },
     async 'sender-dependent reads wait for a selection and refresh on change'() {
         const owners = [];
-        const prepared = await IntentTemplateResolver.prepare({
+        const prepared = await ActionResolver.prepare({
             id: 'test', name: 'Test', description: '', requires: [],
             transactions: [{
                 abi: 'function redeem(uint256 shares)', to: '$contract',
@@ -269,8 +269,8 @@ UTest.create({
         deepEq_(owners, accounts);
     },
     async 'ERC7540 requests, claims and operators use the sender and keep request IDs out of calldata'() {
-        const groups = await (await fetch(endpoint + '/api/intent-templates')).json();
-        const templates = groups.find(group => group.id === 'erc7540').templates;
+        const groups = await (await fetch(endpoint + '/api/actions')).json();
+        const actions = groups.find(group => group.id === 'erc7540').actions;
         const vault = '0x' + '1'.repeat(40);
         const asset = '0x' + '2'.repeat(40);
         const sender = '0x' + '3'.repeat(40);
@@ -281,11 +281,11 @@ UTest.create({
             requestDeposit: '0x85b77f45', requestRedeem: '0x7d41c86e',
             claimDeposit: '0x2e2d2984', claimRedeem: '0xba087652'
         };
-        eq_(templates.length, 6);
-        for (const template of templates) {
+        eq_(actions.length, 6);
+        for (const action of actions) {
             const ids: string[] = [];
-            const deposit = template.id.endsWith('Deposit');
-            const prepared = await IntentTemplateResolver.prepare(template, vault, 1, async (to, abi, args) => {
+            const deposit = action.id.endsWith('Deposit');
+            const prepared = await ActionResolver.prepare(action, vault, 1, async (to, abi, args) => {
                 switch (abi.name) {
                     case 'share': return share;
                     case 'asset': return asset;
@@ -306,11 +306,11 @@ UTest.create({
             });
             eq_(prepared.needsSender, true);
             const [input, id] = prepared.fields;
-            if (template.id.endsWith('Operator')) {
+            if (action.id.endsWith('Operator')) {
                 input.value = operator;
                 const { calls, rows } = await prepared.preview(sender);
                 eq_(rows[0].value, 'false');
-                eq_(calls[0].data, '0x558a7297' + word(operator) + (template.id === 'setOperator' ? '1' : '0').padStart(64, '0'));
+                eq_(calls[0].data, '0x558a7297' + word(operator) + (action.id === 'setOperator' ? '1' : '0').padStart(64, '0'));
                 continue;
             }
             eq_(input.decimals, deposit ? 6 : 18);
@@ -320,21 +320,21 @@ UTest.create({
             eq_(rows.every(row => !row.error), true);
             eq_(rows.find(row => row.label.startsWith('Pending')).value, '1');
             const amount = '2a'.padStart(64, '0');
-            eq_(calls.length, template.id === 'requestDeposit' ? 2 : 1);
+            eq_(calls.length, action.id === 'requestDeposit' ? 2 : 1);
             if (calls.length === 2) {
                 eq_(calls[0].to, asset);
                 eq_(calls[0].data, '0x095ea7b3' + word(vault) + amount);
             }
             eq_(calls.at(-1).to, vault);
-            eq_(calls.at(-1).data, selectors[template.id] + amount + word(sender).repeat(2));
+            eq_(calls.at(-1).data, selectors[action.id] + amount + word(sender).repeat(2));
             id.value = '9007199254740993';
             const updated = await prepared.preview(sender);
             deepEq_(ids.slice(2), [id.value, id.value]);
             deepEq_(updated.calls, calls);
         }
     },
-    async 'templates resolve nested reads and append as one validated group update'() {
-        const response = await fetch(endpoint + '/api/intent-templates');
+    async 'actions resolve nested reads and append as one validated group update'() {
+        const response = await fetch(endpoint + '/api/actions');
         eq_(response.status, 200);
         const group = (await response.json()).find(item => item.id === 'erc4626');
         const vault = '0x1111111111111111111111111111111111111111';
@@ -344,9 +344,9 @@ UTest.create({
         const post = calls => fetch(endpoint + '/api/intent/' + first.key + '/append', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call: calls })
         });
-        for (const template of group.templates) {
+        for (const action of group.actions) {
             let quotes = 0;
-            const prepared = await IntentTemplateResolver.prepare(template, vault, 1, async (to, abi, args) => {
+            const prepared = await ActionResolver.prepare(action, vault, 1, async (to, abi, args) => {
                 if (abi.name === 'balanceOf') {
                     eq_(to, token);
                     eq_(args[0], sender);
@@ -355,19 +355,19 @@ UTest.create({
                 if (abi.name.startsWith('preview')) {
                     quotes++;
                     eq_(to, vault);
-                    eq_(abi.name, 'preview' + template.name);
+                    eq_(abi.name, 'preview' + action.name);
                     eq_(args[0], '9007199254740993');
                     return '123';
                 }
                 return abi.name === 'asset' ? token : to === token ? 6 : 18;
             });
-            eq_(prepared.fields[0].decimals, ['withdraw', 'deposit'].includes(template.id) ? 6 : 18);
+            eq_(prepared.fields[0].decimals, ['withdraw', 'deposit'].includes(action.id) ? 6 : 18);
             prepared.fields[0].value = '9007199254740993';
             eq_(prepared.needsSender, true);
             const preview = await prepared.preview(sender);
             eq_(quotes, 1);
             eq_(preview.rows[0].value, '12.345678');
-            eq_(preview.rows[1].value, ['deposit', 'withdraw'].includes(template.id) ? '0.000000000000000123' : '0.000123');
+            eq_(preview.rows[1].value, ['deposit', 'withdraw'].includes(action.id) ? '0.000000000000000123' : '0.000123');
             const calls = preview.calls.map(call => ({ ...call, sender: { type: 'eoa' as const, address: sender } }));
             const batch = IntentData.createGroup(calls, () => 'id');
             const tx = batch.intents.at(-1).tx;
@@ -375,10 +375,10 @@ UTest.create({
             eq_(batch.senderLocked, true);
             eq_(batch.intents.every(item => item.senderLocked), true);
             eq_(tx.data.endsWith(sender.slice(2)), true);
-            if (template.id === 'mint') {
+            if (action.id === 'mint') {
                 eq_(calls[0].data.endsWith('007b'), true);
             }
-            if (template.id === 'deposit') {
+            if (action.id === 'deposit') {
                 const bad = await post([calls[0], { ...calls[1], data: '0x1234' }]);
                 eq_(bad.ok, false);
                 eq_((await new IntentsService().getIntent(first.key)).type, 'tx');

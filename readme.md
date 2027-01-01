@@ -65,7 +65,7 @@ Public mode grants browser CORS access to one exact origin, including its scheme
 
 Public mode disables MCP and account session restoration. It does not expose backend accounts, stored intents, signing, transaction submission, or arbitrary RPC calls. Browser accounts and local intents still work.
 
-`GET /api/discovery` lists the enabled routes. They cover contract reads, verified source, storage, timelines, events, ABI lookup, intent templates, gas, token prices, bytecode checks, simulation, and traces. Installed contract names, addresses, platforms and ABIs are public.
+`GET /api/discovery` lists the enabled routes. They cover contract reads, verified source, storage, timelines, events, ABI lookup, actions, gas, token prices, bytecode checks, simulation, and traces. Installed contract names, addresses, platforms and ABIs are public.
 
 **RPC URLs are public.** `GET /api/config` returns `public: true`, the configured networks and HTTPS/WSS endpoints, including keys in URL paths or queries. Use a dedicated dequanto configuration with limited browser-facing RPC credentials. Transport headers, account data and explorer keys are omitted. For example, override the Ethereum endpoints in the server's dequanto configuration.
 
@@ -92,14 +92,14 @@ Open `/c/<address-or-name>?chain=eth` to inspect a contract. Use an installed pa
 | **Live** | Subscribe to events over WebSocket. Hover to pause the chart, select a dot to inspect that group, and return to all events to follow the stream again. |
 | **Code** | Search verified source files by path and browse highlighted Solidity. For a detected proxy, the header identifies the proxy and the Code tab shows the implementation. |
 | **Storage** | Inspect state variables, read a value at a block, and chart its history. Layout discovery needs verified Solidity sources or an installed binding with a storage layout. |
-| **Intents** | Choose a compatible template, select a sender, inspect the preview and encoded calls, then add them to a new or existing batch. |
+| **Actions** | Choose a compatible action, select a sender, inspect the preview and encoded calls, then add them to a new or existing batch. |
 
 To share a selected function, use `/c/<address>/functions?chain=eth&fn=balanceOf`. For historical reads, choose an RPC provider that serves state at the requested blocks. For **Live**, configure a WebSocket endpoint that accepts subscriptions from your browser origin.
 
 ### Prepare and review transactions
 
-1. Open a write method in **Functions** or select a template in **Intents**.
-2. Enter the arguments. Pick addresses from the address book and check the amount scale. Template amount fields display the token decimals used for conversion.
+1. Open a write method in **Functions** or select an action in **Actions**.
+2. Enter the arguments. Pick addresses from the address book and check the amount scale. Action amount fields display the token decimals used for conversion.
 3. Choose **Add to batch** and open the saved intent in [Intents](http://127.0.0.1:3000/intents).
 4. Review the sender, chain, target, value, and decoded arguments. Run a simulation or inspect the call tree, gas usage, events, and reverts before signing.
 5. Connect the wallet from the header and verify the transaction in the wallet.
@@ -108,7 +108,9 @@ To share a selected function, use `/c/<address>/functions?chain=eth&fn=balanceOf
 
 On supported Chrome installations, **Ask AI** opens a local assistant for contract sources or transaction traces. The browser may need to download the model first. This feature works independently of the MCP server.
 
-### Built-in intent templates
+### Built-in actions
+
+An action combines one or more contract calls. Open `/c/<addressOrName>/actions` to configure an action, then add its calls to an intent for review. Run `0xweb actions --json` to list all bundled actions by standard.
 
 | Standard | Available actions |
 | --- | --- |
@@ -118,7 +120,7 @@ On supported Chrome installations, **Ask AI** opens a local assistant for contra
 
 For example, **Request Deposit** creates an asset approval followed by a vault request. Claim the deposit separately when it becomes claimable. The request ID field filters pending and claimable previews. Use `0` for vaults that aggregate requests by controller.
 
-The UI matches templates against the contract ABI. It checks asynchronous deposits and redemptions independently. Template reads such as `decimals()` and `balanceOf()` use the browser’s configured RPC. See the [template definitions](data/intent-templates/) to add another workflow.
+The UI matches actions against the contract ABI. It checks asynchronous deposits and redemptions independently. Action reads such as `decimals()` and `balanceOf()` use the browser’s configured RPC. See the [action definitions](data/actions.json) to add another workflow.
 
 ## Wallet signing
 
@@ -218,7 +220,7 @@ Both `/api/c` and `/api/contract` address the contract commands.
 | POST | `/hardhat/simulate` or `/hardhat/trace` | Inspect a call using `chain`, `from`, `to`, `data`, and optional `value` |
 | GET | `/abi/standards` | List OpenZeppelin ABI IDs, names and descriptions |
 | GET | `/abi/standard/ERC4626` | Get a standard and its full ABI by case-insensitive ID |
-| GET | `/intent-templates` | List template groups |
+| GET | `/actions` | List action groups |
 | GET | `/intents/list` or `/intent/{key}/view` | Inspect server-side intents |
 | POST | `/intent/{key}/submit` | Record a submission, transaction hash, or mined receipt |
 
@@ -244,9 +246,9 @@ Try asking your client to **read WETH decimals on Ethereum using `contract_read`
 | Inspect state | `contract_read`, `contract_timeline`, `contract_vars`, `contract_var` |
 | Analyze events | `contract_events-summary`, `contract_events-parsed` |
 | Inspect transactions | `tx_view`, `gas_estimate`, `hardhat_simulate`, `hardhat_trace` |
-| Review requests | `intent-templates`, `intents_list`, `intent_view` |
+| Review requests | `actions`, `intents_list`, `intent_view` |
 
-To test the connection without making a blockchain request, call `intent-templates` with an empty arguments object. It returns the template groups bundled with the server.
+To test the connection without making a blockchain request, call `actions` with an empty arguments object. It returns the action groups bundled with the server.
 
 ### MCP request and result
 
@@ -385,13 +387,13 @@ npm ci
 npm run server-dev
 ```
 
-The development server uses `index.dev.html` and global configuration. Open [DevBook](http://127.0.0.1:3000/devbook) to inspect components, intent templates, trace examples, and time series.
+The development server uses `index.dev.html` and global configuration. Open [DevBook](http://127.0.0.1:3000/devbook) to inspect components, actions, trace examples, and time series.
 
 ```sh
 npm run build
 npm run build-web
 npm test
-npm run test:ui -- intent-templates contract-writer
+npm run test:ui -- actions contract-writer
 ```
 
 Run `npm run test:ui` without suite names for the full browser suite. The runner starts a test server and Chrome with a temporary profile.

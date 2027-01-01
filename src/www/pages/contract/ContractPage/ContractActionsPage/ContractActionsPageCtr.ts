@@ -2,14 +2,14 @@ import type { ContractPageCtr } from '../ContractPageCtr';
 import { $config } from '@dequanto/utils/$config';
 import { ContractsClient } from '../../../../clients/ContractsClient';
 import { HttpClient } from '../../../../clients/HttpClient';
-import { IntentTemplateResolver } from '../../../../services/IntentTemplateResolver';
-import type { IIntentTemplate, IIntentTemplateGroup } from '../../../../../models/IIntentTemplate';
+import { ActionResolver } from '../../../../services/ActionResolver';
+import type { IAction, IActionGroup } from '../../../../../models/IAction';
 
-type Choice = IIntentTemplate & { key: string };
+type Choice = IAction & { key: string };
 
-type Group = { standard: string, templates: Choice[] };
+type Group = { standard: string, actions: Choice[] };
 
-export class ContractIntentsPageCtr {
+export class ContractActionsPageCtr {
     private groups: Group[] = [];
     model = {
         busy: true, error: '', address: '', chain: '', chainId: 0,
@@ -31,7 +31,7 @@ export class ContractIntentsPageCtr {
             const chain = new URLSearchParams(location.search).get('chain');
             const [installed, groups] = await Promise.all([
                 client.list(options),
-                new HttpClient().get<IIntentTemplateGroup[]>('/intent-templates', options)
+                new HttpClient().get<IActionGroup[]>('/actions', options)
             ]);
             const pkg = installed.find(item => (item.name === target || item.address.toLowerCase() === target.toLowerCase())
                 && (!chain || item.platform === chain));
@@ -45,11 +45,11 @@ export class ContractIntentsPageCtr {
             }
             this.groups = groups.map(group => ({
                 standard: group.standard,
-                templates: group.templates.filter(item => IntentTemplateResolver.matches(item, abi))
+                actions: group.actions.filter(item => ActionResolver.matches(item, abi))
                     .map(item => ({ ...item, key: group.id + '/' + item.id }))
-            })).filter(group => group.templates.length);
+            })).filter(group => group.actions.length);
             this.filter();
-            m.selected = m.groups[0]?.templates[0];
+            m.selected = m.groups[0]?.actions[0];
         } catch (error) {
             m.error = error.message;
         } finally {
@@ -62,13 +62,13 @@ export class ContractIntentsPageCtr {
         const search = this.model.search.trim().toLowerCase();
         this.model.groups = this.groups.map(group => ({
             standard: group.standard,
-            templates: group.templates.filter(item => (group.standard + ' ' + item.name).toLowerCase().includes(search))
-        })).filter(group => group.templates.length);
+            actions: group.actions.filter(item => (group.standard + ' ' + item.name).toLowerCase().includes(search))
+        })).filter(group => group.actions.length);
     }
 
     @mask.deco.slotPrivate()
-    select(_event, template: Choice) {
-        this.model.selected = template;
+    select(_event, action: Choice) {
+        this.model.selected = action;
     }
 
     dispose() {

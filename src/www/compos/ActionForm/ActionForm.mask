@@ -1,20 +1,20 @@
 import IntentBatchMenu from '@controls/IntentBatchMenu';
-import './IntentTemplate.less';
+import './ActionForm.less';
 import AccountPicker from '@controls/AccountPicker/AccountPicker';
 import UiButton from '@controls/ui/UiButton';
-import IntentTemplateCtr from './IntentTemplateCtr.ts';
+import ActionFormCtr from './ActionFormCtr.ts';
 import UiPanel from '@controls/ui/UiPanel';
 import UiSpinner from '@controls/ui/UiSpinner';
 import UiField from '@controls/ui/UiField';
 import UintPicker from '@controls/UintPicker/UintPicker';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 
-define IntentTemplate extends IntentTemplateCtr {
-    .ui-stack.intent-template {
+define ActionForm extends ActionFormCtr {
+    .ui-stack.action-form {
         UiPanel title='~title' description='~description' {
             @content > .ui-stack {
                 +if (loading) {
-                    UiSpinner label='Loading template…';
+                    UiSpinner label='Loading action…';
                 }
                 +if (needsSender) {
                     .ui-field {
@@ -60,7 +60,7 @@ define IntentTemplate extends IntentTemplateCtr {
                     +if (quoting) {
                         UiSpinner label='Updating preview…';
                     }
-                    table .ui-table.template-preview > tbody > +for (row of rows) {
+                    table .ui-table.action-preview > tbody > +for (row of rows) {
                         tr {
                             th scope='row' > '~row.label';
                             td {
@@ -81,9 +81,9 @@ define IntentTemplate extends IntentTemplateCtr {
                     UiSpinner label='Updating transactions…';
                 }
                 +for (call of calls) {
-                    .template-call {
+                    .action-call {
                         .ui-row {
-                            span .template-step > '~[call.number]';
+                            span .action-step > '~[call.number]';
                             strong .mono > '~call.name';
                             UiAddressLink address='~[call.to]' chain='~[call.chainId]';
                         }

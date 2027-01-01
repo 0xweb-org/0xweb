@@ -11,7 +11,7 @@ suites.push('home', 'public');
 suites.push('contracts', 'contract');
 suites.push('contract-events');
 suites.push('contract-writer');
-suites.push('intent-templates');
+suites.push('actions');
 suites.push('block-picker');
 suites.push('timeseries');
 const requested = process.argv.slice(2);

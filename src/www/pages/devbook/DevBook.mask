@@ -8,8 +8,8 @@ define DevBook {
             p > 'Explore UI components and transaction views.';
         }
         .ui-stack {
-            UiPanel title='Intent templates' {
-                @content > a href='/devbook/intent-template' x-dynamic > 'Explore ERC4626 Deposit';
+            UiPanel title='Actions' {
+                @content > a href='/devbook/action' x-dynamic > 'Explore ERC4626 Deposit';
             }
             UiPanel title='Timeseries' {
                 @content {

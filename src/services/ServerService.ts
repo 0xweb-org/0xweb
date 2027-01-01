@@ -26,7 +26,7 @@ import { CAccount } from '@core/commands/list/CAccount';
 import { CAccounts } from '@core/commands/list/CAccounts';
 import { CSafe } from '@core/commands/list/CSafe';
 import { CIntents } from '@core/commands/list/CIntents';
-import { CIntentTemplates } from '@core/commands/list/CIntentTemplates';
+import { CActions } from '@core/commands/list/CActions';
 import { CIntent } from '@core/commands/list/CIntent';
 import { ServerCommandExecutor } from './ServerCommandExecutor';
 import { McpFactory } from './McpFactory';
@@ -447,7 +447,7 @@ function createServerCommands(policy?: PublicApi) {
         CAccounts(),
         safe,
         CIntents(),
-        CIntentTemplates(),
+        CActions(),
         CIntent(),
         CAccount(),
         CRpc(),

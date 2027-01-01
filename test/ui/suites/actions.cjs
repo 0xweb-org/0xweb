@@ -6,12 +6,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         window.fetch = (input, options) => {
             const url = new URL(input, location.href);
             const path = decodeURIComponent(url.pathname);
-            if (path === '/api/intent-templates') {
-                return Promise.resolve(Response.json(${JSON.stringify([
-                    require('../../../data/intent-templates/erc4626.json'),
-                    require('../../../data/intent-templates/erc20.json'),
-                    require('../../../data/intent-templates/erc7540.json')
-                ])}));
+            if (path === '/api/actions') {
+                return Promise.resolve(Response.json(${JSON.stringify(require('../../../data/actions.json'))}));
             }
             if (path === '/api/config') {
                 return Promise.resolve(Response.json({web3:{eth:{chainId:1,endpoints:[{url:'https://rpc.test.invalid'}]}}}));
@@ -52,7 +48,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                 return Promise.resolve(Response.json(abi));
             }
             if (path.startsWith('/api/c/read/')) {
-                throw new Error('Template reads must use browser RPC');
+                throw new Error('Action reads must use browser RPC');
             }
             // The browser config can also include dequanto's default RPC endpoints.
             if (options?.body?.includes?.('"jsonrpc"')) {
@@ -118,12 +114,12 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             document.querySelector('.account-picker-footer button').click();
         `);
     };
-    const enter = value => evaluate(`var amount = document.querySelector('.intent-template .uint-picker input'); amount.value = '${value}'; amount.dispatchEvent(new Event('input',{bubbles:true}));`);
-    await send('Page.navigate', {url:baseUrl+'/c/Vault/intents'});
+    const enter = value => evaluate(`var amount = document.querySelector('.action-form .uint-picker input'); amount.value = '${value}'; amount.dispatchEvent(new Event('input',{bubbles:true}));`);
+    await send('Page.navigate', {url:baseUrl+'/c/Vault/actions'});
     await ready();
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
-    check(await evaluate("document.querySelector('a.active[href*=\"/c/Vault/intents\"]')?.textContent.trim() === 'Intents'"), 'active contract Intents tab');
-    check(await evaluate("document.querySelectorAll('.contract-function').length === 4"), 'all compatible templates');
+    check(await evaluate("document.querySelector('a.active[href*=\"/c/Vault/actions\"]')?.textContent.trim() === 'Actions'"), 'active contract Actions tab');
+    check(await evaluate("document.querySelectorAll('.contract-function').length === 4"), 'all compatible actions');
     const filter = value => evaluate(`
         var input = document.querySelector('.contract-search');
         input.value = ${JSON.stringify(value)};
@@ -137,31 +133,31 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
         check(await evaluate(`(() => {
             const list = document.querySelector('.contract-functions').getBoundingClientRect();
-            const form = document.querySelector('.intent-template').getBoundingClientRect();
+            const form = document.querySelector('.action-form').getBoundingClientRect();
             return document.documentElement.scrollWidth <= innerWidth &&
                 (innerWidth > 800 ? list.right < form.left : list.bottom < form.top);
         })()`), 'intents fit ' + width + 'px viewport');
     }
     await enter('5.38');
-    await until("document.querySelector('.intent-template').innerText.includes('5380000')");
-    check(await evaluate("document.querySelector('.intent-template .ui-button').disabled"), 'sender required before saving');
-    await until("document.querySelector('.template-preview')?.innerText.includes('5.15')");
-    check(await evaluate("!document.querySelector('.template-preview').innerText.includes('12.345678')"), 'balance waits for sender');
+    await until("document.querySelector('.action-form').innerText.includes('5380000')");
+    check(await evaluate("document.querySelector('.action-form .ui-button').disabled"), 'sender required before saving');
+    await until("document.querySelector('.action-preview')?.innerText.includes('5.15')");
+    check(await evaluate("!document.querySelector('.action-preview').innerText.includes('12.345678')"), 'balance waits for sender');
     await selectAccount();
-    await until("document.querySelector('.template-preview').innerText.includes('12.345678')");
-    check(await evaluate("document.querySelector('.template-preview code[title=\"5150000000000000000\"]').innerText === '5.15'"), 'vault decimals and exact raw tooltip');
-    await until("!document.querySelector('.intent-template .ui-button').disabled");
+    await until("document.querySelector('.action-preview').innerText.includes('12.345678')");
+    check(await evaluate("document.querySelector('.action-preview code[title=\"5150000000000000000\"]').innerText === '5.15'"), 'vault decimals and exact raw tooltip');
+    await until("!document.querySelector('.action-form .ui-button').disabled");
     await screenshot('deposit');
     check(await evaluate("amount.value === '5.38'"), 'keeps human amount');
     await enter('1.0000001');
     await delay(350);
-    check(await evaluate("document.querySelector('.intent-template .ui-button')?.disabled && !document.body.innerText.includes('5380000')"), 'invalid precision clears raw value');
+    check(await evaluate("document.querySelector('.action-form .ui-button')?.disabled && !document.body.innerText.includes('5380000')"), 'invalid precision clears raw value');
     await enter('5.38');
-    await until("document.querySelector('.intent-template').innerText.includes('5380000')");
-    await evaluate("document.querySelector('.intent-template .ui-button').click()");
+    await until("document.querySelector('.action-form').innerText.includes('5380000')");
+    await evaluate("document.querySelector('.action-form .ui-button').click()");
     await until("!!document.querySelector('.writer-batches:popover-open')");
     await evaluate("document.querySelector('.writer-create').click()");
-    await until("!!document.querySelector('.intent-template .ui-notice a')");
+    await until("!!document.querySelector('.action-form .ui-notice a')");
     const group = await evaluate("JSON.parse(localStorage['0xweb/intents']).pending[0]");
     check(group.intents.length === 2 && group.intents[0].tx.data.startsWith('0x095ea7b3'), 'creates ordered group');
     check(group.account.address === '0x' + '1'.repeat(40) && group.intents.every(item => item.tx.from === group.account.address)
@@ -170,62 +166,62 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '18'");
     await selectAccount();
     await enter('1');
-    await until("document.querySelector('.template-preview')?.innerText.includes('0.000777')");
-    await evaluate("document.querySelector('.intent-template .ui-button').click()");
+    await until("document.querySelector('.action-preview')?.innerText.includes('0.000777')");
+    await evaluate("document.querySelector('.action-form .ui-button').click()");
     await until("!!document.querySelector('.writer-batches button strong')");
     await evaluate("document.querySelector('.writer-batches button strong').click()");
     await until("JSON.parse(localStorage['0xweb/intents']).pending[0].intents.length === 4");
-    await evaluate("document.querySelector('.intent-template .ui-notice a').click()");
+    await evaluate("document.querySelector('.action-form .ui-notice a').click()");
     await until("mask.Compo.find(window.app,'IntentPage')?.model.sender === vault");
     check(await evaluate("mask.Compo.find(window.app,'IntentPage').model.calls[3].data.endsWith(vault.slice(2))"), 'review uses the selected account');
-    check(await evaluate("document.body.innerText.includes('Sender locked') && !document.querySelector('.review-sender .account-picker-trigger')?.offsetWidth"), 'template sender is read-only');
-    await send('Page.navigate',{url:baseUrl+'/devbook/intent-template'});
+    check(await evaluate("document.body.innerText.includes('Sender locked') && !document.querySelector('.review-sender .account-picker-trigger')?.offsetWidth"), 'action sender is read-only');
+    await send('Page.navigate',{url:baseUrl+'/devbook/action'});
     await ready();
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
-    await send('Page.navigate', {url:baseUrl+'/c/Token/intents'});
+    await send('Page.navigate', {url:baseUrl+'/c/Token/actions'});
     await ready();
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
     check(await evaluate("document.querySelector('.contract-function.active').innerText === 'Transfer' && !window.balanceOwner"), 'ERC20 transfer waits for sender');
     await selectAccount();
-    await until("document.querySelector('.template-preview')?.innerText.includes('12.345678')");
+    await until("document.querySelector('.action-preview')?.innerText.includes('12.345678')");
     check(await evaluate("window.balanceOwner === vault"), 'balanceOf uses the selected sender');
     await evaluate(`
-        const recipient = document.querySelector('.intent-template .address-picker > input');
+        const recipient = document.querySelector('.action-form .address-picker > input');
         recipient.value = '0x' + '3'.repeat(40);
         recipient.dispatchEvent(new Event('input',{bubbles:true}));
     `);
     await enter('5.38');
-    await until("!document.querySelector('.intent-template .ui-button').disabled");
-    await evaluate("document.querySelector('.intent-template .ui-button').click()");
+    await until("!document.querySelector('.action-form .ui-button').disabled");
+    await evaluate("document.querySelector('.action-form .ui-button').click()");
     await until("!!document.querySelector('.writer-batches:popover-open')");
     await evaluate("document.querySelector('.writer-create').click()");
-    await until("!!document.querySelector('.intent-template .ui-notice a')");
+    await until("!!document.querySelector('.action-form .ui-notice a')");
     const transfer = await evaluate("JSON.parse(localStorage['0xweb/intents']).pending.at(-1).intents[0].tx");
     check(transfer.to === '0x' + '2'.repeat(40) && transfer.data === '0xa9059cbb' + '3'.repeat(40).padStart(64, '0')
         + (5_380_000).toString(16).padStart(64, '0'), 'transfer encodes recipient and six-decimal amount');
     await evaluate("Array.from(document.querySelectorAll('.contract-function')).find(x => x.innerText === 'Allowance').click()");
-    await until("document.querySelector('.intent-template').innerText.includes('New allowance')");
+    await until("document.querySelector('.action-form').innerText.includes('New allowance')");
     await selectAccount();
     await evaluate(`
-        const spender = document.querySelector('.intent-template .address-picker > input');
+        const spender = document.querySelector('.action-form .address-picker > input');
         spender.value = '0x' + '4'.repeat(40);
         spender.dispatchEvent(new Event('input',{bubbles:true}));
     `);
-    await until("document.querySelector('.template-preview')?.innerText.includes('2.5')");
+    await until("document.querySelector('.action-preview')?.innerText.includes('2.5')");
     check(await evaluate("allowanceArgs[0] === vault && allowanceArgs[1] === '0x' + '4'.repeat(40)"), 'preview uses sender and spender');
-    check(await evaluate("document.querySelector('.intent-template .ui-button').disabled"), 'empty amount does not revoke');
+    check(await evaluate("document.querySelector('.action-form .ui-button').disabled"), 'empty amount does not revoke');
     for (const [amount, raw] of [['1.25', 1_250_000], ['0', 0]]) {
         await enter(amount);
-        await until("!document.querySelector('.intent-template .ui-button').disabled");
-        await evaluate("document.querySelector('.intent-template .ui-button').click()");
+        await until("!document.querySelector('.action-form .ui-button').disabled");
+        await evaluate("document.querySelector('.action-form .ui-button').click()");
         await until("!!document.querySelector('.writer-batches:popover-open')");
         await evaluate("document.querySelector('.writer-create').click()");
-        await until("!!document.querySelector('.intent-template .ui-notice a')");
+        await until("!!document.querySelector('.action-form .ui-notice a')");
         const approval = await evaluate("JSON.parse(localStorage['0xweb/intents']).pending.at(-1).intents[0].tx");
         check(approval.to === transfer.to && approval.data === '0x095ea7b3' + '4'.repeat(40).padStart(64, '0')
             + raw.toString(16).padStart(64, '0'), 'approve encodes spender and amount ' + amount);
     }
-    await send('Page.navigate', {url:baseUrl+'/c/Vault/intents?asyncRedeem'});
+    await send('Page.navigate', {url:baseUrl+'/c/Vault/actions?asyncRedeem'});
     await ready();
     await until("document.querySelectorAll('.contract-function').length === 4");
     const choices = await evaluate("Array.from(document.querySelectorAll('.contract-function'), el => el.innerText.trim())");
@@ -234,14 +230,14 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '18'");
     await selectAccount();
     await enter('1000');
-    await until("document.querySelector('.template-preview')?.innerText.includes('1025.34')");
-    check(await evaluate("document.querySelectorAll('.intent-template .uint-picker input')[1].value === '0'"), 'default aggregate request ID');
+    await until("document.querySelector('.action-preview')?.innerText.includes('1025.34')");
+    check(await evaluate("document.querySelectorAll('.action-form .uint-picker input')[1].value === '0'"), 'default aggregate request ID');
     await evaluate(`
-        const id = document.querySelectorAll('.intent-template .uint-picker input')[1];
+        const id = document.querySelectorAll('.action-form .uint-picker input')[1];
         id.value = '250';
         id.dispatchEvent(new Event('input',{bubbles:true}));
     `);
-    await until("document.querySelector('.template-preview')?.innerText.includes('250')");
-    check(await evaluate("!document.querySelector('.intent-template .writer-add').disabled"), 'async redemption is ready to batch');
+    await until("document.querySelector('.action-preview')?.innerText.includes('250')");
+    check(await evaluate("!document.querySelector('.action-form .writer-add').disabled"), 'async redemption is ready to batch');
     check(errors.length === 0, 'no browser errors ' + JSON.stringify(errors));
 };
