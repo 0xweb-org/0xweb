@@ -83,7 +83,7 @@ define IntentTemplate extends IntentTemplateCtr {
                 +for (call of calls) {
                     .template-call {
                         .ui-row {
-                            span .text-muted > '~[call.number]';
+                            span .template-step > '~[call.number]';
                             strong .mono > '~call.name';
                             UiAddressLink address='~[call.to]' chain='~[call.chainId]';
                         }

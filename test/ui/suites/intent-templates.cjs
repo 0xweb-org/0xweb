@@ -1,4 +1,4 @@
-module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl }) => {
+module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, screenshot }) => {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
         const previous = window.fetch;
         const vault = '0x' + '1'.repeat(40);
@@ -124,6 +124,24 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl }
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
     check(await evaluate("document.querySelector('a.active[href*=\"/c/Vault/intents\"]')?.textContent.trim() === 'Intents'"), 'active contract Intents tab');
     check(await evaluate("document.querySelectorAll('.contract-function').length === 4"), 'all compatible templates');
+    const filter = value => evaluate(`
+        var input = document.querySelector('.contract-search');
+        input.value = ${JSON.stringify(value)};
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    `);
+    await filter('mint');
+    await until("document.querySelector('.contract-function-count')?.innerText === '1' && document.querySelector('.contract-function')?.innerText === 'Mint'");
+    await filter('');
+    await until("document.querySelector('.contract-function.active')?.innerText === 'Deposit'");
+    for (const width of [390, 768, 1366]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+        check(await evaluate(`(() => {
+            const list = document.querySelector('.contract-functions').getBoundingClientRect();
+            const form = document.querySelector('.intent-template').getBoundingClientRect();
+            return document.documentElement.scrollWidth <= innerWidth &&
+                (innerWidth > 800 ? list.right < form.left : list.bottom < form.top);
+        })()`), 'intents fit ' + width + 'px viewport');
+    }
     await enter('5.38');
     await until("document.querySelector('.intent-template').innerText.includes('5380000')");
     check(await evaluate("document.querySelector('.intent-template .ui-button').disabled"), 'sender required before saving');
@@ -133,6 +151,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl }
     await until("document.querySelector('.template-preview').innerText.includes('12.345678')");
     check(await evaluate("document.querySelector('.template-preview code[title=\"5150000000000000000\"]').innerText === '5.15'"), 'vault decimals and exact raw tooltip');
     await until("!document.querySelector('.intent-template .ui-button').disabled");
+    await screenshot('deposit');
     check(await evaluate("amount.value === '5.38'"), 'keeps human amount');
     await enter('1.0000001');
     await delay(350);

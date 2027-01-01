@@ -7,10 +7,13 @@ import type { IIntentTemplate, IIntentTemplateGroup } from '../../../../../model
 
 type Choice = IIntentTemplate & { key: string };
 
+type Group = { standard: string, templates: Choice[] };
+
 export class ContractIntentsPageCtr {
+    private groups: Group[] = [];
     model = {
         busy: true, error: '', address: '', chain: '', chainId: 0,
-        groups: [] as { standard: string, templates: Choice[] }[],
+        search: '', groups: [] as Group[],
         selected: null as Choice
     };
     scope = { page: this.model };
@@ -40,17 +43,27 @@ export class ContractIntentsPageCtr {
             if (options.signal.aborted) {
                 return;
             }
-            m.groups = groups.map(group => ({
+            this.groups = groups.map(group => ({
                 standard: group.standard,
                 templates: group.templates.filter(item => IntentTemplateResolver.matches(item, abi))
                     .map(item => ({ ...item, key: group.id + '/' + item.id }))
             })).filter(group => group.templates.length);
+            this.filter();
             m.selected = m.groups[0]?.templates[0];
         } catch (error) {
             m.error = error.message;
         } finally {
             m.busy = false;
         }
+    }
+
+    @mask.deco.slotPrivate()
+    filter() {
+        const search = this.model.search.trim().toLowerCase();
+        this.model.groups = this.groups.map(group => ({
+            standard: group.standard,
+            templates: group.templates.filter(item => (group.standard + ' ' + item.name).toLowerCase().includes(search))
+        })).filter(group => group.templates.length);
     }
 
     @mask.deco.slotPrivate()

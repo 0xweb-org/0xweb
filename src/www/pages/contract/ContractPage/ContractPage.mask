@@ -1,5 +1,6 @@
 import '../../DetailPage.less';
 import './ContractPage.less';
+import './ContractExplorer.less';
 import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
 import UiPanel from '@controls/ui/UiPanel';
 import ContractPageCtr from './ContractPageCtr.ts';

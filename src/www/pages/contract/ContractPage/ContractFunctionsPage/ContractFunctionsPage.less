@@ -1,90 +1,4 @@
 .contract-functions-page {
-    .contract-explorer {
-        display: grid;
-        grid-template-columns: minmax(230px, 26%) minmax(0, 1fr);
-        gap: 20px;
-        align-items: start;
-    }
-    .contract-functions {
-        position: sticky;
-        top: 78px;
-        display: flex;
-        flex-direction: column;
-        max-height: calc(100vh - 102px);
-        border: 1px solid var(--border-card);
-        border-radius: 14px;
-        box-shadow: var(--detail-shadow);
-        overflow: hidden;
-        background: var(--bg-panel);
-    }
-    .contract-search-wrap {
-        position: relative;
-        padding: 10px;
-        .ui-icon {
-            position: absolute;
-            left: 20px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--ink-muted);
-            pointer-events: none;
-        }
-    }
-    .contract-search {
-        min-height: 34px;
-        padding: 0 10px 0 32px;
-        background: var(--bg-stage);
-        font: 13px var(--font-sans);
-        &:focus { background: white; }
-    }
-    .contract-function-list { overflow-y: auto; }
-    .contract-function-group-header {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 12px 6px;
-        background: var(--bg-stage);
-        border-block: 1px solid var(--border-rule);
-        color: var(--ink-secondary);
-    }
-    .contract-function-group-title {
-        font-size: 11px;
-        font-weight: 600;
-        color: inherit;
-        text-transform: uppercase;
-        letter-spacing: .05em;
-    }
-    .contract-function-count { font: 11px var(--font-mono); }
-    .contract-function {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        width: 100%;
-        padding: 8px 12px;
-        border: 0;
-        border-left: 2px solid transparent;
-        text-align: left;
-        background: transparent;
-        color: var(--ink-primary);
-        transition: background 120ms ease, border-color 120ms ease;
-        &:focus-visible { outline-offset: -2px; }
-        &:hover { background: var(--bg-stage); }
-        &.active {
-            background: #eff6ff;
-            color: var(--action-blue);
-            border-left-color: currentColor;
-            .contract-function-name { font-weight: 600; }
-        }
-    }
-    .contract-function-name {
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        font: 500 12.5px/18px var(--font-mono);
-    }
     .contract-function, .contract-detail > .ui-panel:first-of-type .ui-panel-title {
         .ui-badge {
             flex: none;
@@ -95,7 +9,6 @@
         .ui-badge-info { background: #eff6ff; color: var(--action-blue); }
         .ui-badge-warning { background: #fffbeb; color: #b45309; }
     }
-    .contract-detail { display: grid; gap: 16px; min-width: 0; }
     .contract-detail > .ui-panel { overflow: visible; }
     .contract-detail > .ui-panel:first-of-type > .ui-panel-header {
         .ui-panel-title {
@@ -147,9 +60,5 @@
     .contract-output-number { color: #0550ae; }
     .timeline-viewer .timeline-controls {
         grid-template-columns: repeat(auto-fit, minmax(~"min(100%, 210px)", 1fr));
-    }
-    @media (max-width: 800px) {
-        .contract-explorer { grid-template-columns: minmax(0, 1fr); }
-        .contract-functions { position: static; max-height: 280px; }
     }
 }

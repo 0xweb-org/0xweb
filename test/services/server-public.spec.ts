@@ -23,11 +23,11 @@ UTest.create({
     },
 
     async 'public API grants CORS only to the configured browser origin'() {
-        const previous = process.env['0XWEB_UI'];
+        const previous = process.env.WEB_UI;
         const origin = 'https://0xweb.org';
         try {
             for (const configured of [false, true]) {
-                process.env['0XWEB_UI'] = configured ? origin + '/' : '';
+                process.env.WEB_UI = configured ? origin + '/' : '';
                 const app = new App();
                 app.config = {} as any;
                 const server = await new ServerService(app).createServer({ public: true });
@@ -70,9 +70,9 @@ UTest.create({
             }
         } finally {
             if (previous == null) {
-                delete process.env['0XWEB_UI'];
+                delete process.env.WEB_UI;
             } else {
-                process.env['0XWEB_UI'] = previous;
+                process.env.WEB_UI = previous;
             }
         }
     },

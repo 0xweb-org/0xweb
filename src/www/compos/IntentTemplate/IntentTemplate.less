@@ -1,18 +1,38 @@
 .intent-template {
     min-width: 0;
+    gap: 16px;
+    .ui-panel, .ui-stack, .ui-field { min-width: 0; }
+    .ui-stack { gap: 16px; }
+    .ui-panel:first-child .ui-panel-title { font: 600 16px/22px var(--font-mono); }
     .ui-input { width: 100%; }
-    .template-preview {
+    .ui-table {
         width: 100%;
-        th { text-align: left; text-transform: none; font-weight: normal; color: var(--text-muted); }
-        td { text-align: right; overflow-wrap: anywhere; }
-        code { color: #0550ae; }
+        table-layout: fixed;
+        th, td { padding: 10px 0; overflow-wrap: anywhere; }
+        th {
+            width: 38%;
+            padding-right: 12px;
+            font-size: 13px;
+            text-transform: none;
+            letter-spacing: normal;
+            color: var(--ink-secondary);
+        }
+        tr:last-child th { border-bottom: 0; }
+        td { text-align: right; }
+        code { font: 12.5px/1.5 var(--font-mono); color: #0550ae; }
     }
     .template-call {
         min-width: 0;
-        .ui-row { margin-bottom: 10px; }
+        & + .template-call { border-top: 1px solid var(--border-rule); padding-top: 16px; }
+        .ui-row { flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+        .mono { font-size: 13px; overflow-wrap: anywhere; }
         .ui-address-link { max-width: 100%; }
-        table { width: 100%; table-layout: fixed; }
-        th { width: 26%; text-align: left; color: var(--text-muted); }
-        code { overflow-wrap: anywhere; }
+        .template-step {
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: var(--bg-stage);
+            color: var(--ink-secondary);
+            font: 12px var(--font-mono);
+        }
     }
 }

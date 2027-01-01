@@ -93,7 +93,7 @@ function publicCors(value?: string) {
     if (ui) {
         const url = new URL(ui.includes('://') ? ui : 'https://' + ui);
         if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/' || url.hostname.includes('*')) {
-            throw new Error('0XWEB_UI must be a single HTTP(S) origin');
+            throw new Error('WEB_UI must be a single HTTP(S) origin');
         }
         origin = url.origin;
     }
@@ -172,7 +172,7 @@ export class ServerService {
         await this.server.handlers.registerService('^/api', api);
 
         this.server.processor({
-            before: policy ? [publicCors(process.env['0XWEB_UI'])] : [],
+            before: policy ? [publicCors(process.env.WEB_UI)] : [],
             middleware: [middleware.bodyJson(policy ? { limit: '256KB' } : undefined)],
             after: [staticFiles(policy != null)]
         });

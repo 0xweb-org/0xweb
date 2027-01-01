@@ -1,4 +1,4 @@
-import '../ContractFunctionsPage/ContractFunctionsPage.less';
+import UiIcon from '@controls/ui/UiIcon';
 import ContractIntentsPageCtr from './ContractIntentsPageCtr.ts';
 import UiSpinner from '@controls/ui/UiSpinner';
 import IntentTemplate from '@www/compos/IntentTemplate/IntentTemplate';
@@ -11,10 +11,28 @@ define ContractIntentsPage extends ContractIntentsPageCtr {
     } else if (selected) {
         .contract-explorer {
             aside .contract-functions aria-label='Intent templates' {
-                for (group of groups) {
-                    h2 .contract-function-group-title > '~group.standard';
-                    for (item of group.templates) {
-                        button .contract-function type='button' class='~[bind: selected.key === item.key ? "active" : ""]' x-tap='select(item)' > '~item.name';
+                .contract-search-wrap {
+                    UiIcon name='search';
+                    input .ui-input.contract-search type='search' placeholder='Search intents...' aria-label='Search intents' {
+                        dualbind value='search' x-signal='dom: filter';
+                    }
+                }
+                .contract-function-list {
+                    +each (groups) {
+                        section .contract-function-group {
+                            .contract-function-group-header {
+                                h2 .contract-function-group-title > '~standard';
+                                span .contract-function-count > '~[templates.length]';
+                            }
+                            for (item of templates) {
+                                button .contract-function type='button' class='~[bind: page.selected.key === item.key ? "active" : ""]' aria-pressed='~[bind: page.selected.key === item.key]' title='~item.description' x-tap='select(item)' {
+                                    span .contract-function-name > '~item.name';
+                                }
+                            }
+                        }
+                    }
+                    +if (!groups.length) {
+                        .ui-empty > 'No matching intents.';
                     }
                 }
             }
