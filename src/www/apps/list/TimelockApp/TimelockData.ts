@@ -1,17 +1,12 @@
-import { AddressIdenticon } from '../../controls/ui/AddressIdenticon';
-import { TxCallData } from '../../compos/TxCall/TxCallData';
-import { AbiClient } from '../../clients/AbiClient';
+import { TxCallData } from '../../../compos/TxCall/TxCallData';
+import { AbiClient } from '../../../clients/AbiClient';
 import type { TAbiItem } from '@dequanto/types/TAbi';
 import alot from 'alot';
 import type { ITxLogItem } from '@dequanto/txs/receipt/ITxLogItem';
-import { $contract } from '@dequanto/utils/$contract';
 import { $date } from '@dequanto/utils/$date';
-import type { AppRow } from '../streams/EventsPipeline';
+import type { AppRow } from '../../streams/EventsPipeline';
 
 export namespace TimelockData {
-    const names = new Map(['PROPOSER_ROLE', 'EXECUTOR_ROLE', 'CANCELLER_ROLE', 'TIMELOCK_ADMIN_ROLE']
-        .map(name => [$contract.keccak256(name).toLowerCase(), name] as const));
-
     export function operation(logs: ITxLogItem[]) {
         // A new index zero starts a new schedule for the same operation ID.
         const first = logs.slice().reverse().find(log => log.event === 'CallScheduled' && Number(log.params.index) === 0);
@@ -72,18 +67,6 @@ export namespace TimelockData {
                 target: labels.get(address) || call.target
             };
         });
-    }
-
-    export function roles(rows: AppRow[], labels = new Map<string, string>()) {
-        return rows.map(row => ({
-            id: row.key,
-            name: /^0x0+$/.test(row.key) ? 'DEFAULT_ADMIN_ROLE' : names.get(row.key) ?? row.key,
-            members: row.members.map(member => ({
-                address: member.key,
-                icon: AddressIdenticon.toDataUrl(member.key),
-                name: labels.get(member.key.toLowerCase())
-            }))
-        }));
     }
 
     function transactions(events: ITxLogItem[], explorer: string) {

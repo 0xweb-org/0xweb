@@ -44,6 +44,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                 window.defaultAbi = true;
                 return Response.json({abi:${JSON.stringify(abi)}});
             }
+            if (path === '/api/c/abi/Lock' && location.search.includes('accessOnly')) {
+                return Response.json(${JSON.stringify(require('../../../dequanto/src/prebuilt/openzeppelin/AccessControl.json'))});
+            }
             if (path === '/api/c/abi/Lock' && location.search.includes('unverified')) return Response.json([]);
             if (path === '/api/c/abi/Lock') return Response.json(location.search.includes('unsupported') ? [{type:'function',name:'test',inputs:[]}] : ${JSON.stringify(abi)});
             if (path.startsWith('/api/c/creation/')) {
@@ -66,6 +69,16 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                     ], blocks:{loaded:157,total:157}},
                     {type:'completed',totalEvents:13}
                 ];
+                if (location.search.includes('accessOnly')) {
+                    for (const record of records.slice(0, -1)) {
+                        record.logs = record.logs.filter(log => log.event.startsWith('Role'));
+                    }
+                    records[2].logs.push({
+                        event:'RoleAdminChanged', blockNumber:120, logIndex:1, transactionHash:word(60),
+                        params:{role:word(1), previousAdminRole:word(0), newAdminRole:word(2)}
+                    });
+                    records[3].totalEvents = 5;
+                }
                 if (location.search.includes('truncated')) {
                     records.pop();
                 }
@@ -118,8 +131,19 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     await until("document.querySelector('.app-progress')?.innerText.includes('4 received')");
     check(await evaluate("!!document.querySelector('.ui-progress') && !document.querySelector('.app-operations, .app-role') && !window.snapshotBlock"), 'wait for completion before processing or enriching');
+    await evaluate("document.querySelectorAll('.contract-app-list button')[1].click()");
+    await until("document.querySelector('.access-control-app .app-progress')?.innerText.includes('4 received')");
+    check(await evaluate("ranges.length === 1 && !document.querySelector('.app-role')"), 'switching apps shares pending history');
     await evaluate("window.finishStream()");
+    await until("document.querySelectorAll('.role-change').length === 4");
+    check(await evaluate("document.querySelector('.app-role').innerText.includes('Treasury') && ranges.length === 1"), 'address book labels and shared stream');
+    await evaluate("document.querySelector('.app-actions button').click()");
+    await until("!!document.querySelector('.action-form')");
+    await evaluate("document.querySelector('.contract-app-list button').click()");
     await until("document.querySelectorAll('.app-operation').length === 5");
+    check(await evaluate("ranges.length === 1 && !document.querySelector('.app-role')"), 'switching back reuses completed history');
+    await evaluate("document.querySelectorAll('.contract-app-list button')[1].click()");
+    await until("!!document.querySelector('.app-role')");
     check(await evaluate("document.querySelectorAll('.app-role .ui-address-link').length === 1 && document.querySelector('.app-role').innerText.includes('0x1111')"), 'only active members in blockchain order');
     check(await evaluate("Array.from(document.querySelectorAll('.app-roles thead th'), el => el.textContent).join() === 'Role,Count,Members' && document.querySelector('.app-role td:nth-child(2)').textContent === '1'"), 'role headers and separate member count');
     await send('Page.navigate', {url:baseUrl+'/c/Lock/apps'});
@@ -128,7 +152,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("creation === '/api/c/creation/' + vault + '?chain=eth'"), 'deployment lookup');
     check(await evaluate("query.stream && !query.max && ranges.length === 1 && !ranges[0].cursor && ranges[0].from === '100' && !('to' in ranges[0])"), 'full deployment to snapshot stream');
     check(await evaluate("window.snapshotBlock === '0x100'"), 'status snapshot uses the indexer head');
-    check(await evaluate("query.event.length === 5 && query.event.includes('CallScheduled(bytes32,uint256,address,uint256,bytes,bytes32,uint256)') && query.event.includes('RoleGranted(bytes32,address,address)')"), 'signature filter');
+    check(await evaluate("query.event.length === 6 && new Set(query.event).size === 6 && query.event.includes('CallScheduled(bytes32,uint256,address,uint256,bytes,bytes32,uint256)') && query.event.includes('RoleGranted(bytes32,address,address)')"), 'signature filter');
     check(await evaluate("Array.from(document.querySelectorAll('.app-operation .ui-badge'), el => el.innerText).join() === 'Cancelled,Executed,Waiting,Blocked,Ready'"), 'states and dependency');
     check(await evaluate("Array.from(document.querySelectorAll('.app-operation-header span'), el => el.textContent).join() === 'Status,Operation ID,Calls,Last event'"), 'operation headers');
     check(await evaluate(`Array.from(document.querySelectorAll('.app-last-event'), el => el.textContent).join() ===
@@ -153,7 +177,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("document.querySelectorAll('.app-operation:last-child .app-transaction').length === 1"), 'one scheduling transaction for batch calls');
     check(await evaluate("Array.from(document.querySelectorAll('.app-operation:nth-child(2) .app-transaction a'), link => link.href).join() === [word(50),word(51)].map(hash => 'https://etherscan.io/tx/' + hash).join()"), 'schedule and execution explorer links');
     check(await evaluate("document.querySelector('.app-operation:first-child .app-transaction:last-child a').title === word(52)"), 'cancellation transaction');
-    check(await evaluate("!window.abiQuery && document.querySelector('.app-role').innerText.includes('Treasury')"), 'address book labels and lazy ABI queries');
+    check(await evaluate("!window.abiQuery"), 'lazy ABI queries');
     await evaluate("document.querySelector('.app-operation:nth-child(2) summary').click()");
     await until("document.querySelector('.app-operation:nth-child(2) .app-call summary')?.innerText.includes('Treasury.transfer')");
     await evaluate("document.querySelector('.app-operation:nth-child(2) .app-call summary').click()");
@@ -178,7 +202,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     )`), 'mobile values use a full row below the argument name and type');
     await screenshot('mobile');
     await evaluate("document.querySelector('.timelock-app .ui-panel-header button').click()");
-    await until("ranges.length === 2 && document.querySelectorAll('.app-operation').length === 5 && !!document.querySelector('.app-role')");
+    await until("ranges.length === 2 && document.querySelectorAll('.app-operation').length === 5");
     await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?public'});
     await ready();
     await until("document.querySelectorAll('.app-operation').length === 5");
@@ -189,8 +213,8 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("!document.querySelector('.app-operation, .app-role') && !window.snapshotBlock"), 'incomplete stream rejected');
     await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?multiple'});
     await ready();
-    await until("document.querySelectorAll('.contract-app-list button').length === 2");
-    check(await evaluate("document.querySelector('.contract-tabs .active .tab-count').textContent === '2'"), 'apps counter matches compatible apps');
+    await until("document.querySelectorAll('.contract-app-list button').length === 3");
+    check(await evaluate("document.querySelector('.contract-tabs .active .tab-count').textContent === '3'"), 'apps counter matches compatible apps');
     check(await evaluate("document.querySelector('.contract-app-list').innerText.includes('Another matching app') && !window.creation"), 'catalog descriptions and no Timelock requests for other IDs');
     await evaluate("document.querySelectorAll('.contract-app-list button')[1].click()");
     await until("document.querySelectorAll('.app-operation').length === 5");
@@ -205,6 +229,11 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     await until("!!document.querySelector('.app-actions button')");
     check(await evaluate("!window.creation && !document.querySelector('.ui-notice-error') && document.body.innerText.includes('An event ABI is required')"), 'app stays available without a default ABI');
+    await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?app=access-control&accessOnly'});
+    await ready();
+    await until("document.querySelectorAll('.role-change').length === 5");
+    check(await evaluate("!window.snapshotBlock && ranges.length === 1 && query.event.length === 3 && query.event.every(name => name.startsWith('Role'))"), 'standalone Access Control requests only role events and needs no contract state reads');
+    check(await evaluate("document.querySelector('.role-change').innerText.includes('Admin changed') && document.querySelector('.role-change a').href.endsWith(word(60))"), 'latest admin change and transaction link');
     await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?unsupported'});
     await ready();
     await until("document.body.innerText.includes('No apps match')");

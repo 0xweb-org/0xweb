@@ -1,10 +1,11 @@
+import { AccessControlData } from '../../src/www/apps/list/AccessControlApp/AccessControlData';
 import { UTest } from 'atma-utest';
 import { $contract } from '@dequanto/utils/$contract';
 import { EventsPipeline } from '../../src/www/apps/streams/EventsPipeline';
-import { TimelockData } from '../../src/www/apps/TimelockApp/TimelockData';
+import { TimelockData } from '../../src/www/apps/list/TimelockApp/TimelockData';
 import { AppStreams } from '@core/models/AppStreams';
 import { ActionsService } from '@core/services/ActionsService';
-import { TimelockExecution } from '../../src/www/apps/TimelockApp/TimelockExecution';
+import { TimelockExecution } from '../../src/www/apps/list/TimelockApp/TimelockExecution';
 import { ActionResolver } from '../../src/www/services/ActionResolver';
 import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
@@ -56,9 +57,11 @@ UTest.create({
     },
 
     async 'replay schedule generations and role changes in blockchain order'() {
-        const app = (await new ActionsService().apps()).find(item => item.id === 'timelock');
-        const signatures = AppStreams.signatures(app);
-        eq_(signatures.length, 5);
+        const apps = await new ActionsService().apps();
+        const app = apps.find(item => item.id === 'timelock');
+        const access = apps.find(item => item.id === 'access-control');
+        const signatures = [...AppStreams.signatures(app), ...AppStreams.signatures(access)];
+        eq_(signatures.length, 6);
         const account = '0x' + '1'.repeat(40);
         const role = $contract.keccak256('EXECUTOR_ROLE');
         const id = '0x' + 'a'.repeat(64);
@@ -103,7 +106,10 @@ UTest.create({
         deepEq_(operations[0].events.map(log => log.event), ['CallScheduled', 'Cancelled', 'CallScheduled', 'CallExecuted']);
         eq_(operations[0].delay, 200);
         eq_(operations[0].calls.length, 1);
-        const roles = TimelockData.roles(lists.get('$streams.events.roles'));
+        const accessLists = EventsPipeline.process(logs, access.streams, {});
+        const roles = AccessControlData.roles(accessLists.get('$streams.events.roles'));
+        const changes = AccessControlData.changes(accessLists.get('$streams.events.changes'), '');
+        deepEq_(changes.map(change => change.label), ['Granted', 'Revoked', 'Granted']);
         eq_(roles.length, 1);
         eq_(roles[0].name, 'EXECUTOR_ROLE');
         eq_(roles[0].members.length, 1);

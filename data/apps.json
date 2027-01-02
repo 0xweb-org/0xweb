@@ -29,24 +29,6 @@
                         ],
                         "groupBy": "$params.id",
                         "reduce": "timelock.operations"
-                    },
-                    {
-                        "id": "roles",
-                        "events": [
-                            "RoleGranted(bytes32,address,address)",
-                            "RoleRevoked(bytes32,address,address)"
-                        ],
-                        "groupBy": "$params.role",
-                        "pipes": [
-                            {
-                                "id": "members",
-                                "groupBy": "$params.account",
-                                "reduce": "last",
-                                "filter": {
-                                    "$event": "RoleGranted"
-                                }
-                            }
-                        ]
                     }
                 ]
             }
@@ -86,11 +68,69 @@
                         "operationId": "$row.id"
                     }
                 }
-            },
+            }
+        ]
+    },
+    {
+        "id": "access-control",
+        "defaultAbi": "AccessControl",
+        "name": "Access Control",
+        "description": "Role members, grants, revocations and admin changes",
+        "requires": [
+            "hasRole(bytes32,address)",
+            "getRoleAdmin(bytes32)"
+        ],
+        "actions": [
+            "access-control.grantRole",
+            "access-control.revokeRole"
+        ],
+        "streams": [
+            {
+                "id": "events",
+                "kind": "events",
+                "from": "creation",
+                "pipes": [
+                    {
+                        "id": "roles",
+                        "events": [
+                            "RoleGranted(bytes32,address,address)",
+                            "RoleRevoked(bytes32,address,address)"
+                        ],
+                        "groupBy": "$params.role",
+                        "pipes": [
+                            {
+                                "id": "members",
+                                "groupBy": "$params.account",
+                                "reduce": "last",
+                                "filter": {
+                                    "$event": "RoleGranted"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "id": "changes",
+                        "events": [
+                            "RoleGranted(bytes32,address,address)",
+                            "RoleRevoked(bytes32,address,address)",
+                            "RoleAdminChanged(bytes32,bytes32,bytes32)"
+                        ],
+                        "groupBy": "$params.role",
+                        "reduce": "list"
+                    }
+                ]
+            }
+        ],
+        "views": [
             {
                 "kind": "list",
                 "title": "Active roles",
                 "source": "$streams.events.roles"
+            },
+            {
+                "kind": "list",
+                "title": "Role history",
+                "source": "$streams.events.changes"
             }
         ]
     }

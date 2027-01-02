@@ -89,7 +89,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     await until("rows().includes('TestToken')");
     await evaluate("window.counts = () => [...document.querySelectorAll('.contracts-tabs .tab-count')].map(el => el.textContent).join(',')");
-    await until("counts() === '4,1,10,2,15,1'");
+    await until("counts() === '4,1,10,2,17,2'");
     check(await evaluate("abiRequests.join(',') === '/api/abi/standards'"), 'all counts load before opening any other tab');
     for (const width of [1366, 768, 375]) {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -161,7 +161,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("recent().length === 11 && recent()[0].platform === 'bsc'"), 'recent list retains older entries and reads name after empty symbol');
     await evaluate("ruta.navigate('/contracts'); void 0");
     await until("!!document.querySelector('.contracts-open')?.offsetWidth");
-    await until("counts() === '4,1,11,2,15,1'");
+    await until("counts() === '4,1,11,2,17,2'");
     await evaluate("tab(2)");
     await until("rows().includes('My Token')");
     check(await evaluate("[...document.querySelectorAll('.contracts-page tbody a')].find(a => a.offsetWidth).getAttribute('href') === '/c/' + addr('b') + '?chain=bsc'"), 'recent opens by address on the resolved chain');
@@ -185,7 +185,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     })()`), 'Add opens the address book dialog with the recent contract and network');
     await evaluate("document.querySelector('.recent-contracts form').requestSubmit()");
     await until("accountBook().length === 3 && !document.querySelector('.recent-contracts dialog[open]')");
-    check(await evaluate("counts() === '4,2,11,2,15,1'"), 'saving a recent account updates the inactive address book count');
+    check(await evaluate("counts() === '4,2,11,2,17,2'"), 'saving a recent account updates the inactive address book count');
     check(await evaluate("codeQuery.includes('chain=bsc') && !firstRecent().querySelector('.ui-button-secondary')"), 'saved contract is validated and cannot be added twice');
     await evaluate("firstRecent().querySelector('.ui-button-danger-secondary').click()");
     check(await evaluate("recent().length === 10 && !rows().includes('My Token') && accountBook()[2].address === addr('b')"), 'Remove clears only the recent entry');
@@ -195,7 +195,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("!recent().length && rows().includes('No recently opened contracts.')"), 'removing the final recent contract shows the empty state');
     await evaluate("tab(1)");
     await until("rows().includes('My Token')");
-    check(await evaluate("counts() === '4,2,0,2,15,1'"), 'counts reflect saved and removed recent accounts');
+    check(await evaluate("counts() === '4,2,0,2,17,2'"), 'counts reflect saved and removed recent accounts');
     await evaluate("abiRequests.length = 0; typeQuery(addr('a')); tab(3)");
     await until("rows().includes('Vault shares')");
     await delay(300);

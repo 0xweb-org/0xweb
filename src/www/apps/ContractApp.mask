@@ -1,8 +1,10 @@
-import TimelockApp from './TimelockApp/TimelockApp';
+import AccessControlApp from './list/AccessControlApp/AccessControlApp';
+import TimelockApp from './list/TimelockApp/TimelockApp';
 
 define ContractApp {
     switch (this.attr.id) {
-        case ('timelock') > TimelockApp definition='~[this.attr.definition]' contract='~[this.attr.contract]';
+        case ('timelock') > TimelockApp definition='~[this.attr.definition]' history='~[this.attr.history]' contract='~[this.attr.contract]';
+        case ('access-control') > AccessControlApp definition='~[this.attr.definition]' history='~[this.attr.history]' contract='~[this.attr.contract]';
         default > .ui-empty > 'This app is not available in this build.';
     }
 }

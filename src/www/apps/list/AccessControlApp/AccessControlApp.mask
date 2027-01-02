@@ -1,0 +1,96 @@
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import './AccessControlApp.less';
+import AccessControlAppCtr from './AccessControlAppCtr.ts';
+import UiPanel from '@controls/ui/UiPanel';
+import AccessControlRoles from './AccessControlRoles';
+import UiIcon from '@controls/ui/UiIcon';
+import UiButton from '@controls/ui/UiButton';
+import UiProgress from '@controls/ui/UiProgress';
+import ActionForm from '@www/compos/ActionForm/ActionForm';
+
+define AccessControlApp extends AccessControlAppCtr {
+    .access-control-app.ui-stack {
+        UiPanel title='~[bind: app.name]' description='~[bind: app.description]' {
+            @titleBefore > UiIcon name='users';
+            @status {
+                if (historyAvailable) {
+                    UiButton variant='secondary' x-tap='refresh' busy='~[bind: loading]' busyText='Loading...' {
+                        UiIcon name='refresh';
+                        span > 'Refresh';
+                    }
+                }
+            }
+            @content > .app-actions {
+                +for (item of app.actions) {
+                    UiButton variant='secondary' x-tap='selectAction(item)' {
+                        UiIcon name='~[item.id === "grantRole" ? "plus" : "close"]';
+                        span > '~item.name';
+                    }
+                }
+                +if (action) {
+                    UiButton variant='secondary' x-tap='selectAction' > 'Close form';
+                }
+                +if (result) {
+                    span .app-snapshot > '~[bind: result.snapshot]';
+                }
+            }
+        }
+        +if (action) {
+            div > +with (action) {
+                ActionForm definition='~[page.action]' defaults='~[page.action.defaults]' address='~[page.contract.address]' chain='~[page.contract.chain]' chain-id='~[page.contract.chainId]';
+            }
+        }
+        if (!historyAvailable) {
+            .ui-notice > 'An event ABI is required to show role history.';
+        } else {
+            +if (loading) {
+                .ui-stack {
+                    UiProgress value='~[bind: percent]' aria-label='Event history progress';
+                    .app-progress role='status' > '~[bind: progress]';
+                }
+            } else if (loadError) {
+                .ui-notice.ui-notice-error role='alert' > '~[bind: loadError]';
+            } else {
+                +with (result) {
+                    AccessControlRoles title='~[rolesTitle]';
+                    UiPanel title='~[changesTitle]' description='Newest changes first, including accounts that no longer hold a role.' {
+                        @titleBefore > UiIcon name='clock';
+                        @status > span .app-count > '~[changes.length]';
+                        @content {
+                            if (!changes.length) {
+                                .ui-empty > 'No role changes.';
+                            }
+                            for (change of changes) {
+                                .role-change {
+                                    strong > '~change.label';
+                                    .ui-stack {
+                                        code title='~change.role' > '~change.name';
+                                        if (change.account) {
+                                            UiAddressLink address='~[change.account]' chain='~[page.contract.chainId]';
+                                        } else {
+                                            span > '~change.change';
+                                        }
+                                        if (change.sender) {
+                                            .ui-row {
+                                                small > 'By';
+                                                UiAddressLink address='~[change.sender]' chain='~[page.contract.chainId]' short;
+                                            }
+                                        }
+                                    }
+                                    div {
+                                        if (change.url) {
+                                            a href='~change.url' title='~change.hash' target='_blank' rel='noopener noreferrer' > 'Block ~change.block';
+                                        } else {
+                                            span > 'Block ~change.block';
+                                        }
+                                        div > small > '~change.time';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

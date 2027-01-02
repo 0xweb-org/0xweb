@@ -1,0 +1,56 @@
+.access-control-app {
+    .app-roles {
+        width: 100%;
+        table-layout: fixed;
+        border-spacing: 0;
+        text-align: left;
+        font-size: 13px;
+        th, td { padding: 14px 12px; vertical-align: top; }
+        th { font-weight: 500; }
+        thead th {
+            &:first-child { width: 27%; border-top-left-radius: 8px; }
+            &:nth-child(2) { width: 90px; }
+            &:last-child { border-top-right-radius: 8px; }
+        }
+        th:nth-child(2), td:nth-child(2) { text-align: center; }
+        tbody th, td { border-top: 1px solid var(--border-rule); }
+        .ui-badge { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+        img { border-radius: 8px; border: 1px solid var(--border-card); }
+    }
+    .app-roles thead th {
+        background: var(--bg-stage);
+        font: 500 12px var(--font-sans);
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--ink-secondary);
+    }
+    .role-change {
+        display: grid;
+        grid-template-columns: 120px minmax(0, 1fr) 180px;
+        gap: 12px;
+        align-items: start;
+        padding: 14px 12px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+        & + .role-change { border-top: 1px solid var(--border-rule); }
+        code { color: var(--action-blue); }
+        small { color: var(--ink-secondary); }
+    }
+    @media (max-width: 800px) {
+        .app-roles {
+            &, tbody { display: block; }
+            thead { display: none; }
+            .app-role {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 12px;
+                padding: 14px 0;
+                & + .app-role { border-top: 1px solid var(--border-rule); }
+            }
+            tbody th, td { padding: 0; border: 0; }
+            td:last-child { grid-column: span 2; }
+        }
+        .role-change { grid-template-columns: minmax(0, 1fr); }
+    }
+}

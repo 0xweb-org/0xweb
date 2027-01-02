@@ -1,9 +1,9 @@
-import type { IContractApp, AppListView } from '../../../models/IContractApp';
-import type { IAction } from '../../../models/IAction';
-import type { AppContract } from '../AppResolver';
-import { AppDataLoader } from '../AppDataLoader';
-import { $config } from '@dequanto/utils/$config';
-import { AccountsService } from '../../services/AccountsService';
+import type { IContractApp, AppListView } from '../../../../models/IContractApp';
+import type { IAction } from '../../../../models/IAction';
+import type { AppContract } from '../../AppResolver';
+import { AppDataLoader, AppHistory } from '../../AppDataLoader';
+import { AppContext } from '../../AppContext';
+
 import { TimelockData } from './TimelockData';
 import { TimelockExecution } from './TimelockExecution';
 
@@ -13,6 +13,9 @@ export class TimelockAppCtr {
 
     @mask.deco.attr()
     definition: IContractApp;
+
+    @mask.deco.attr()
+    history: AppHistory;
 
     model = {
         historyAvailable: false,
@@ -32,9 +35,7 @@ export class TimelockAppCtr {
             filter: string;
             filters: { label: string, count: number }[];
             operationsTitle: string;
-            rolesTitle: string;
             operations: ReturnType<typeof TimelockData.operations>;
-            roles: ReturnType<typeof TimelockData.roles>;
         }
     };
     scope = { page: this.model };
@@ -43,7 +44,6 @@ export class TimelockAppCtr {
     private active = true;
     private request: AbortController;
     private operations: AppListView;
-    private roles: AppListView;
 
     onRenderStart() {
         this.model.contract = this.contract;
@@ -51,8 +51,7 @@ export class TimelockAppCtr {
         this.model.historyAvailable = this.contract.abi.some(item => item.type === 'event');
         const lists = this.definition.views.filter((view): view is AppListView => view.kind === 'list');
         this.operations = lists.find(view => view.source.endsWith('.operations'));
-        this.roles = lists.find(view => view.source.endsWith('.roles'));
-        this.refresh();
+        this.start();
     }
 
     @mask.deco.slotPrivate()
@@ -131,6 +130,11 @@ export class TimelockAppCtr {
 
     @mask.deco.slotPrivate()
     refresh() {
+        this.history.reset();
+        this.start();
+    }
+
+    private start() {
         this.preparation++;
         this.request?.abort();
         if (this.active && this.model.historyAvailable) {
@@ -149,26 +153,15 @@ export class TimelockAppCtr {
         try {
             const data = await AppDataLoader.load(this.definition, this.contract, {
                 'timelock.operations': TimelockData.operation
-            }, signal, (percent, message) => {
+            }, this.history, signal, (percent, message) => {
                 m.percent = percent;
                 m.progress = message;
             });
             signal.throwIfAborted();
             const binding = this.operations.rowAction;
             const cancel = this.definition.actions.some(action => action.id === binding?.id);
-            const network = $config.get(`blockchainExplorer.${this.contract.chain}`);
-            const url = network?.www ?? network?.url;
-            const explorer = typeof url === 'string' && /^https?:\/\//.test(url) ? url.replace(/\/+$/, '') : '';
-            this.labels.clear();
-            try {
-                for (const account of new AccountsService().list()) {
-                    if (account.platform === this.contract.chain || (!account.platform && !this.labels.has(account.address.toLowerCase()))) {
-                        this.labels.set(account.address.toLowerCase(), account.name);
-                    }
-                }
-            } catch {
-                // Local address book labels are optional.
-            }
+            const { explorer, labels } = AppContext.resolve(this.contract.chain);
+            this.labels = labels;
             const operations = TimelockData.operations(data.lists.get(this.operations.source), data.timestamp, cancel ? binding.label : null, explorer);
             const filters = ['All', 'Ready', 'Waiting', 'Blocked', 'Executed', 'Cancelled'].map(label => ({
                 label,
@@ -179,9 +172,7 @@ export class TimelockAppCtr {
                 filter: 'All',
                 snapshot: data.snapshot,
                 operationsTitle: this.operations.title,
-                rolesTitle: this.roles.title,
                 operations,
-                roles: TimelockData.roles(data.lists.get(this.roles.source), this.labels)
             };
             m.metrics = data.metrics;
         } catch (error) {
@@ -210,7 +201,7 @@ export class TimelockAppCtr {
             if (this.model.result) {
                 this.request = new AbortController();
             } else if (this.model.app) {
-                this.refresh();
+                this.start();
             }
         }
     }

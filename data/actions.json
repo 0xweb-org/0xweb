@@ -1027,5 +1027,68 @@
                 ]
             }
         ]
+    },
+    {
+        "id": "access-control",
+        "kind": "group",
+        "standard": "AccessControl",
+        "defaultAbi": "AccessControl",
+        "description": "Manage role membership.",
+        "actions": [
+            {
+                "id": "grantRole",
+                "name": "Grant role",
+                "description": "Grant a role for an account.",
+                "requires": [
+                    "grantRole(bytes32,address)",
+                    "hasRole(bytes32,address)"
+                ],
+                "transactions": [
+                    {
+                        "abi": "function grantRole(bytes32 role, address account)",
+                        "to": "$contract",
+                        "args": {
+                            "role": {
+                                "input": "Role ID",
+                                "type": "bytes32",
+                                "ref": "role"
+                            },
+                            "account": {
+                                "input": "Account",
+                                "type": "address",
+                                "ref": "account"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "revokeRole",
+                "name": "Revoke role",
+                "description": "Revoke a role from an account.",
+                "requires": [
+                    "revokeRole(bytes32,address)",
+                    "hasRole(bytes32,address)"
+                ],
+                "transactions": [
+                    {
+                        "abi": "function revokeRole(bytes32 role, address account)",
+                        "to": "$contract",
+                        "args": {
+                            "role": {
+                                "input": "Role ID",
+                                "type": "bytes32",
+                                "ref": "role"
+                            },
+                            "account": {
+                                "input": "Account",
+                                "type": "address",
+                                "ref": "account"
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
     }
 ]

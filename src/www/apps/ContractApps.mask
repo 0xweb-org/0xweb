@@ -23,7 +23,7 @@ define ContractApps extends ContractAppsCtr {
                 }
             }
             +with (selected) {
-                ContractApp id='~[id]' definition='~[catalog.selected]' contract='~[catalog.contract]';
+                ContractApp history='~[catalog.history]' id='~[id]' definition='~[catalog.selected]' contract='~[catalog.contract]';
             }
         }
     }

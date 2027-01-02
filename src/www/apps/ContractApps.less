@@ -24,3 +24,45 @@
         &[aria-pressed='true'] { background: #eff6ff; }
     }
 }
+
+.timelock-app, .access-control-app {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    .app-actions, .app-metric, .ui-row, .app-transaction strong {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .ui-panel-title, .app-actions .ui-button > span, .app-operation-actions .ui-button > span {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .ui-icon { display: block; width: 16px; height: 16px; }
+    .ui-panel-title .ui-icon { color: var(--action-blue); width: 18px; height: 18px; }
+    .app-progress, .app-snapshot { color: var(--ink-secondary); font-size: 12px; }
+    .app-snapshot { margin-left: auto; }
+    .app-actions .ui-button, .app-operation-actions .ui-button {
+        font-size: 13px;
+        min-height: 34px;
+        padding: 6px 12px;
+    }
+    .app-metric {
+        background: var(--bg-stage);
+        border-radius: 7px;
+        padding: 6px 10px;
+        font-size: 12px;
+        strong { color: var(--ink-strong); font-family: var(--font-mono); }
+    }
+    .app-count {
+        display: inline-block;
+        min-width: 22px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: #edf2f8;
+        color: var(--ink-secondary);
+        font: 500 12px/18px var(--font-sans);
+        text-align: center;
+    }
+}

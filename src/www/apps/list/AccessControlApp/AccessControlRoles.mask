@@ -3,7 +3,7 @@ import UiPanel from '@controls/ui/UiPanel';
 import UiAddressLink from '@controls/ui/UiAddressLink';
 import UiBadge from '@controls/ui/UiBadge';
 
-define TimelockRoles {
+define AccessControlRoles {
     UiPanel title='~[this.attr.title]' description='Current members from role grants and revocations.' {
         @titleBefore > UiIcon name='users';
         @content {

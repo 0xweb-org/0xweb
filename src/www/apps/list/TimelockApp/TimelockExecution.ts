@@ -2,9 +2,9 @@ import { Web3ClientFactory } from '@dequanto/clients/Web3ClientFactory';
 import { $abiUtils } from '@dequanto/utils/$abiUtils';
 import { $contract } from '@dequanto/utils/$contract';
 import type { TEth } from '@dequanto/models/TEth';
-import type { IAction } from '../../../models/IAction';
-import { ActionResolver } from '../../services/ActionResolver';
-import type { AppContract } from '../AppResolver';
+import type { IAction } from '../../../../models/IAction';
+import { ActionResolver } from '../../../services/ActionResolver';
+import type { AppContract } from '../../AppResolver';
 import type { TimelockData } from './TimelockData';
 
 type Operation = ReturnType<typeof TimelockData.operation>;

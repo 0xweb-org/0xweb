@@ -4,7 +4,6 @@ import UiPanel from '@controls/ui/UiPanel';
 import TimelockOperations from './TimelockOperations';
 import UiIcon from '@controls/ui/UiIcon';
 import UiButton from '@controls/ui/UiButton';
-import TimelockRoles from './TimelockRoles';
 import UiProgress from '@controls/ui/UiProgress';
 import ActionForm from '@www/compos/ActionForm/ActionForm';
 
@@ -54,7 +53,7 @@ define TimelockApp extends TimelockAppCtr {
             }
         }
         if (!historyAvailable) {
-            .ui-notice > 'An event ABI is required to show operation history and roles.';
+            .ui-notice > 'An event ABI is required to show operation history.';
         } else {
             +if (loading) {
                 .ui-stack {
@@ -66,7 +65,6 @@ define TimelockApp extends TimelockAppCtr {
             } else {
                 +with (result) {
                     TimelockOperations title='~[operationsTitle]';
-                    TimelockRoles title='~[rolesTitle]';
                 }
             }
         }

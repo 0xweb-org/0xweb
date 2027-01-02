@@ -1,3 +1,4 @@
+import { AppHistory } from './AppDataLoader';
 import type { IContractApp } from '../../models/IContractApp';
 import type { ContractCatalog } from '../services/ContractCatalog';
 import type { AppContract } from './AppResolver';
@@ -8,6 +9,7 @@ export class ContractAppsCtr {
 
     model = {
         contract: null as AppContract,
+        history: null as AppHistory,
         busy: true,
         error: '',
         apps: [] as IContractApp[],
@@ -27,6 +29,7 @@ export class ContractAppsCtr {
             const { catalog } = this.contract;
             const [apps, selected] = await Promise.all([catalog.apps(), catalog.selectedApp()]);
             signal.throwIfAborted();
+            this.model.history = new AppHistory(this.contract, apps);
             this.model.apps = apps;
             this.model.selected = selected ?? null;
         } catch (error) {
@@ -45,7 +48,13 @@ export class ContractAppsCtr {
         this.model.selected = app;
     }
 
+    @mask.deco.slot()
+    viewDeactivation() {
+        this.model.history?.reset();
+    }
+
     dispose() {
+        this.model.history?.reset();
         this.request.abort();
     }
 }
