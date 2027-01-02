@@ -8,7 +8,7 @@ define ContractApps extends ContractAppsCtr {
         +if (busy) {
             .ui-empty > UiSpinner label='Loading apps...';
         } else if (error) {
-            .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+            .ui-notice.ui-notice-error.catalog-error role='alert' > '~[bind: error]';
         } else if (!apps.length) {
             .ui-empty > 'No apps match this contract ABI.';
         } else {

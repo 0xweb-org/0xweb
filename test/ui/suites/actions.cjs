@@ -3,9 +3,16 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         const previous = window.fetch;
         const vault = '0x' + '1'.repeat(40);
         const asset = '0x' + '2'.repeat(40);
+        window.catalogRequests = [];
         window.fetch = (input, options) => {
             const url = new URL(input, location.href);
             const path = decodeURIComponent(url.pathname);
+            if (['/api/actions', '/api/apps', '/api/c/abi/Vault'].includes(path)) {
+                catalogRequests.push(path);
+            }
+            if (path === '/api/apps') {
+                return Promise.resolve(Response.json([]));
+            }
             if (path === '/api/actions') {
                 return Promise.resolve(Response.json(${JSON.stringify(require('../../../data/actions.json'))}));
             }
@@ -115,11 +122,17 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
         `);
     };
     const enter = value => evaluate(`var amount = document.querySelector('.action-form .uint-picker input'); amount.value = '${value}'; amount.dispatchEvent(new Event('input',{bubbles:true}));`);
-    await send('Page.navigate', {url:baseUrl+'/c/Vault/actions'});
+    await send('Page.navigate', {url:baseUrl+'/c/Vault/actions?chain=eth&action=erc4626'});
     await ready();
+    await until("document.querySelector('.contract-function.active')?.innerText === 'Deposit'");
+    await send('Page.navigate', {url:baseUrl+'/c/Vault/functions'});
+    await ready();
+    await until("Array.from(document.querySelectorAll('.contract-tabs .tab-count'), el => el.textContent).join() === '4,0'");
+    await evaluate("document.querySelector('.contract-tabs a[href*=actions]').click()");
     await until("document.querySelector('.uint-picker-fixed')?.innerText === '6'");
-    check(await evaluate("document.querySelector('a.active[href*=\"/c/Vault/actions\"]')?.textContent.trim() === 'Actions'"), 'active contract Actions tab');
+    check(await evaluate("document.querySelector('a.active[href*=\"/c/Vault/actions\"]')?.textContent.trim() === 'Actions4'"), 'active contract Actions tab');
     check(await evaluate("document.querySelectorAll('.contract-function').length === 4"), 'all compatible actions');
+    check(await evaluate("catalogRequests.sort().join() === '/api/actions,/api/apps,/api/c/abi/Vault'"), 'tab counters share the ABI and catalog requests with the page');
     const filter = value => evaluate(`
         var input = document.querySelector('.contract-search');
         input.value = ${JSON.stringify(value)};

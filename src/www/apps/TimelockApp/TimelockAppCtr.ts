@@ -15,6 +15,7 @@ export class TimelockAppCtr {
     definition: IContractApp;
 
     model = {
+        historyAvailable: false,
         loading: false,
         loadError: '',
         progress: '',
@@ -47,6 +48,7 @@ export class TimelockAppCtr {
     onRenderStart() {
         this.model.contract = this.contract;
         this.model.app = this.definition;
+        this.model.historyAvailable = this.contract.abi.some(item => item.type === 'event');
         const lists = this.definition.views.filter((view): view is AppListView => view.kind === 'list');
         this.operations = lists.find(view => view.source.endsWith('.operations'));
         this.roles = lists.find(view => view.source.endsWith('.roles'));
@@ -131,7 +133,7 @@ export class TimelockAppCtr {
     refresh() {
         this.preparation++;
         this.request?.abort();
-        if (this.active) {
+        if (this.active && this.model.historyAvailable) {
             void this.loadViews();
         }
     }

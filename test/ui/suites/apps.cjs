@@ -29,6 +29,9 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             }
             if (path === '/api/apps') {
                 const catalog = ${JSON.stringify(apps)};
+                if (location.search.includes('noDefault')) {
+                    delete catalog[0].defaultAbi;
+                }
                 if (location.search.includes('multiple')) {
                     catalog.unshift({...catalog[0], id:'other', name:'Other', description:'Another matching app'});
                 }
@@ -37,6 +40,11 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
             if (path === '/api/config') return Response.json({public:location.search.includes('public'), web3:{eth:{chainId:1,endpoints:[{url:'https://rpc.test.invalid'}]}}});
             if (path === '/api/c/list') return Response.json([{name:'Lock',address:vault,platform:'eth'}]);
             if (path.startsWith('/api/c/info/')) return Response.json({files:[]});
+            if (path === '/api/abi/standard/TimelockController') {
+                window.defaultAbi = true;
+                return Response.json({abi:${JSON.stringify(abi)}});
+            }
+            if (path === '/api/c/abi/Lock' && location.search.includes('unverified')) return Response.json([]);
             if (path === '/api/c/abi/Lock') return Response.json(location.search.includes('unsupported') ? [{type:'function',name:'test',inputs:[]}] : ${JSON.stringify(abi)});
             if (path.startsWith('/api/c/creation/')) {
                 window.creation = path + url.search;
@@ -182,12 +190,21 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?multiple'});
     await ready();
     await until("document.querySelectorAll('.contract-app-list button').length === 2");
+    check(await evaluate("document.querySelector('.contract-tabs .active .tab-count').textContent === '2'"), 'apps counter matches compatible apps');
     check(await evaluate("document.querySelector('.contract-app-list').innerText.includes('Another matching app') && !window.creation"), 'catalog descriptions and no Timelock requests for other IDs');
     await evaluate("document.querySelectorAll('.contract-app-list button')[1].click()");
     await until("document.querySelectorAll('.app-operation').length === 5");
     await evaluate("document.querySelector('.contract-app-list button').click()");
     await until("!document.querySelector('.timelock-app')");
     check(await evaluate("document.querySelector('.contract-app-list button').getAttribute('aria-pressed') === 'true'"), 'switch app by ID');
+    await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?app=timelock&unverified&multiple'});
+    await ready();
+    await until("document.querySelectorAll('.app-operation').length === 5");
+    check(await evaluate("window.defaultAbi && document.body.innerText.includes('Unverified ABI') && document.querySelector('.contract-app-list [aria-pressed=true]').innerText.includes('TimelockController')"), 'explicit app uses its default ABI and selects the requested app');
+    await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?app=timelock&unverified&noDefault'});
+    await ready();
+    await until("!!document.querySelector('.app-actions button')");
+    check(await evaluate("!window.creation && !document.querySelector('.ui-notice-error') && document.body.innerText.includes('An event ABI is required')"), 'app stays available without a default ABI');
     await send('Page.navigate', {url:baseUrl+'/c/Lock/apps?unsupported'});
     await ready();
     await until("document.body.innerText.includes('No apps match')");

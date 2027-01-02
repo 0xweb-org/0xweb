@@ -1,5 +1,5 @@
 import { TabIndicator } from '../../controls/ui/TabIndicator';
-import { AbiClient } from '../../clients/AbiClient';
+import { CatalogClient, type CatalogKind } from '../../clients/CatalogClient';
 import { ContractsClient, type InstalledContract } from '../../clients/ContractsClient';
 import { ChainLabel } from './ChainLabel';
 import { config } from '@dequanto/config/Config';
@@ -9,7 +9,9 @@ const tabs = [
     { id: 'installed', icon: 'block', label: 'Installed' },
     { id: 'book', icon: 'address-book', label: 'Address Book' },
     { id: 'recent', icon: 'clock', label: 'Recent' },
-    { id: 'standards', icon: 'code', label: 'Standard ABIs' }
+    { id: 'standards', icon: 'code', label: 'Standard ABIs' },
+    { id: 'actions', icon: 'layers', label: 'Actions' },
+    { id: 'apps', icon: 'apps', label: 'Apps' }
 ] as const;
 
 type TabId = typeof tabs[number]['id'];
@@ -38,7 +40,10 @@ export class ContractsPageCtr {
         const options = { signal: this.abort.signal };
         this.model.installed = new ContractsClient().list(options);
         this.loadCount('installed', this.model.installed);
-        this.loadCount('standards', new AbiClient().standards());
+        const catalog = new CatalogClient();
+        for (const kind of ['standards', 'actions', 'apps'] as const) {
+            this.loadCount(kind, catalog.list(kind));
+        }
         this.refreshAccountCounts();
     }
 
@@ -108,7 +113,7 @@ export class ContractsPageCtr {
     search() {
         this.model.addressError = '';
         this.model.ready = AccountsService.validAddress(this.model.address.trim());
-        this.model.active = this.tab !== 'standards' && this.model.address.trim() ? 'search' : this.tab;
+        this.model.active = !this.isCatalog(this.tab) && this.model.address.trim() ? 'search' : this.tab;
     }
 
     @mask.deco.slotPrivate()
@@ -118,29 +123,33 @@ export class ContractsPageCtr {
     }
 
     @mask.deco.slot()
-    openStandard(event, id: string) {
-        this.open(id);
+    openCatalogItem(event, id: string, kind: CatalogKind) {
+        this.open(kind, id);
     }
 
-    private open(standard?: string) {
+    private isCatalog(id: TabId) {
+        return id === 'standards' || id === 'actions' || id === 'apps';
+    }
+
+    private open(kind?: CatalogKind, id?: string) {
         const address = this.model.address.trim();
         if (!AccountsService.validAddress(address)) {
             this.model.addressError = 'Enter a valid 20-byte contract address.';
             document.querySelector<HTMLInputElement>('.contracts-open input[name="address"]')?.focus();
             return;
         }
-        const href = this.href(address, this.model.chain);
-        ruta.navigate(standard ? href + '&abi=' + encodeURIComponent(standard) : href);
-    }
-
-    private href(target: string, platform: string) {
-        return '/c/' + encodeURIComponent(target) + '?chain=' + encodeURIComponent(platform);
+        const section = kind === 'actions' || kind === 'apps' ? '/' + kind : '';
+        const query = new URLSearchParams({ chain: this.model.chain });
+        if (kind) {
+            query.set({ standards: 'abi', actions: 'action', apps: 'app' }[kind], id);
+        }
+        ruta.navigate('/c/' + address + section + '?' + query);
     }
 
     @mask.deco.slotPrivate()
     selectTab(event: Event, id: TabId) {
         this.tab = id;
-        if (id !== 'standards') {
+        if (!this.isCatalog(id)) {
             this.model.address = '';
         }
         this.search();

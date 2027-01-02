@@ -1,6 +1,7 @@
 [
     {
         "id": "erc20",
+        "defaultAbi": "ERC20",
         "kind": "group",
         "description": "Fungible tokens",
         "standard": "ERC20",
@@ -102,6 +103,7 @@
     },
     {
         "id": "erc4626",
+        "defaultAbi": "ERC4626",
         "kind": "group",
         "description": "Tokenized vaults",
         "standard": "ERC4626",
@@ -882,6 +884,7 @@
     },
     {
         "id": "timelock",
+        "defaultAbi": "TimelockController",
         "kind": "group",
         "description": "OpenZeppelin governance timelock",
         "standard": "TimelockController",

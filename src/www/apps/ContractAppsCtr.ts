@@ -1,11 +1,10 @@
 import type { IContractApp } from '../../models/IContractApp';
-import { HttpClient } from '../clients/HttpClient';
-import { ActionResolver } from '../services/ActionResolver';
-import { AppResolver, type AppContract } from './AppResolver';
+import type { ContractCatalog } from '../services/ContractCatalog';
+import type { AppContract } from './AppResolver';
 
 export class ContractAppsCtr {
     @mask.deco.attr()
-    contract: AppContract;
+    contract: AppContract & { catalog: ContractCatalog };
 
     model = {
         contract: null as AppContract,
@@ -25,15 +24,11 @@ export class ContractAppsCtr {
     private async load() {
         const { signal } = this.request;
         try {
-            const catalog = await new HttpClient().get<IContractApp[]>('/apps', { signal });
+            const { catalog } = this.contract;
+            const [apps, selected] = await Promise.all([catalog.apps(), catalog.selectedApp()]);
             signal.throwIfAborted();
-            const { abi } = this.contract;
-            const ids = new Set(AppResolver.resolve(abi, catalog));
-            this.model.apps = catalog.filter(app => ids.has(app.id)).map(app => ({
-                ...app,
-                actions: app.actions.filter(action => ActionResolver.matches(action, abi))
-            }));
-            this.model.selected = this.model.apps[0] ?? null;
+            this.model.apps = apps;
+            this.model.selected = selected ?? null;
         } catch (error) {
             if (!signal.aborted) {
                 this.model.error = error.message;

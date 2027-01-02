@@ -1,4 +1,5 @@
 .contract-shell {
+    .catalog-error { white-space: pre-line; overflow-wrap: anywhere; }
     .contract-heading, .contract-identity > div { min-width: 0; }
     .contract-identity { display: flex; align-items: center; gap: 14px; }
     .contract-avatar {
@@ -140,7 +141,15 @@
             &:focus-visible { outline-offset: -3px; }
             &:hover, &.active { color: var(--ink-primary); }
             .ui-icon { width: 15px; height: 15px; color: var(--ink-muted); }
-            &.active .ui-icon { color: var(--action-blue); }
+            .tab-count {
+                font: 500 11px/18px var(--font-mono);
+                padding: 0 6px;
+                border-radius: 9px;
+                background: #edf1f6;
+                &:empty { display: none; }
+            }
+            &.active .ui-icon, &.active .tab-count { color: var(--action-blue); }
+            &.active .tab-count { background: #eaf2ff; }
         }
     }
 

@@ -1,7 +1,7 @@
 import '../DirectoryPage.less';
 import './ContractsPage.less';
 import NewAccountDialog from '@www/compos/NewAccountDialog/NewAccountDialog';
-import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
+import ContractCatalogList from '@www/compos/ContractCatalogList/ContractCatalogList';
 import ContractsPageCtr from './ContractsPageCtr.ts';
 import AddressPicker from '@controls/AddressPicker/AddressPicker';
 import ContractsList from './ContractsList';
@@ -111,7 +111,9 @@ define ContractsPage extends ContractsPageCtr {
                     case ('book') > AddressBookContractsList list='book' active='~[bind: active === "book"]';
                     case ('recent') > RecentContractsList list='recent' active='~[bind: active === "recent"]';
                     case ('search') > SearchResultContractsList installed='~[installed]' query='~[bind: address]' chain='~[bind: chain]';
-                    case ('standards') > StandardAbis;
+                    case ('standards') > ContractCatalogList kind='standards';
+                    case ('actions') > ContractCatalogList kind='actions';
+                    case ('apps') > ContractCatalogList kind='apps';
                 }
             }
         }

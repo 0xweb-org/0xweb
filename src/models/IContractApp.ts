@@ -1,3 +1,4 @@
+import type { TAbiItem } from '@dequanto/types/TAbi';
 import type { IAction } from './IAction';
 
 export interface AppReadView {
@@ -44,6 +45,7 @@ export interface IContractApp<T = IAction> {
     id: string;
     name: string;
     description: string;
+    defaultAbi?: string | TAbiItem[];
     requires: string[];
     actions: T[];
     streams: AppEventStream[];

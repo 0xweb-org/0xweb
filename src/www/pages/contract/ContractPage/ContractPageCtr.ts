@@ -1,3 +1,4 @@
+import { ContractCatalog } from '../../../services/ContractCatalog';
 import { TabIndicator } from '../../../controls/ui/TabIndicator';
 import { AddressIdenticon } from '../../../controls/ui/AddressIdenticon';
 import { ChainLabel } from '../../contracts/ChainLabel';
@@ -14,6 +15,9 @@ import { $config } from '@dequanto/utils/$config';
 export class ContractPageCtr {
     model = {
         contractRoute: null as { addressOrName: string; base: string; query: string },
+        unverified: false,
+        actionCount: null as number,
+        appCount: null as number,
         platform: '', network: '', icon: '',
         standard: '', missingAbi: false, showStandards: false,
         section: 'functions', name: '', address: '', chainId: 1, headerError: ''
@@ -27,6 +31,7 @@ export class ContractPageCtr {
     };
     private sourceDeferred = false;
     private recorded = false;
+    private catalog: Promise<ContractCatalog>;
     private header: Promise<void>;
     private headerRequest: AbortController;
 
@@ -67,6 +72,12 @@ export class ContractPageCtr {
         this.model.missingAbi = false;
         this.model.showStandards = false;
         this.recorded = false;
+        this.headerRequest?.abort();
+        this.headerRequest = new AbortController();
+        this.catalog = null;
+        this.model.unverified = false;
+        this.model.actionCount = null;
+        this.model.appCount = null;
         this.header = this.loadHeader(addressOrName, query);
         // Recreate cached child views when the contract or network changes.
         this.model.contractRoute = {
@@ -84,18 +95,54 @@ export class ContractPageCtr {
         const chain = requested || pkg?.platform || 'eth';
         const chainId = $config.getWeb3Options(chain as any).chainId;
         const address = pkg?.address || target;
-        const abi = await this.loadAbi(pkg?.name || target, address, chain, options);
-        return { address, chain, chainId, abi };
+        options.signal?.throwIfAborted();
+        const catalog = await this.loadCatalog(pkg?.name || target, address, chain);
+        return { address, chain, chainId, abi: catalog.abi, catalog };
     }
 
     async loadAbi(target: string, address: string, platform: string, options: HttpOptions) {
+        options.signal?.throwIfAborted();
+        const catalog = await this.loadCatalog(target, address, platform);
+        return catalog.abi;
+    }
+
+    private loadCatalog(target: string, address: string, platform: string) {
+        if (!this.catalog) {
+            const { signal } = this.headerRequest;
+            const params = new URLSearchParams(this.model.contractRoute.query);
+            this.catalog = this.fetchCatalog(target, address, platform, params, { signal }).then(catalog => {
+                signal.throwIfAborted();
+                this.model.unverified = catalog.unverified;
+                // Each count can resolve independently. The tab itself handles catalog errors.
+                catalog.actions().then(groups => {
+                    if (!signal.aborted) {
+                        this.model.actionCount = groups.reduce((sum, group) => sum + group.actions.length, 0);
+                    }
+                }, () => {});
+                catalog.apps().then(apps => {
+                    if (!signal.aborted) {
+                        this.model.appCount = apps.length;
+                    }
+                }, () => {});
+                return catalog;
+            }).catch(error => {
+                if (!signal.aborted) {
+                    this.catalog = null;
+                }
+                throw error;
+            });
+        }
+        return this.catalog;
+    }
+
+    private async fetchCatalog(target: string, address: string, platform: string, params: URLSearchParams, options: HttpOptions) {
         const { standard } = this.model;
         if (standard) {
             if (!AccountsService.validAddress(address) || !/^[a-z0-9_]+$/i.test(standard)) {
                 throw new Error('Provide a contract address and valid standard ABI ID.');
             }
             const item = await new AbiClient().standard(standard);
-            return item.abi;
+            return new ContractCatalog(item.abi, params);
         }
 
         let abi: TAbiItem[];
@@ -107,6 +154,9 @@ export class ContractPageCtr {
         } catch (error) {
             if (!options.signal?.aborted && AccountsService.validAddress(address)
                 && /no abi|abi (?:was )?(?:not found|unavailable)|(?:source code|contract) (?:is )?not verified|unverified contract/i.test(error.message)) {
+                if (params.get('app') || params.get('action')) {
+                    return ContractCatalog.fallback(params);
+                }
                 this.model.missingAbi = true;
             }
             throw error;
@@ -118,7 +168,7 @@ export class ContractPageCtr {
                 void this.rememberContract(address, platform, abi, this.headerRequest.signal);
             }
         }
-        return abi;
+        return new ContractCatalog(abi, params);
     }
 
     @mask.deco.slotPrivate()
@@ -127,7 +177,7 @@ export class ContractPageCtr {
     }
 
     @mask.deco.slot()
-    openStandard(event, id: string) {
+    openCatalogItem(event, id: string) {
         const url = new URL(location.href);
         url.searchParams.set('abi', id);
         url.searchParams.delete('fn');
@@ -176,8 +226,7 @@ export class ContractPageCtr {
 
     private async loadHeader(target: string, query: string) {
         this.sourceDeferred = !!this.model.standard && this.model.section !== 'code';
-        this.headerRequest?.abort();
-        const request = this.headerRequest = new AbortController();
+        const request = this.headerRequest;
         const details = this.scope.contractDetails;
         Object.assign(details, { target, busy: true, error: '', implementation: '', files: [], path: '', content: '', tree: null, relativePath: '' });
         this.model.name = target;
@@ -203,6 +252,9 @@ export class ContractPageCtr {
             this.model.address = pkg?.address || (/^0x[\da-f]{40}$/i.test(target) ? target : '');
             if (AccountsService.validAddress(this.model.address)) {
                 this.model.icon = AddressIdenticon.toDataUrl(this.model.address);
+            }
+            if (this.model.address && !this.catalog) {
+                void this.loadCatalog(pkg?.name || target, this.model.address, platform).catch(() => {});
             }
             if (!this.model.address || this.sourceDeferred) {
                 return;

@@ -1,6 +1,7 @@
 [
     {
         "id": "timelock",
+        "defaultAbi": "TimelockController",
         "name": "Timelock",
         "description": "OpenZeppelin TimelockController",
         "requires": [

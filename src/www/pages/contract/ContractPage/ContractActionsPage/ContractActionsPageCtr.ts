@@ -1,7 +1,5 @@
 import type { ContractPageCtr } from '../ContractPageCtr';
-import { HttpClient } from '../../../../clients/HttpClient';
-import { ActionResolver } from '../../../../services/ActionResolver';
-import type { IAction, IActionGroup } from '../../../../../models/IAction';
+import type { IAction } from '../../../../../models/IAction';
 
 type Choice = IAction & { key: string };
 
@@ -26,21 +24,13 @@ export class ContractActionsPageCtr {
         const options = { signal: this.abort.signal };
         try {
             const page = mask.Compo.closest(this, 'ContractPage') as unknown as ContractPageCtr;
-            const [{ address, chain, chainId, abi }, groups] = await Promise.all([
-                page.loadContext(target, options),
-                new HttpClient().get<IActionGroup[]>('/actions', options)
-            ]);
+            const { address, chain, chainId, catalog } = await page.loadContext(target, options);
+            const [groups, selected] = await Promise.all([catalog.actions(), catalog.selectedAction()]);
+            options.signal.throwIfAborted();
             Object.assign(m, { address, chain, chainId });
-            if (options.signal.aborted) {
-                return;
-            }
-            this.groups = groups.map(group => ({
-                standard: group.standard,
-                actions: group.actions.filter(item => ActionResolver.matches(item, abi))
-                    .map(item => ({ ...item, key: group.id + '/' + item.id }))
-            })).filter(group => group.actions.length);
+            this.groups = groups;
             this.filter();
-            m.selected = m.groups[0]?.actions[0];
+            m.selected = selected;
         } catch (error) {
             m.error = error.message;
         } finally {

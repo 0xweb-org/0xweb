@@ -33,7 +33,10 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
                 ] });
             }
             if (path === '/api/actions') {
-                return Response.json([]);
+                return Response.json(${JSON.stringify(require('../../../data/actions.json'))});
+            }
+            if (path === '/api/apps') {
+                return Response.json(${JSON.stringify(require('../../../data/apps.json').map(app => ({...app, actions:[]})))});
             }
             if (url.pathname === '/api/c/list') {
                 window.listRequests++;
@@ -86,7 +89,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await ready();
     await until("rows().includes('TestToken')");
     await evaluate("window.counts = () => [...document.querySelectorAll('.contracts-tabs .tab-count')].map(el => el.textContent).join(',')");
-    await until("counts() === '4,1,10,2'");
+    await until("counts() === '4,1,10,2,15,1'");
     check(await evaluate("abiRequests.join(',') === '/api/abi/standards'"), 'all counts load before opening any other tab');
     for (const width of [1366, 768, 375]) {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -158,7 +161,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("recent().length === 11 && recent()[0].platform === 'bsc'"), 'recent list retains older entries and reads name after empty symbol');
     await evaluate("ruta.navigate('/contracts'); void 0");
     await until("!!document.querySelector('.contracts-open')?.offsetWidth");
-    await until("counts() === '4,1,11,2'");
+    await until("counts() === '4,1,11,2,15,1'");
     await evaluate("tab(2)");
     await until("rows().includes('My Token')");
     check(await evaluate("[...document.querySelectorAll('.contracts-page tbody a')].find(a => a.offsetWidth).getAttribute('href') === '/c/' + addr('b') + '?chain=bsc'"), 'recent opens by address on the resolved chain');
@@ -182,7 +185,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     })()`), 'Add opens the address book dialog with the recent contract and network');
     await evaluate("document.querySelector('.recent-contracts form').requestSubmit()");
     await until("accountBook().length === 3 && !document.querySelector('.recent-contracts dialog[open]')");
-    check(await evaluate("counts() === '4,2,11,2'"), 'saving a recent account updates the inactive address book count');
+    check(await evaluate("counts() === '4,2,11,2,15,1'"), 'saving a recent account updates the inactive address book count');
     check(await evaluate("codeQuery.includes('chain=bsc') && !firstRecent().querySelector('.ui-button-secondary')"), 'saved contract is validated and cannot be added twice');
     await evaluate("firstRecent().querySelector('.ui-button-danger-secondary').click()");
     check(await evaluate("recent().length === 10 && !rows().includes('My Token') && accountBook()[2].address === addr('b')"), 'Remove clears only the recent entry');
@@ -192,7 +195,7 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     check(await evaluate("!recent().length && rows().includes('No recently opened contracts.')"), 'removing the final recent contract shows the empty state');
     await evaluate("tab(1)");
     await until("rows().includes('My Token')");
-    check(await evaluate("counts() === '4,2,0,2'"), 'counts reflect saved and removed recent accounts');
+    check(await evaluate("counts() === '4,2,0,2,15,1'"), 'counts reflect saved and removed recent accounts');
     await evaluate("abiRequests.length = 0; typeQuery(addr('a')); tab(3)");
     await until("rows().includes('Vault shares')");
     await delay(300);
@@ -222,5 +225,22 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await evaluate("ruta.navigate('/c/' + addr('d') + '?chain=bsc'); void 0");
     await until("document.body.innerText.includes('Request timed out')");
     check(await evaluate("!document.body.innerText.includes('Choose standard ABI')"), 'transport failures do not suggest an ABI');
+    await evaluate("ruta.navigate('/contracts'); void 0");
+    await until("!!document.querySelector('.contracts-tabs')");
+    await evaluate("typeQuery(addr('b')); tab(4)");
+    await until("rows().includes('ERC4626 / Withdraw')");
+    await evaluate("Array.from(document.querySelectorAll('.standard-abi')).find(row => row.innerText.includes('ERC4626 / Withdraw')).querySelector('button').click()");
+    await until("document.querySelector('.catalog-error')?.innerText.includes('withdraw(uint256,address,address) (missing)')");
+    check(await evaluate("location.pathname === '/c/' + addr('b') + '/actions' && location.search === '?chain=bsc&action=erc4626.withdraw' && !document.querySelector('.action-form')"), 'exact action opens with selected chain and reports missing functions');
+    await evaluate("ruta.navigate('/contracts'); void 0");
+    await until("!!document.querySelector('.contracts-tabs')");
+    await evaluate("tab(5); typeQuery(addr('b'))");
+    await until("rows().includes('OpenZeppelin TimelockController')");
+    await evaluate("Array.from(document.querySelectorAll('.contracts-page .standard-abi')).find(row => row.getClientRects().length && row.innerText.includes('Timelock')).querySelector('button').click()");
+    await until("document.querySelector('.catalog-error')?.innerText.includes('getTimestamp(bytes32) (missing)')");
+    check(await evaluate("location.pathname === '/c/' + addr('b') + '/apps' && location.search === '?chain=bsc&app=timelock' && document.body.innerText.includes('Missing events')"), 'incompatible app reports missing event requirements');
+    await evaluate("ruta.navigate('/c/' + addr('c') + '/actions?chain=eth&action=erc7540.setOperator'); void 0");
+    await until("!!document.querySelector('.action-form') && document.body.innerText.includes('Unverified ABI')");
+    check(await evaluate("!document.querySelector('.catalog-error') && document.querySelector('.contract-function.active').innerText.toLowerCase().includes('set operator')"), 'no default ABI still opens the exact action');
     check(!errors.length, JSON.stringify(errors));
 };

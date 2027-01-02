@@ -1,7 +1,7 @@
 import '../../DetailPage.less';
 import './ContractPage.less';
 import './ContractExplorer.less';
-import StandardAbis from '@www/compos/StandardAbis/StandardAbis';
+import ContractCatalogList from '@www/compos/ContractCatalogList/ContractCatalogList';
 import UiPanel from '@controls/ui/UiPanel';
 import ContractPageCtr from './ContractPageCtr.ts';
 import UiButton from '@controls/ui/UiButton';
@@ -52,6 +52,9 @@ define ContractPage extends ContractPageCtr {
                             +if (standard) {
                                 span .ui-badge.ui-badge-info.contract-standard title='Manually selected interface. Compatibility is unverified.' > '~[bind: standard] ABI';
                             }
+                            +if (unverified) {
+                                span .ui-badge.ui-badge-warning title='The contract ABI is unavailable. Check compatibility before preparing a transaction.' > 'Unverified ABI';
+                            }
                             +if (contractDetails.implementation) {
                                 span .ui-badge.ui-badge-info.contract-proxy title='~[bind: contractDetails.implementation]' > 'Proxy';
                             }
@@ -96,10 +99,12 @@ define ContractPage extends ContractPageCtr {
             a class="~[bind: section === 'actions' ? 'active' : '']" aria-current="~[bind: section === 'actions' ? 'page' : null]" href='~[bind: contractRoute.base + "/actions" + contractRoute.query]' x-dynamic {
                 UiIcon name='layers';
                 'Actions'
+                span .tab-count > '~[bind: actionCount == null ? "" : actionCount]';
             }
             a class="~[bind: section === 'apps' ? 'active' : '']" aria-current="~[bind: section === 'apps' ? 'page' : null]" href='~[bind: contractRoute.base + "/apps" + contractRoute.query]' x-dynamic {
                 UiIcon name='apps';
                 'Apps'
+                span .tab-count > '~[bind: appCount == null ? "" : appCount]';
             }
             span .tab-indicator aria-hidden='true';
         }
@@ -110,7 +115,7 @@ define ContractPage extends ContractPageCtr {
                 }
                 @content {
                     +if (showStandards) {
-                        StandardAbis;
+                        ContractCatalogList kind='standards';
                     }
                 }
             }

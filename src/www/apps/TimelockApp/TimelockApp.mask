@@ -20,9 +20,11 @@ define TimelockApp extends TimelockAppCtr {
                         strong > '~metric.value';
                     }
                 }
-                UiButton variant='secondary' x-tap='refresh' busy='~[bind: loading]' busyText='Loading...' {
-                    UiIcon name='refresh';
-                    span > 'Refresh';
+                if (historyAvailable) {
+                    UiButton variant='secondary' x-tap='refresh' busy='~[bind: loading]' busyText='Loading...' {
+                        UiIcon name='refresh';
+                        span > 'Refresh';
+                    }
                 }
             }
             @content > .app-actions {
@@ -51,17 +53,21 @@ define TimelockApp extends TimelockAppCtr {
                 ActionForm definition='~[page.action]' defaults='~[page.action.defaults]' address='~[page.contract.address]' chain='~[page.contract.chain]' chain-id='~[page.contract.chainId]';
             }
         }
-        +if (loading) {
-            .ui-stack {
-                UiProgress value='~[bind: percent]' aria-label='Event history progress';
-                .app-progress role='status' > '~[bind: progress]';
-            }
-        } else if (loadError) {
-            .ui-notice.ui-notice-error role='alert' > '~[bind: loadError]';
+        if (!historyAvailable) {
+            .ui-notice > 'An event ABI is required to show operation history and roles.';
         } else {
-            +with (result) {
-                TimelockOperations title='~[operationsTitle]';
-                TimelockRoles title='~[rolesTitle]';
+            +if (loading) {
+                .ui-stack {
+                    UiProgress value='~[bind: percent]' aria-label='Event history progress';
+                    .app-progress role='status' > '~[bind: progress]';
+                }
+            } else if (loadError) {
+                .ui-notice.ui-notice-error role='alert' > '~[bind: loadError]';
+            } else {
+                +with (result) {
+                    TimelockOperations title='~[operationsTitle]';
+                    TimelockRoles title='~[rolesTitle]';
+                }
             }
         }
     }

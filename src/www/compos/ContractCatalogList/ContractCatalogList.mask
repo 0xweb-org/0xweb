@@ -1,43 +1,43 @@
-import './StandardAbis.less';
-import StandardAbisCtr from './StandardAbisCtr.ts';
+import './ContractCatalogList.less';
+import ContractCatalogListCtr from './ContractCatalogListCtr.ts';
 import UiButton from '@controls/ui/UiButton';
 import UiIcon from '@controls/ui/UiIcon';
 import UiSpinner from '@controls/ui/UiSpinner';
 
-define StandardAbis extends StandardAbisCtr {
+define ContractCatalogList extends ContractCatalogListCtr {
     .standard-abis {
         .abi-filter {
             label {
                 UiIcon name='search';
-                input .ui-input type='search' placeholder='Filter by standard or description' aria-label='Filter standard ABIs' {
+                input .ui-input type='search' placeholder='Filter by name or description' aria-label='Filter ~label' {
                     dualbind value='filter' x-signal='dom: filter';
                 }
             }
             +if (total) {
-                span > '~[bind: items.length] of ~[bind: total] standards';
+                span > '~[bind: items.length] of ~[bind: total] ~kind';
             }
         }
         +if (busy) {
-            .ui-empty > UiSpinner label='Loading standard ABIs...';
+            .ui-empty > UiSpinner label='Loading ~label...';
         } else if (error) {
             .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
             UiButton variant='secondary' x-tap='load' > 'Try again';
         } else if (items.length) {
             +for (item of items) {
                 .standard-abi {
-                    UiIcon .abi-icon name='code';
+                    UiIcon .abi-icon name='~icon';
                     div {
                         strong > '~item.name';
                         .standard-description > '~item.description';
                     }
-                    UiButton variant='secondary' x-tap='openStandard(item.id)' {
+                    UiButton variant='secondary' x-tap='openCatalogItem(item.id, kind)' {
                         'Open'
                         UiIcon name='arrow';
                     }
                 }
             }
         } else {
-            .ui-empty > 'No matching standard ABIs.';
+            .ui-empty > 'No matching ~label.';
         }
     }
 }
