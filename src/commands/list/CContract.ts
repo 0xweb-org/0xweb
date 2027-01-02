@@ -7,6 +7,7 @@ import { $require } from '@dequanto/utils/$require';
 import { ExplorerContract } from '@core/services/ExplorerContract';
 import { $is } from '@dequanto/utils/$is';
 import { CInstall } from './CInstall';
+import { ContractCreationResolver } from '@dequanto/contracts/ContractCreationResolver';
 import { ContractEventsService } from '@core/services/ContractEventsService';
 
 export function CContract() {
@@ -94,8 +95,10 @@ export function CContract() {
                 arguments: [{ name: 'Address', required: true, description: 'Contract address' }],
                 params: {
                     ...eventParams,
+                    '--from': { required: true, description: 'Inclusive ISO start date, or a decimal start block for an open-ended stream' },
+                    '--to': { description: 'Inclusive ISO end date. Omit when streaming from a block through the latest block.' },
                     ...Parameters.chain({ required: false }),
-                    '--event': { description: 'Canonical event signature, e.g. Updated(address,uint256), or *', default: '*' },
+                    '--event': { description: 'Canonical event signature or *. Streams also accept an array of signatures in the POST body', default: '*' },
                     '--stream': { type: 'boolean', description: 'Stream the entire date range as NDJSON with progress (HTTP or CLI)' },
                     '--max': { type: 'object', description: 'API only. Optional page limits { blocks?: number, logs?: number }. Stop at the first limit reached, newest first.' },
                     '--json': { description: 'Print the complete result as JSON on the CLI' },
@@ -112,10 +115,25 @@ export function CContract() {
                     if (params.stream) {
                         return service.loadParsedStream(args[0], params, signal);
                     }
+                    $require.notNull(params.to, 'Provide --to for a non-streaming event query');
                     if (api) {
                         return service.loadParsed(args[0], params, signal);
                     }
                     return service.exportParsed(args[0], params);
+                }
+            },
+            {
+                command: 'creation',
+                description: ['Get the contract deployment block, timestamp in seconds and transaction hash'],
+                api: { method: 'get' },
+                arguments: [{ name: 'Address', required: true, description: 'Deployed contract address' }],
+                params: Parameters.chain({ required: false }),
+                async process(args, params, app) {
+                    const address = $require.Address(args[0], 'Provide a contract address');
+                    const { client, explorer } = app.chain;
+                    const creation = await new ContractCreationResolver(client, explorer).getInfo(address);
+                    $console.result(creation);
+                    return creation;
                 }
             },
             {

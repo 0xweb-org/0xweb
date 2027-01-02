@@ -97,6 +97,10 @@ define ContractPage extends ContractPageCtr {
                 UiIcon name='layers';
                 'Actions'
             }
+            a class="~[bind: section === 'apps' ? 'active' : '']" aria-current="~[bind: section === 'apps' ? 'page' : null]" href='~[bind: contractRoute.base + "/apps" + contractRoute.query]' x-dynamic {
+                UiIcon name='apps';
+                'Apps'
+            }
             span .tab-indicator aria-hidden='true';
         }
         +if (missingAbi && section !== 'code' && section !== 'storage') {
@@ -120,6 +124,10 @@ define ContractPage extends ContractPageCtr {
                 View route='c/:addressOrName/storage' {
                     import ContractFunctionsPage from './ContractFunctionsPage/ContractFunctionsPage';
                     ContractFunctionsPage storage;
+                }
+                View route='c/:addressOrName/apps' {
+                    import ContractAppsPage from './ContractAppsPage/ContractAppsPage';
+                    ContractAppsPage;
                 }
                 View route='c/:addressOrName/actions' {
                     import ContractActionsPage from './ContractActionsPage/ContractActionsPage';

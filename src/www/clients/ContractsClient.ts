@@ -40,6 +40,12 @@ export interface ContractTimelineOptions extends HttpOptions {
 export class ContractsClient {
     constructor(private http = new HttpClient()) {}
 
+    creation(address: string, chain: string, signal?: AbortSignal) {
+        return this.http.get<{ block: number; timestamp: number; tx: string }>(
+            '/c/creation/' + encodeURIComponent(address), { params: { chain }, signal }
+        );
+    }
+
     variables(target: string, chain: string, signal?: AbortSignal) {
         return this.http.get<StorageVariable[]>('/c/vars/' + encodeURIComponent(target), { params: { chain }, signal });
     }

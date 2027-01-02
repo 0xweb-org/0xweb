@@ -76,6 +76,18 @@ export class ContractPageCtr {
         };
     }
 
+    async loadContext(target: string, options: HttpOptions) {
+        const requested = new URLSearchParams(location.search).get('chain');
+        const installed = await new ContractsClient().list(options);
+        const pkg = installed.find(item => (item.name === target || item.address.toLowerCase() === target.toLowerCase())
+            && (!requested || item.platform === requested));
+        const chain = requested || pkg?.platform || 'eth';
+        const chainId = $config.getWeb3Options(chain as any).chainId;
+        const address = pkg?.address || target;
+        const abi = await this.loadAbi(pkg?.name || target, address, chain, options);
+        return { address, chain, chainId, abi };
+    }
+
     async loadAbi(target: string, address: string, platform: string, options: HttpOptions) {
         const { standard } = this.model;
         if (standard) {

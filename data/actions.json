@@ -879,5 +879,150 @@
                 ]
             }
         ]
+    },
+    {
+        "id": "timelock",
+        "kind": "group",
+        "description": "OpenZeppelin governance timelock",
+        "standard": "TimelockController",
+        "actions": [
+            {
+                "id": "schedule",
+                "name": "Schedule",
+                "description": "Queue a call for execution after the delay. Use a unique salt to repeat a completed operation.",
+                "requires": [
+                    "schedule(address,uint256,bytes,bytes32,bytes32,uint256)",
+                    "getMinDelay()"
+                ],
+                "transactions": [
+                    {
+                        "abi": "function schedule(address target, uint256 value, bytes data, bytes32 predecessor, bytes32 salt, uint256 delay)",
+                        "to": "$contract",
+                        "args": {
+                            "target": {
+                                "input": "Target",
+                                "type": "address",
+                                "ref": "target"
+                            },
+                            "value": {
+                                "input": "Value (wei)",
+                                "type": "uint256",
+                                "ref": "value",
+                                "defaultValue": "0"
+                            },
+                            "data": {
+                                "input": "Calldata",
+                                "type": "bytes",
+                                "ref": "data",
+                                "defaultValue": "0x"
+                            },
+                            "predecessor": {
+                                "input": "Predecessor ID",
+                                "type": "bytes32",
+                                "ref": "predecessor",
+                                "defaultValue": "0x0000000000000000000000000000000000000000000000000000000000000000"
+                            },
+                            "salt": {
+                                "input": "Salt",
+                                "type": "bytes32",
+                                "ref": "salt",
+                                "defaultValue": "0x0000000000000000000000000000000000000000000000000000000000000000"
+                            },
+                            "delay": {
+                                "input": "Delay (seconds)",
+                                "type": "uint256",
+                                "ref": "delay"
+                            }
+                        }
+                    }
+                ],
+                "preview": [
+                    {
+                        "label": "Minimum delay (seconds)",
+                        "abi": "function getMinDelay() view returns (uint256)",
+                        "to": "$contract"
+                    }
+                ]
+            },
+            {
+                "id": "scheduleBatch",
+                "name": "Schedule batch",
+                "description": "Enter equally sized arrays in call order. Quote integers in JSON.",
+                "requires": [
+                    "scheduleBatch(address[],uint256[],bytes[],bytes32,bytes32,uint256)",
+                    "getMinDelay()"
+                ],
+                "transactions": [
+                    {
+                        "abi": "function scheduleBatch(address[] targets, uint256[] values, bytes[] payloads, bytes32 predecessor, bytes32 salt, uint256 delay)",
+                        "to": "$contract",
+                        "args": {
+                            "targets": {
+                                "input": "Targets (JSON)",
+                                "type": "address[]",
+                                "ref": "targets"
+                            },
+                            "values": {
+                                "input": "Values in wei (JSON strings)",
+                                "type": "uint256[]",
+                                "ref": "values"
+                            },
+                            "payloads": {
+                                "input": "Calldata (JSON)",
+                                "type": "bytes[]",
+                                "ref": "payloads"
+                            },
+                            "predecessor": {
+                                "input": "Predecessor ID",
+                                "type": "bytes32",
+                                "ref": "predecessor",
+                                "defaultValue": "0x0000000000000000000000000000000000000000000000000000000000000000"
+                            },
+                            "salt": {
+                                "input": "Salt",
+                                "type": "bytes32",
+                                "ref": "salt",
+                                "defaultValue": "0x0000000000000000000000000000000000000000000000000000000000000000"
+                            },
+                            "delay": {
+                                "input": "Delay (seconds)",
+                                "type": "uint256",
+                                "ref": "delay"
+                            }
+                        }
+                    }
+                ],
+                "preview": [
+                    {
+                        "label": "Minimum delay (seconds)",
+                        "abi": "function getMinDelay() view returns (uint256)",
+                        "to": "$contract"
+                    }
+                ]
+            },
+            {
+                "id": "cancel",
+                "name": "Cancel operation",
+                "description": "Cancel a pending operation, including all calls in its batch.",
+                "requires": [
+                    "cancel(bytes32)",
+                    "getTimestamp(bytes32)",
+                    "getMinDelay()"
+                ],
+                "transactions": [
+                    {
+                        "abi": "function cancel(bytes32 id)",
+                        "to": "$contract",
+                        "args": {
+                            "id": {
+                                "input": "Operation ID",
+                                "type": "bytes32",
+                                "ref": "operationId"
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
     }
 ]

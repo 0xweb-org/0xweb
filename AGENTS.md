@@ -1,5 +1,6 @@
 # Coding conventions
 
+- In TypeScript, put each field on its own line in classes, interfaces, object types, and object literals.
 - For TypeScript modules that group utility functions, export a namespace with the same name as the file. For example, `TxReceiptData.ts` exports `namespace TxReceiptData`.
 - Export public functions from that namespace; keep implementation helpers private.
 - In other files, import the namespace and call its functions through it, for example `TxReceiptData.decodeReceipt(...)`. Do not export or import these functions individually.

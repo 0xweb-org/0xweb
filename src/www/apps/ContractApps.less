@@ -1,0 +1,26 @@
+.contract-apps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+.contract-app-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(~"min(100%, 240px)", 1fr));
+    gap: 12px;
+
+    button {
+        display: grid;
+        gap: 4px;
+        padding: 14px 16px;
+        text-align: left;
+        background: var(--bg-stage);
+        border: 1px solid var(--border-rule);
+        border-radius: 12px;
+        cursor: pointer;
+        color: var(--ink-primary);
+
+        span { font-size: 13px; color: var(--ink-secondary); }
+        &:hover, &[aria-pressed='true'] { border-color: #2563eb; }
+        &[aria-pressed='true'] { background: #eff6ff; }
+    }
+}

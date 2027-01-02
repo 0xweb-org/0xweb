@@ -1,0 +1,123 @@
+import UiPanel from '@controls/ui/UiPanel';
+import UiCopyButton from '@controls/ui/UiCopyButton';
+import UiHashLink from '@controls/ui/UiHashLink';
+import UiSpinner from '@controls/ui/UiSpinner';
+import TxCall from '@www/compos/TxCall/TxCall';
+import UiIcon from '@controls/ui/UiIcon';
+import UiButton from '@controls/ui/UiButton';
+import UiBadge from '@controls/ui/UiBadge';
+
+define TimelockOperations {
+    UiPanel title='~[this.attr.title]' description='Latest schedule per operation ID since contract creation.' {
+        @titleAfter > span .app-count > '~[operations.length]';
+        @content {
+            if (!operations.length) {
+                .ui-empty > 'No schedules in the scanned blocks.';
+            } else {
+                .app-filters role='group' aria-label='Filter operations by status' > for (item of filters) {
+                    button type='button' aria-pressed='~[bind: filter === item.label]' x-tap='filterOperations(item.label)' {
+                        '~item.label'
+                        span .app-count > '~item.count';
+                    }
+                }
+                .app-operation-header {
+                    span > 'Status';
+                    span > 'Operation ID';
+                    span > 'Calls';
+                    span > 'Last event';
+                }
+            }
+            .app-operations > for (row of operations) {
+                details .app-operation [hidden]='~[bind: filter !== "All" && filter !== row.label ? true : null]' {
+                    summary x-tap='inspect(row)' {
+                        UiBadge tone='~row.tone' > '~row.label';
+                        span .app-operation-id {
+                            code title='~row.id' > '~row.shortId';
+                            UiCopyButton .ui-address-link-action value='~row.id' label='Copy operation ID';
+                        }
+                        span > '~row.countLabel';
+                        span .app-last-event > '~row.timeLabel';
+                        UiIcon name='chevron';
+                    }
+                    .app-operation-body.ui-stack {
+                        h3 > 'Operation details';
+                        .app-facts {
+                            span > 'Operation ID';
+                            UiHashLink hash='~row.id' label='Copy operation ID';
+                            if (row.hasPredecessor) {
+                                span > 'Predecessor';
+                                UiHashLink hash='~row.predecessor' label='Copy predecessor ID';
+                            }
+                            span > 'Delay';
+                            strong > '~row.duration';
+                            if (row.eta) {
+                                span > 'Ready at';
+                                span > '~row.eta';
+                            }
+                        }
+                        h3 > 'History';
+                        .app-transactions > for (tx of row.transactions) {
+                            .app-transaction {
+                                strong {
+                                    if (tx.label === 'Executed') {
+                                        UiIcon name='check';
+                                    } else if (tx.label === 'Cancelled') {
+                                        UiIcon name='close';
+                                    } else {
+                                        UiIcon name='clock';
+                                    }
+                                    '~tx.label'
+                                }
+                                if (tx.hash) {
+                                    UiHashLink hash='~tx.hash' url='~tx.url' label='Copy transaction hash';
+                                } else {
+                                    span > 'Unavailable';
+                                }
+                                span > 'Block ~tx.block';
+                                span > '~tx.date';
+                            }
+                        }
+                        h3 > 'Transactions';
+                        +if (row.decoding) {
+                            UiSpinner label='Decoding calls...';
+                        }
+                        +if (row.review) {
+                            .app-calls > for (call of row.review) {
+                                details .app-call {
+                                    summary {
+                                        span .app-count > '~call.number';
+                                        span .mono title='~call.tx.to' {
+                                            '~call.target'
+                                            strong > '.~call.name';
+                                        }
+                                        UiIcon name='chevron';
+                                    }
+                                    TxCall call='~[call]' chain='~[page.contract.chainId]';
+                                }
+                            }
+                        }
+                        +if (row.executionError) {
+                            .ui-notice.ui-notice-error role='alert' > '~[bind: row.executionError]';
+                        }
+                        if (row.rowAction || row.label === 'Ready') {
+                            .ui-row.app-operation-actions {
+                                if (row.rowAction) {
+                                    UiButton variant='danger-secondary' x-tap='prepareRowAction(row)' {
+                                        UiIcon name='close';
+                                        span > '~row.rowAction';
+                                    }
+                                }
+                                if (row.label === 'Ready') {
+                                    UiButton .app-prepare-execution x-tap='prepareExecution(row)' busy='~[bind: row.preparing]' busyText='Preparing...' {
+                                        UiIcon name='play';
+                                        span > 'Prepare execution';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

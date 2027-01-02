@@ -1,0 +1,68 @@
+import './TimelockApp.less';
+import TimelockAppCtr from './TimelockAppCtr.ts';
+import UiPanel from '@controls/ui/UiPanel';
+import TimelockOperations from './TimelockOperations';
+import UiIcon from '@controls/ui/UiIcon';
+import UiButton from '@controls/ui/UiButton';
+import TimelockRoles from './TimelockRoles';
+import UiProgress from '@controls/ui/UiProgress';
+import ActionForm from '@www/compos/ActionForm/ActionForm';
+
+define TimelockApp extends TimelockAppCtr {
+    .timelock-app.ui-stack {
+        UiPanel title='~[bind: app.name]' description='~[bind: app.description]' {
+            @titleBefore > UiIcon name='clock';
+            @status {
+                +for (metric of metrics) {
+                    .app-metric {
+                        UiIcon name='clock';
+                        span > '~metric.title';
+                        strong > '~metric.value';
+                    }
+                }
+                UiButton variant='secondary' x-tap='refresh' busy='~[bind: loading]' busyText='Loading...' {
+                    UiIcon name='refresh';
+                    span > 'Refresh';
+                }
+            }
+            @content > .app-actions {
+                +for (item of app.actions) {
+                    UiButton variant='secondary' x-tap='selectAction(item)' {
+                        if (item.id === 'cancel') {
+                            UiIcon name='close';
+                        } else if (item.id === 'scheduleBatch') {
+                            UiIcon name='layers';
+                        } else {
+                            UiIcon name='plus';
+                        }
+                        span > '~item.name';
+                    }
+                }
+                +if (action) {
+                    UiButton variant='secondary' x-tap='selectAction' > 'Close form';
+                }
+                +if (result) {
+                    span .app-snapshot > '~[bind: result.snapshot]';
+                }
+            }
+        }
+        +if (action) {
+            div > +with (action) {
+                ActionForm definition='~[page.action]' defaults='~[page.action.defaults]' address='~[page.contract.address]' chain='~[page.contract.chain]' chain-id='~[page.contract.chainId]';
+            }
+        }
+        +if (loading) {
+            .ui-stack {
+                UiProgress value='~[bind: percent]' aria-label='Event history progress';
+                .app-progress role='status' > '~[bind: progress]';
+            }
+        } else if (loadError) {
+            .ui-notice.ui-notice-error role='alert' > '~[bind: loadError]';
+        } else {
+            +with (result) {
+                TimelockOperations title='~[operationsTitle]';
+                TimelockRoles title='~[rolesTitle]';
+            }
+        }
+    }
+}

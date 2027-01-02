@@ -15,10 +15,17 @@ module.exports = async ({ send, evaluate, check, delay, ready, errors, baseUrl, 
     await delay(300);
     check(await evaluate("document.querySelector('.connect-button dialog').innerText.includes('Test Wallet')"),'wallet discovered');
     await evaluate("[...document.querySelectorAll('.connect-wallet button')].find(x=>x.textContent==='Connect').click()");await delay(400);
-    check(await evaluate("document.querySelector('.connect-button > button').textContent.includes('0x1111...1111')"),'connected address');
+    check(await evaluate("document.querySelector('.connect-button > button').textContent.includes('0x1111…1111')"),'connected address');
+    check(await evaluate(`(() => {
+        const button = document.querySelector('.connect-button > button');
+        return getComputedStyle(button).backgroundColor === 'rgb(240, 253, 244)'
+            && getComputedStyle(button.firstElementChild, '::before').backgroundColor === 'rgb(16, 185, 129)'
+            && !!button.querySelector('svg rect');
+    })()`), 'connected wallet uses green background, status dot and card icon');
     check(await evaluate("document.querySelector('.connect-wallet').innerText.includes('Disconnect')"),'account selected');
     await evaluate("[...document.querySelectorAll('.connect-wallet button')].find(x=>x.textContent==='Disconnect').click()");await delay(300);
     check(await evaluate("document.querySelector('.connect-button > button').textContent.includes('Connect wallet')"),'disconnect resets button');
+    check(await evaluate("getComputedStyle(document.querySelector('.connect-button > button')).backgroundColor !== 'rgb(240, 253, 244)'"), 'disconnect clears connected styling');
     await evaluate("[...document.querySelectorAll('.connect-wallet button')].find(x=>x.textContent==='Select').click()");await delay(300);
     check(await evaluate("window.connectControl.model.selected===window.testAccount"),'select authorized account');
     await evaluate("window.walletListeners.accountsChanged([])");await delay(300);

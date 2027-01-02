@@ -1,3 +1,4 @@
+import { ContractCreationResolver } from '@dequanto/contracts/ContractCreationResolver';
 import { ContractEventSummary } from '@core/services/ContractEventSummary';
 import { EventAbiIndex } from '@dequanto/indexer/EventAbiIndex';
 import { UTest } from 'atma-utest';
@@ -305,6 +306,7 @@ UTest.create({
         const loadParsed = ContractEventsService.prototype.loadParsed;
         const summary = ContractEventsService.prototype.summary;
         const loadStream = ContractEventsService.prototype.loadParsedStream;
+        const getInfo = ContractCreationResolver.prototype.getInfo;
         const parsedChains: string[] = [];
         try {
             ContractEventsService.prototype.load = function (target, query) {
@@ -349,6 +351,31 @@ UTest.create({
             eq_(chunks[1].logs[0].blockTimestamp, 1);
             eq_(chunks[2].type, 'completed');
             eq_(chunks[2].totalEvents, 1);
+            const getBlock = client.getBlock;
+            client.getBlock = async () => {
+                throw new Error('Block streams must skip date resolution');
+            };
+            try {
+                const history = [];
+                for await (const chunk of http.postStream<any>({
+                    ...streamOptions,
+                    params: {
+                        chain: 'eth',
+                        from: '0'
+                    },
+                    body: {
+                        ...streamOptions.body,
+                        event: ['Transfer(address,address,uint256)']
+                    }
+                })) {
+                    history.push(chunk);
+                }
+                deepEq_(history[0].blocks, { loaded: 2, total: 2 });
+                eq_(history[0].logs[0].blockNumber, 1);
+                eq_(history.at(-1).totalEvents, 1);
+            } finally {
+                client.getBlock = getBlock;
+            }
             let stopped: () => void;
             const closed = new Promise<void>(resolve => stopped = resolve);
             ContractEventsService.prototype.loadParsedStream = async function* (target, query, signal) {
@@ -379,6 +406,15 @@ UTest.create({
                 message = error.message;
             }
             eq_(message, 'RPC stream interrupted');
+            const deployment = { block: 1, timestamp: 123, tx: '0x' + '1'.repeat(64) };
+            ContractCreationResolver.prototype.getInfo = async function (target) {
+                eq_(target, address);
+                eq_(this.client.platform, 'eth');
+                return deployment;
+            };
+            const created = await fetch(`${base}/creation/${address}?chain=eth`);
+            eq_(created.status, 200);
+            deepEq_(await created.json(), deployment);
             const raw = await fetch(`${base}/events/${address}?${query}`);
             eq_(raw.status, 200);
             eq_((await raw.json()).logs[0].data, log.data);
@@ -400,6 +436,7 @@ UTest.create({
             deepEq_(parsedChains, ['eth', 'bsc']);
             eq_(startup.chain.client.platform, 'bsc');
         } finally {
+            ContractCreationResolver.prototype.getInfo = getInfo;
             ContractEventsService.prototype.load = load;
             ContractEventsService.prototype.loadParsed = loadParsed;
             ContractEventsService.prototype.summary = summary;

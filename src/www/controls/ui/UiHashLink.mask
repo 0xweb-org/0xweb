@@ -1,0 +1,14 @@
+import './UiAddressLink.less';
+import UiCopyButton from './UiCopyButton';
+import UiIcon from './UiIcon';
+
+define UiHashLink {
+    span .ui-address-link {
+        if (this.attr.url) {
+            a .mono href='~[this.attr.url]' title='~[this.attr.hash]' target='_blank' rel='noopener noreferrer' > '~[this.attr.hash.slice(0, 10)]...~[this.attr.hash.slice(-8)]';
+        } else {
+            code > '~[this.attr.hash]';
+        }
+        UiCopyButton .ui-address-link-action value='~[this.attr.hash]' label='~[this.attr.label]';
+    }
+}

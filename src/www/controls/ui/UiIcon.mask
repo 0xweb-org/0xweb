@@ -1,6 +1,12 @@
 define UiIcon as span {
 
     switch (this.attr.name) {
+        case ('users') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' aria-hidden='true' > path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75';
+        }
+        case ('apps') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round' aria-hidden='true' > path d='M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z';
+        }
         case ('function') {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' > path d='M3 9h11 M5 21c3 0 4-2 5-9l1-5q1-5 5-4 M14 13l7 7 M21 13l-7 7';
         }
@@ -79,6 +85,13 @@ define UiIcon as span {
             svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
                 stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
                 path d='m10 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2z M18 3v6 M15 6h6';
+            }
+        }
+        case ('wallet-card') {
+            svg .ui-icon viewBox='0 0 24 24' fill='none' stroke='currentColor'
+                stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false' {
+                rect x='2' y='5' width='20' height='14' rx='2.5';
+                path d='M16 12h4';
             }
         }
         case ('wallet') {

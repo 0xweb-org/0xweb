@@ -1,3 +1,28 @@
+.connect-button[data-connected='true'] > .ui-button {
+    padding: 0 13px;
+    border-radius: 8px;
+    border-color: #a7f3d0;
+    background: #f0fdf4;
+    color: #065f46;
+    font-family: var(--font-mono);
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+
+        &::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+    }
+
+    .ui-icon { width: 15px; height: 15px; }
+}
+
 .connect-wallet { border: 1px solid var(--border-rule); border-radius: var(--r-input); padding: 12px; }
 .connect-wallet-heading, .connect-wallet-account { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .connect-wallet-account { margin-top: 12px; }

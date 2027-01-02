@@ -1,0 +1,30 @@
+import './ContractApps.less';
+import ContractAppsCtr from './ContractAppsCtr.ts';
+import ContractApp from './ContractApp';
+import UiSpinner from '@controls/ui/UiSpinner';
+
+define ContractApps extends ContractAppsCtr {
+    .contract-apps.ui-stack {
+        +if (busy) {
+            .ui-empty > UiSpinner label='Loading apps...';
+        } else if (error) {
+            .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+        } else if (!apps.length) {
+            .ui-empty > 'No apps match this contract ABI.';
+        } else {
+            if (apps.length > 1) {
+                nav .contract-app-list aria-label='Supported apps' {
+                    for (item of apps) {
+                        button type='button' aria-pressed='~[bind: selected.id === item.id]' x-tap='selectApp(item)' {
+                            strong > '~item.name';
+                            span > '~item.description';
+                        }
+                    }
+                }
+            }
+            +with (selected) {
+                ContractApp id='~[id]' definition='~[catalog.selected]' contract='~[catalog.contract]';
+            }
+        }
+    }
+}

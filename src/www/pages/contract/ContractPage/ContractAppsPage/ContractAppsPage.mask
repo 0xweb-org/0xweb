@@ -1,0 +1,13 @@
+import ContractAppsPageCtr from './ContractAppsPageCtr.ts';
+import ContractApps from '@www/apps/ContractApps';
+import UiSpinner from '@controls/ui/UiSpinner';
+
+define ContractAppsPage extends ContractAppsPageCtr {
+    +if (busy) {
+        .ui-empty > UiSpinner label='Loading contract...';
+    } else if (error) {
+        .ui-notice.ui-notice-error role='alert' > '~[bind: error]';
+    } else {
+        ContractApps contract='~[contract]';
+    }
+}

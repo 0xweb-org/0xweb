@@ -1,0 +1,8 @@
+import TimelockApp from './TimelockApp/TimelockApp';
+
+define ContractApp {
+    switch (this.attr.id) {
+        case ('timelock') > TimelockApp definition='~[this.attr.definition]' contract='~[this.attr.contract]';
+        default > .ui-empty > 'This app is not available in this build.';
+    }
+}

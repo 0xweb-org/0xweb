@@ -13,7 +13,7 @@ export type ActionField = { label: string, type: string, decimals?: number, valu
 export type PreviewCall = IIntentCall & { number: number, name: string, parameters: { name: string, value: string }[] };
 
 export namespace ActionResolver {
-    export function matches(action: IAction, abi: TAbiItem[]) {
+    export function matches(action: Pick<IAction, 'requires' | 'excludes'>, abi: TAbiItem[]) {
         const signatures = new Set(abi.filter(item => item.type === 'function')
             .map(item => FunctionFragment.from(item).format('sighash')));
         return action.requires.every(signature => signatures.has(signature))

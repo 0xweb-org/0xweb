@@ -333,6 +333,29 @@ UTest.create({
             deepEq_(updated.calls, calls);
         }
     },
+    async 'app catalog resolves Timelock actions into intent calls'() {
+        const response = await fetch(endpoint + '/api/apps');
+        eq_(response.status, 200);
+        const app = (await response.json()).find(item => item.id === 'timelock');
+        const vault = '0x1111111111111111111111111111111111111111';
+        const id = '0x' + 'a'.repeat(64);
+        const selectors = { schedule: '0x01d5062a', scheduleBatch: '0x8f2a0bb0', cancel: '0xc4d252f5' };
+        eq_(app.actions.length, 3);
+        for (const action of app.actions) {
+            const prepared = await ActionResolver.prepare(action, vault, 1, async () => 3600n);
+            const values = {
+                operationId: id, delay: '3600', target: vault, targets: JSON.stringify([vault]),
+                values: '["0"]', payloads: '["0x"]'
+            };
+            for (const field of prepared.fields) {
+                field.value = values[field.ref] ?? field.value;
+            }
+            const { calls } = await prepared.preview();
+            eq_(calls.length, 1);
+            eq_(calls[0].to, vault);
+            eq_(calls[0].data.slice(0, 10), selectors[action.id]);
+        }
+    },
     async 'actions resolve nested reads and append as one validated group update'() {
         const response = await fetch(endpoint + '/api/actions');
         eq_(response.status, 200);

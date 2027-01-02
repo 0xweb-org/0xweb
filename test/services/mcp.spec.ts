@@ -71,11 +71,11 @@ UTest.create({
         let { tools } = await client.listTools();
         deepEq_(tools.map(x => x.name), [
             'block_get', 'contract_events', 'contract_events-summary', 'contract_events-parsed',
-            'contract_info', 'contract_list', 'contract_abi', 'contract_read', 'contract_timeline',
+            'contract_creation', 'contract_info', 'contract_list', 'contract_abi', 'contract_read', 'contract_timeline',
             'contract_write', 'contract_simulate', 'contract_calldata', 'contract_calldata-parse',
             'contract_logs', 'contract_dump', 'contract_dump-restore', 'contract_slot',
             'contract_var', 'contract_var-timeline', 'contract_var-set', 'contract_vars',
-            'accounts_list', 'safe_wallet', 'intents_group', 'intents_list', 'actions',
+            'accounts_list', 'safe_wallet', 'intents_group', 'intents_list', 'actions', 'apps',
             'intent_view', 'intent_submit', 'intent_append', 'intent_save', 'intent_edit', 'intent_reorder', 'intent_remove',
             'account_balance', 'account_view', 'account_current', 'account_rename', 'rpc',
             'abi_standards', 'abi_standard', 'abi_get', 'abi_decode-calldata', 'abi_decode-error', 'abi_decode-result', 'abi_decode-log', 'abi_topic0', 'abi_sig',

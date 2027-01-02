@@ -147,7 +147,7 @@ UTest.create({
             deepEq_(config.web3.eth.endpoints, [{ url: 'https://eth.drpc.org' }]);
             eq_(response.content.includes('private-fixture'), false);
             const paths = (await request('/api/discovery')).content.paths;
-            for (const path of ['/config', '/c/list', '/c/events-summary/{Address}', '/hardhat/simulate', '/actions', '/rpc/eth_getCode']) {
+            for (const path of ['/config', '/c/list', '/c/events-summary/{Address}', '/hardhat/simulate', '/actions', '/apps', '/rpc/eth_getCode']) {
                 notEq_(paths[path], null);
             }
             for (const path of Object.keys(paths)) {
@@ -183,6 +183,37 @@ UTest.create({
         notEq_(check(), null);
         page.max.logs--;
         page.to = '2026-03-01';
+        notEq_(check(), null);
+        page.stream = true;
+        page.event = 'CallScheduled(bytes32,uint256,address,uint256,bytes,bytes32,uint256)';
+        delete page.max;
+        eq_(check(), null);
+        notEq_(policy.validate('/contract/events-summary/:Address', ['Token'], page, {} as any), null);
+        page.to = '2025-12-01';
+        notEq_(check(), null);
+        page.to = '2026-01-31';
+        eq_(check(), null);
+        eq_(page.max, undefined);
+        delete page.to;
+        notEq_(check(), null);
+        page.from = '0';
+        eq_(check(), null);
+        page.from = '23049699';
+        eq_(check(), null);
+        page.from = '-1';
+        notEq_(check(), null);
+        page.from = '23049699';
+        page.event = [page.event, 'RoleGranted(bytes32,address,address)'];
+        eq_(check(), null);
+        page.event.push('*');
+        notEq_(check(), null);
+        page.event.pop();
+        page.cursor = 'older';
+        notEq_(check(), null);
+        delete page.cursor;
+        page.event = 'Transfer(address,address,uint256)';
+        notEq_(check(), null);
+        page.event = '*';
         notEq_(check(), null);
         const first = policy.acquire('/hardhat/trace');
         const second = policy.acquire('/hardhat/simulate');

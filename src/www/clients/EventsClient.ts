@@ -4,6 +4,7 @@ import type { TEth } from '@dequanto/models/TEth';
 import type { RpcSubscriptionStatus } from '@dequanto/rpc/RpcSubscription';
 import { HttpClient } from './HttpClient';
 import type { TAbiItem } from '@dequanto/types/TAbi';
+import type { EventsChunk } from '../../services/ContractEventsService';
 import type { SummaryChunk } from '../../services/ContractEventSummary';
 
 interface EventsQuery {
@@ -26,6 +27,34 @@ export class EventsClient {
             url: `/c/events-parsed/${encodeURIComponent(address)}`, params: range,
             body: { abi, event, params, max: { blocks: 1_000, logs: 200 } }, signal
         });
+    }
+
+    async *streamHistory(address: string, abi: TAbiItem[], query: {
+        chain: string;
+        event: string[];
+        fromBlock: number
+    }, signal: AbortSignal) {
+        const { chain, event, fromBlock } = query;
+        if (!Number.isSafeInteger(fromBlock) || fromBlock < 0) {
+            throw new Error('Invalid contract deployment block.');
+        }
+        const params = { chain, from: String(fromBlock) };
+        const stream = this.http.postStream<EventsChunk>({
+            url: '/c/events-parsed/' + encodeURIComponent(address), params,
+            body: { abi, event, stream: true }, signal
+        });
+        let received = 0;
+        for await (const chunk of stream) {
+            if (chunk.type === 'completed') {
+                if (chunk.totalEvents === received) {
+                    return;
+                }
+                break;
+            }
+            received += chunk.logs.length;
+            yield chunk;
+        }
+        throw new Error('Incomplete event stream. Refresh to retry.');
     }
 
     summary(address: string, abi: TAbiItem[], query: EventsQuery & { interval: string; values: Record<string, string> }, signal: AbortSignal) {

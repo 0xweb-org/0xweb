@@ -1,0 +1,96 @@
+[
+    {
+        "id": "timelock",
+        "name": "Timelock",
+        "description": "OpenZeppelin TimelockController",
+        "requires": [
+            "getMinDelay()",
+            "getTimestamp(bytes32)",
+            "schedule(address,uint256,bytes,bytes32,bytes32,uint256)"
+        ],
+        "actions": [
+            "timelock.schedule",
+            "timelock.scheduleBatch",
+            "timelock.cancel"
+        ],
+        "streams": [
+            {
+                "id": "events",
+                "kind": "events",
+                "from": "creation",
+                "pipes": [
+                    {
+                        "id": "operations",
+                        "events": [
+                            "CallScheduled(bytes32,uint256,address,uint256,bytes,bytes32,uint256)",
+                            "CallExecuted(bytes32,uint256,address,uint256,bytes)",
+                            "Cancelled(bytes32)"
+                        ],
+                        "groupBy": "$params.id",
+                        "reduce": "timelock.operations"
+                    },
+                    {
+                        "id": "roles",
+                        "events": [
+                            "RoleGranted(bytes32,address,address)",
+                            "RoleRevoked(bytes32,address,address)"
+                        ],
+                        "groupBy": "$params.role",
+                        "pipes": [
+                            {
+                                "id": "members",
+                                "groupBy": "$params.account",
+                                "reduce": "last",
+                                "filter": {
+                                    "$event": "RoleGranted"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "views": [
+            {
+                "kind": "read",
+                "title": "Minimum delay",
+                "abi": "function getMinDelay() view returns (uint256)",
+                "format": "duration"
+            },
+            {
+                "kind": "list",
+                "title": "Scheduled operations",
+                "source": "$streams.events.operations",
+                "enrich": [
+                    {
+                        "abi": "function getTimestamp(bytes32 id) view returns (uint256)",
+                        "args": [
+                            "$row.id"
+                        ],
+                        "as": "timestamp"
+                    },
+                    {
+                        "abi": "function getTimestamp(bytes32 id) view returns (uint256)",
+                        "args": [
+                            "$row.predecessor"
+                        ],
+                        "as": "predecessorTimestamp",
+                        "skipZero": true
+                    }
+                ],
+                "rowAction": {
+                    "id": "cancel",
+                    "label": "Prepare cancellation",
+                    "inputs": {
+                        "operationId": "$row.id"
+                    }
+                }
+            },
+            {
+                "kind": "list",
+                "title": "Active roles",
+                "source": "$streams.events.roles"
+            }
+        ]
+    }
+]

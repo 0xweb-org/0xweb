@@ -1,3 +1,7 @@
+import { AppStreams } from '@core/models/AppStreams';
+import { File } from 'atma-io';
+import { $path } from '@core/utils/$path';
+import type { IContractApp } from '@core/models/IContractApp';
 import { ConfigDefaults } from '@dequanto/config/ConfigDefaults';
 import { $command } from '@core/commands/utils/$command';
 import type { ICommand } from '@core/commands/ICommand';
@@ -34,10 +38,12 @@ const routes = new Map<string, string[]>([
     ['/version', []],
     ['/config', []],
     ['/actions', []],
+    ['/apps', []],
     ['/abi/standards', []],
     ['/abi/standard', []],
     ['/abi/get', ['chain', 'contracts']],
     ['/c/list', ['chain']],
+    ['/c/creation', ['chain']],
     ['/c/info', ['chain']],
     ['/c/abi', ['chain']],
     ['/c/read', ['chain', 'block']],
@@ -45,7 +51,7 @@ const routes = new Map<string, string[]>([
     ['/c/vars', ['chain']],
     ['/c/var', ['chain', 'block']],
     ['/c/var-timeline', ['chain', 'from', 'to', 'interval']],
-    ['/c/events-parsed', ['chain', 'from', 'to', 'abi', 'event', 'params', 'cursor', 'max']],
+    ['/c/events-parsed', ['chain', 'from', 'to', 'abi', 'event', 'params', 'cursor', 'max', 'stream']],
     ['/c/events-summary', ['chain', 'from', 'to', 'abi', 'event', 'params', 'values', 'interval', 'stream']],
     ['/rpc/eth_getCode', ['chain', 'arg0', 'arg1']],
     ['/gas/price', ['chain']],
@@ -67,6 +73,17 @@ export class PublicApi {
     private started = Date.now();
     private requests = 0;
     private jobs = 0;
+    private appEvents: Set<string>;
+
+    private isAppEvent(event: string | string[]) {
+        if (!this.appEvents) {
+            const apps = File.read<IContractApp<string>[]>($path.resolve('/data/apps.json'));
+            this.appEvents = new Set(apps.flatMap(app => AppStreams.signatures(app)));
+        }
+        const signatures = Array.isArray(event) ? event : [event];
+        return signatures.length > 0 && signatures.length <= this.appEvents.size
+            && signatures.every(signature => this.appEvents.has(signature));
+    }
 
     constructor(config: Partial<IConfigData>) {
         this.config = browserConfig(config);
@@ -165,11 +182,28 @@ export class PublicApi {
             }
         }
         if (key.startsWith('/c/events-')) {
+            const parsed = key === '/c/events-parsed';
+            const streaming = parsed && params.stream != null && params.stream !== false;
+            if (streaming) {
+                if (params.stream !== true || params.max != null || params.cursor != null || !this.isAppEvent(params.event)) {
+                    return 'Stream a declared app event without pagination';
+                }
+                if (params.to == null) {
+                    return /^\d+$/.test(String(params.from)) && Number.isSafeInteger(Number(params.from))
+                        ? null : 'Provide a decimal start block or both ISO dates';
+                }
+            }
             const span = Date.parse(params.to) - Date.parse(params.from);
-            if (!Number.isFinite(span) || span < 0 || span > 31 * 86_400_000) {
+            if (!Number.isFinite(span) || span < 0) {
+                return 'Provide a valid event range';
+            }
+            if (streaming) {
+                return null;
+            }
+            if (span > 31 * 86_400_000) {
                 return 'Provide an event range of up to 31 days';
             }
-            if (key === '/c/events-parsed') {
+            if (parsed) {
                 const { blocks = 1_000, logs = 200 } = params.max ?? {};
                 if (!Number.isInteger(blocks) || blocks < 1 || blocks > 1_000
                     || !Number.isInteger(logs) || logs < 1 || logs > 200) {

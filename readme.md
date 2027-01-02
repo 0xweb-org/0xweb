@@ -77,7 +77,7 @@ web3:
       - url: wss://eth.drpc.org
 ```
 
-Each process accepts up to 300 command requests per minute and 16 concurrent commands. Event queries, timelines, simulations and traces share a smaller budget of 30 per minute and two concurrent jobs. Capacity limits return HTTP 429. JSON bodies are limited to 256 KB, simulation batches to 10 calls, ABI lookups to 20 contracts, and event ranges to 31 days. Parsed event pages return at most 200 logs across 1,000 blocks. Apply per-client rate limits at the reverse proxy.
+Each process accepts up to 300 command requests per minute and 16 concurrent commands. Event queries, timelines, simulations and traces share a smaller budget of 30 per minute and two concurrent jobs. Capacity limits return HTTP 429. JSON bodies are limited to 256 KB, simulation batches to 10 calls, ABI lookups to 20 contracts, and ordinary event queries to 31 days. App event streams can span the full deployment history. Parsed event pages return at most 200 logs across 1,000 blocks. Apply per-client rate limits at the reverse proxy.
 
 ## Web UI
 
@@ -93,6 +93,7 @@ Open `/c/<address-or-name>?chain=eth` to inspect a contract. Use an installed pa
 | **Code** | Search verified source files by path and browse highlighted Solidity. For a detected proxy, the header identifies the proxy and the Code tab shows the implementation. |
 | **Storage** | Inspect state variables, read a value at a block, and chart its history. Layout discovery needs verified Solidity sources or an installed binding with a storage layout. |
 | **Actions** | Choose a compatible action, select a sender, inspect the preview and encoded calls, then add them to a new or existing batch. |
+| **Apps** | Open a dashboard matched to the contract ABI. Inspect contract state and prepare actions for review. |
 
 To share a selected function, use `/c/<address>/functions?chain=eth&fn=balanceOf`. For historical reads, choose an RPC provider that serves state at the requested blocks. For **Live**, configure a WebSocket endpoint that accepts subscriptions from your browser origin.
 
@@ -121,6 +122,18 @@ An action combines one or more contract calls. Open `/c/<addressOrName>/actions`
 For example, **Request Deposit** creates an asset approval followed by a vault request. Claim the deposit separately when it becomes claimable. The request ID field filters pending and claimable previews. Use `0` for vaults that aggregate requests by controller.
 
 The UI matches actions against the contract ABI. It checks asynchronous deposits and redemptions independently. Action reads such as `decimals()` and `balanceOf()` use the browser’s configured RPC. See the [action definitions](data/actions.json) to add another workflow.
+
+### Contract apps
+
+Open `/c/<addressOrName>/apps` or run `0xweb apps --json` to inspect the catalog. Each entry in [data/apps.json](data/apps.json) declares required signatures, references actions by `group.id` and defines its views. A read view displays a contract getter. List views reference a pipe through `$streams.<streamId>.<pipeId>`. Each pipe selects event signatures and groups logs by a decoded parameter. Nested pipes can group again. A leaf supports `first`, `last`, `count`, `list` or an app-specific reducer. Filters apply after reduction. A row action can prefill an input by its reference, for example `"operationId": "$row.id"`. The user can review the form before adding it to an intent.
+
+To add a contract app, declare its ID and requirements in the catalog, implement its component under `src/www/apps/`, and register the component in [ContractApp.mask](src/www/apps/ContractApp.mask). The Apps tab opens the first ABI match and shows a picker when multiple apps match.
+
+The **Timelock** app shows the minimum delay and the latest schedule per operation ID since deployment. Expand a row to inspect the ordered calls, calldata and predecessor. The app reads operation status at the same block that ends the scan. **Blocked** means the delay elapsed but the predecessor has not executed. **Ready** does not check executor permissions or guarantee successful execution.
+
+**Active roles** groups grants and revocations by role and account. Only accounts whose latest event is a grant appear. The app loads all five event signatures together and displays progress until the stream completes. It then processes the full history in the browser and batches the configured `enrich` reads at the final indexed block before showing either list. Browser memory usage scales with the number of matching logs.
+
+App streams resolve the contract deployment via `/api/c/creation/<address>?chain=eth` and stream parsed logs with `from` set to the decimal deployment block and `to` omitted. The indexer selects the latest block once, skipping date lookups. For proxies the scan starts at proxy deployment. Public servers allow full streams for event signatures declared in the app catalog and use a single request for the entire range. Schedule, Schedule batch and Cancel operation prepare intents for review.
 
 ## Wallet signing
 
@@ -220,6 +233,7 @@ Both `/api/c` and `/api/contract` address the contract commands.
 | POST | `/hardhat/simulate` or `/hardhat/trace` | Inspect a call using `chain`, `from`, `to`, `data`, and optional `value` |
 | GET | `/abi/standards` | List OpenZeppelin ABI IDs, names and descriptions |
 | GET | `/abi/standard/ERC4626` | Get a standard and its full ABI by case-insensitive ID |
+| GET | `/apps` | List contract apps with resolved actions and views |
 | GET | `/actions` | List action groups |
 | GET | `/intents/list` or `/intent/{key}/view` | Inspect server-side intents |
 | POST | `/intent/{key}/submit` | Record a submission, transaction hash, or mined receipt |
@@ -246,7 +260,7 @@ Try asking your client to **read WETH decimals on Ethereum using `contract_read`
 | Inspect state | `contract_read`, `contract_timeline`, `contract_vars`, `contract_var` |
 | Analyze events | `contract_events-summary`, `contract_events-parsed` |
 | Inspect transactions | `tx_view`, `gas_estimate`, `hardhat_simulate`, `hardhat_trace` |
-| Review requests | `actions`, `intents_list`, `intent_view` |
+| Review requests | `apps`, `actions`, `intents_list`, `intent_view` |
 
 To test the connection without making a blockchain request, call `actions` with an empty arguments object. It returns the action groups bundled with the server.
 
@@ -393,7 +407,7 @@ The development server uses `index.dev.html` and global configuration. Open [Dev
 npm run build
 npm run build-web
 npm test
-npm run test:ui -- actions contract-writer
+npm run test:ui -- apps actions contract-writer
 ```
 
 Run `npm run test:ui` without suite names for the full browser suite. The runner starts a test server and Chrome with a temporary profile.

@@ -40,7 +40,7 @@ export class ConnectButtonCtr {
         }
         this.model.selected = account;
         this.model.providerId = connected.info?.uuid ?? '';
-        this.model.label = account ? connected.ns || `${account.slice(0, 6)}...${account.slice(-4)}` : 'Connect wallet';
+        this.model.label = account ? connected.ns || `${account.slice(0, 6)}…${account.slice(-4)}` : 'Connect wallet';
     };
 
     private updateProviders = (providers: EIP6963ProviderDetail[]) => {

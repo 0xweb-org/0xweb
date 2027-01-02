@@ -1,0 +1,83 @@
+import UiBigIntLabel from '@controls/ui/UiBigIntLabel';
+import UiPrism from '@controls/ui/UiPrism';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiIcon from '@controls/ui/UiIcon';
+import UiField from '@controls/ui/UiField';
+import UiButton from '@controls/ui/UiButton';
+import './TxCall.less';
+import TxCallCtr from './TxCallCtr.ts';
+
+define TxCall extends TxCallCtr {
+    .review-body {
+        .review-meta {
+            span .text-muted > 'Target';
+            if (call.tx.to) {
+                UiAddressLink address='~[call.tx.to]' chain='~[chain]';
+            } else {
+                span > 'Contract creation';
+            }
+            span .text-muted > 'Value (wei)';
+            code > '~call.value';
+            if (call.transactionHash) {
+                span .text-muted > 'Transaction hash';
+                code .intent-transaction-hash > '~call.transactionHash';
+            }
+        }
+        if (call.signature) {
+            UiPrism .review-signature language='solidity-abi' content='~[call.signature]';
+        }
+        if (call.args.length) {
+            .ui-table-wrap > table .ui-table.review-args {
+                thead > tr {
+                    th > 'Argument';
+                    th > 'Type';
+                    th {
+                        .review-value-heading {
+                            span > 'Value';
+                            if (canEdit && call.tx.to && !call.error) {
+                                +if (canEdit && editingIndex === call.index) {
+                                    .review-actions {
+                                        UiButton .review-cancel variant='secondary' disabled='~[bind: changing]' x-tap='editArguments(-1)' > 'Cancel';
+                                        UiButton .review-save variant='secondary' busy='~[bind: changing]' x-tap='saveArguments' > 'Save';
+                                    }
+                                } else if (!started && !request.submission && !transactionHash && !done) {
+                                    UiButton .review-edit-args variant='secondary' disabled='~[bind: editingIndex >= 0 || submitting || changing]' x-tap='editArguments(call.index)' {
+                                        UiIcon name='pencil';
+                                        span > 'Edit';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                tbody > for (arg of call.args) {
+                    tr {
+                        td > code > '~arg.name';
+                        td .review-type > UiPrism language='solidity-abi' content='~[arg.type]';
+                        td {
+                            +if (canEdit && editingIndex === call.index) {
+                                UiField type='~[arg.type]' hint='~[arg.input.hint]' error='~[bind: arg.input.error]' {
+                                    input .ui-input.review-input type='text' aria-label='~arg.name' disabled='~[bind: changing ? true : null]' aria-invalid='~[bind: arg.input.error ? "true" : "false"]' >
+                                        dualbind value='arg.input.value';
+                                }
+                            } else if (arg.type === 'address') {
+                                UiAddressLink address='~arg.value' chain='~[chain]';
+                            } else if (arg.type.match('^uint[0-9]*$')) {
+                                UiBigIntLabel value='~arg.value';
+                            } else {
+                                code > '~arg.value';
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (call.error) {
+            .ui-notice > '~call.error';
+        }
+        details .intent-technical {
+            summary > 'Raw calldata';
+            pre > '~call.data';
+        }
+    }
+}

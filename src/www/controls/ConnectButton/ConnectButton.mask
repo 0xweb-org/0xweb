@@ -6,10 +6,14 @@ import UiDialog from '../ui/UiDialog';
 import UiSpinner from '../ui/UiSpinner';
 
 define ConnectButton extends ConnectButtonCtr {
-    .connect-button {
+    .connect-button data-connected='~[bind: selected ? "true" : "false"]' {
         UiButton variant='@[attr.variant || "secondary"]' x-tap='showWallets' {
-            UiIcon name='wallet';
-            ' ~[bind: label]'
+            +if (selected) {
+                UiIcon name='wallet-card';
+            } else {
+                UiIcon name='wallet';
+            }
+            span > '~[bind: label]';
         }
         UiDialog title='Connect wallet' {
             .ui-stack {

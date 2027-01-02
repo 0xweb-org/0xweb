@@ -10,6 +10,9 @@ export class ActionFormCtr {
     @mask.deco.attr()
     definition: IAction;
 
+    @mask.deco.attr({ default: null })
+    defaults?: Record<string, string>;
+
     @mask.deco.attr()
     address: string;
 
@@ -58,7 +61,14 @@ export class ActionFormCtr {
             this.model.platform = this.chain;
             this.model.needsSender = prepared.needsSender;
             this.preview = prepared.preview;
-            this.model.fields = prepared.fields;
+            for (const field of prepared.fields) {
+                if (this.defaults && Object.hasOwn(this.defaults, field.ref)) {
+                    field.value = this.defaults[field.ref];
+                }
+            }
+            if (prepared.fields.length) {
+                this.model.fields = prepared.fields;
+            }
             await this.refresh(++this.revision);
         } catch (error) {
             if (!signal.aborted) {

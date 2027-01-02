@@ -17,6 +17,12 @@ import { $console } from '@core/utils/$console';
 
 type EventsQuery = { from: string; to: string; cursor?: string };
 
+type ParsedStreamQuery = Omit<ParsedQuery, 'from' | 'to' | 'event'> & {
+    from: string | number;
+    to?: string;
+    event?: string | string[];
+};
+
 type ParsedQuery = EventsQuery & {
     max?: { blocks?: number; block?: number; logs?: number };
     abi?: TAbiItem[] | string;
@@ -95,10 +101,16 @@ export class ContractEventsService extends BaseService {
         }
     }
 
-    async *loadParsedStream(address: string, query: ParsedQuery, signal?: AbortSignal): AsyncGenerator<EventsChunk> {
+    async *loadParsedStream(address: string, query: ParsedStreamQuery, signal?: AbortSignal): AsyncGenerator<EventsChunk> {
         $require.True(!query.cursor && query.max == null, 'A full range stream cannot use max or a cursor');
         const prepared = await this.prepare(address, query);
-        const range = await this.resolveRange(prepared.contract.client, query, signal);
+        if (query.to == null) {
+            const first = Number(query.from);
+            $require.True(/^\d+$/.test(String(query.from)) && Number.isSafeInteger(first), 'Provide a decimal start block or both ISO dates');
+            yield* this.stream(prepared, { first }, { signal });
+            return;
+        }
+        const range = await this.resolveRange(prepared.contract.client, { from: String(query.from), to: query.to }, signal);
         yield* this.stream(prepared, range, { signal });
     }
 
@@ -124,23 +136,27 @@ export class ContractEventsService extends BaseService {
 
     private async *stream(
         prepared: Awaited<ReturnType<ContractEventsService['prepare']>>,
-        range: Awaited<ReturnType<ContractEventsService['resolveRange']>>,
+        range: { first: number; last?: number },
         { signal, reportProgress }: { signal?: AbortSignal; reportProgress?: boolean }
     ): AsyncGenerator<EventsChunk> {
         const { contract, name, event, params } = prepared;
         const { first, last } = range;
-        const total = Math.max(0, last - first + 1);
+        let total = last == null ? null : Math.max(0, last - first + 1);
         let fetched = 0, cached = 0, count = 0, loaded = 0;
         let lastReport = 0;
-        yield { type: 'progress', logs: [], blocks: { loaded, total }, fetched, cached, blocksPerSecond: 0, timeLeftSeconds: null };
+        if (total != null) {
+            yield { type: 'progress', logs: [], blocks: { loaded, total }, fetched, cached, blocksPerSecond: 0, timeLeftSeconds: null };
+        }
 
-        if (total > 0) {
+        if (total == null || total > 0) {
             signal?.throwIfAborted();
             const indexer = this.indexer(contract, name);
             const stream = indexer.getPastLogsStream(event, { fromBlock: first, toBlock: last, params });
             const started = Date.now();
             for await (const chunk of stream) {
                 signal?.throwIfAborted();
+                // For open-ended scans dequanto resolves the head once, before reading its cache.
+                total ??= chunk.blocks.total;
                 ({ fetched, cached } = chunk.infos);
                 // Only split delivery to the consumer. Dequanto owns storage and RPC pagination.
                 for (let i = 0; i < chunk.logs.length || i === 0; i += 200) {
@@ -166,7 +182,7 @@ export class ContractEventsService extends BaseService {
         yield { type: 'completed', totalEvents: count, fetched, cached };
     }
 
-    private async prepare(address: string, query: ParsedQuery) {
+    private async prepare<T extends string | string[]>(address: string, query: Pick<ParsedQuery, 'abi' | 'params'> & { event?: T }) {
         $require.Address(address, 'Invalid contract address');
         let abi: TAbiItem[] = typeof query.abi === 'string' ? JSON.parse(query.abi) : query.abi;
         if (abi == null) {
@@ -179,7 +195,10 @@ export class ContractEventsService extends BaseService {
         const event = query.event ?? '*';
         const params = typeof query.params === 'string' ? JSON.parse(query.params) : query.params;
         const events = new EventAbiIndex(abi);
-        if (params != null) {
+        if (Array.isArray(event)) {
+            $require.True(event.length > 0 && event.every(item => typeof item === 'string' && item !== '*')
+                && params == null, 'Stream explicit event signatures without indexed filters');
+        } else if (params != null) {
             $require.True(typeof params === 'object' && !Array.isArray(params), 'Expected an indexed parameter dictionary');
             const [topic] = events.resolve([event]);
             const inputs = events.byTopic.get(topic)?.inputs;

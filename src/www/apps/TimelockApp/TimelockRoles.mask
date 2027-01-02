@@ -1,0 +1,38 @@
+import UiIcon from '@controls/ui/UiIcon';
+import UiPanel from '@controls/ui/UiPanel';
+import UiAddressLink from '@controls/ui/UiAddressLink';
+import UiBadge from '@controls/ui/UiBadge';
+
+define TimelockRoles {
+    UiPanel title='~[this.attr.title]' description='Current members from role grants and revocations.' {
+        @titleBefore > UiIcon name='users';
+        @content {
+            if (!roles.length) {
+                .ui-empty > 'No active roles.';
+            } else {
+                table .app-roles {
+                    thead > tr {
+                        th scope='col' > 'Role';
+                        th scope='col' > 'Count';
+                        th scope='col' > 'Members';
+                    }
+                    tbody > for (role of roles) {
+                        tr .app-role {
+                            th scope='row' > UiBadge tone='info' title='~role.id' > code > '~role.name';
+                            td > span .app-count title='Members' > '~role.members.length';
+                            td > .ui-stack > for (member of role.members) {
+                                .ui-row {
+                                    img src='~member.icon' alt='' width='28' height='28';
+                                    if (member.name) {
+                                        strong > '~member.name';
+                                    }
+                                    UiAddressLink address='~[member.address]' chain='~[page.contract.chainId]';
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -9,6 +9,7 @@ import { CHelp } from '../commands/list/CHelp';
 import { CAccounts } from '../commands/list/CAccounts';
 import { CIntents } from '../commands/list/CIntents';
 import { CActions } from '../commands/list/CActions';
+import { CApps } from '../commands/list/CApps';
 import { CIntent } from '../commands/list/CIntent';
 import { $cli } from '@core/utils/$cli';
 import { CBlock } from '../commands/list/CBlock';
@@ -121,6 +122,7 @@ export class App {
             .register(CAccounts())
             .register(CIntents())
             .register(CActions())
+            .register(CApps())
             .register(CIntent())
             .register(CAccount())
             .register(CAuth())

@@ -153,44 +153,6 @@
         .ui-button { padding: 3px 6px; min-height: 27px; border: 0; background: transparent; }
         .ui-icon { width: 14px; height: 14px; display: block; }
     }
-    .review-body { display: grid; gap: 16px; padding: 8px 20px 18px; grid-template-columns: minmax(0, 1fr); }
-    .review-meta {
-        display: grid;
-        grid-template-columns: fit-content(35%) minmax(0, 1fr);
-        align-items: center;
-        justify-items: start;
-        gap: 8px 12px;
-        font-size: 13px;
-        overflow-wrap: anywhere;
-    }
-    .review-signature, .review-type .ui-prism {
-        border: 0;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-    }
-    .review-signature { background: var(--bg-stage); border-radius: 8px; padding: 11px; }
-    .review-args { font-size: 13px; }
-    .review-args td { padding: 10px; overflow-wrap: anywhere; }
-    .review-value-heading, .review-actions {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .review-value-heading {
-        justify-content: space-between;
-        .ui-button {
-            min-height: 28px;
-            padding: 3px 9px;
-            font-size: 12px;
-            text-transform: none;
-            letter-spacing: normal;
-            > span { display: inline-flex; align-items: center; gap: 6px; }
-        }
-        .ui-icon { display: block; width: 14px; height: 14px; }
-    }
-    .review-args td:last-child { width: 65%; }
-    .review-input { min-width: 130px; font: 13px var(--font-mono); }
-    .review-type .ui-prism { padding: 0; background: transparent; text-align: inherit; }
     .review-raw { padding: 14px 20px; border: none; }
     .intent-technical summary {
         color: var(--ink-secondary);
@@ -207,17 +169,6 @@
     .review-result + .review-result { margin-top: 8px; }
     .review-result summary span:first-child:before { content: '▸ '; }
     .review-result[open] summary span:first-child:before { content: '▾ '; }
-    @media (max-width: 700px) {
-        .review-args {
-            display: block;
-            thead, tbody, th:last-child { display: block; }
-            th:not(:last-child) { display: none; }
-            tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-            th:last-child, td:last-child { grid-column: 1 / -1; width: 100%; }
-            td:not(:last-child) { padding-bottom: 0; border-bottom: 0; }
-            .review-type { text-align: right; }
-        }
-    }
     @media (max-width: 600px) {
         .review-heading { flex-wrap: wrap; padding: 12px 44px 12px 12px; }
         .review-title { font-size: 12px; }

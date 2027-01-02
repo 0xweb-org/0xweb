@@ -1,6 +1,4 @@
 import type { ContractPageCtr } from '../ContractPageCtr';
-import { $config } from '@dequanto/utils/$config';
-import { ContractsClient } from '../../../../clients/ContractsClient';
 import { HttpClient } from '../../../../clients/HttpClient';
 import { ActionResolver } from '../../../../services/ActionResolver';
 import type { IAction, IActionGroup } from '../../../../../models/IAction';
@@ -25,21 +23,14 @@ export class ContractActionsPageCtr {
 
     private async load(target: string) {
         const m = this.model;
-        const client = new ContractsClient();
         const options = { signal: this.abort.signal };
         try {
-            const chain = new URLSearchParams(location.search).get('chain');
-            const [installed, groups] = await Promise.all([
-                client.list(options),
+            const page = mask.Compo.closest(this, 'ContractPage') as unknown as ContractPageCtr;
+            const [{ address, chain, chainId, abi }, groups] = await Promise.all([
+                page.loadContext(target, options),
                 new HttpClient().get<IActionGroup[]>('/actions', options)
             ]);
-            const pkg = installed.find(item => (item.name === target || item.address.toLowerCase() === target.toLowerCase())
-                && (!chain || item.platform === chain));
-            m.chain = chain || pkg?.platform || 'eth';
-            m.chainId = $config.getWeb3Options(m.chain as any).chainId;
-            m.address = pkg?.address || target;
-            const page = mask.Compo.closest(this, 'ContractPage') as unknown as ContractPageCtr;
-            const abi = await page.loadAbi(pkg?.name || target, m.address, m.chain, options);
+            Object.assign(m, { address, chain, chainId });
             if (options.signal.aborted) {
                 return;
             }
